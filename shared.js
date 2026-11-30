@@ -69,26 +69,68 @@ function etaBig(m){
   if (m.waitMin === 0) return '<span class="big word">바로 입장</span>';
   return '<span class="big">' + m.waitMin + '<small>분</small></span>';
 }
-function rowHtml(m, mine){
-  const b = m.b, lv = LV[m.level], open = m.level !== 'closed' && m.level !== 'paused';
+const ICONS = ['💻','🔬','🎲','🔐','🍢','🎨','🎤','🎮','📷','🧪','🎯','🍦','☕','🎵','🧩','🎪'];
+const COLORS = 8;
+function look(b){
+  const h = cyrb53(String(b.id || b.name || ''));
+  const color = Number.isInteger(b.color) ? ((b.color % COLORS) + COLORS) % COLORS : h % COLORS;
+  return {icon:b.icon || '🎪', color};
+}
+function nowNo(m){
+  let best = null;
+  m.all.forEach(t => { if (t.calledAt && (!best || t.calledAt > best.calledAt)) best = t; });
+  return best ? best.no : null;
+}
+function gaugePct(m){
+  if (m.level === 'closed') return 0;
+  return Math.max(m.waiting.length ? 8 : 0, Math.min(100, Math.round(m.waitMin / 40 * 100)));
+}
+function rowHtml(m, mine, o){
+  o = o || {};
+  const b = m.b, lv = LV[m.level], lk = look(b), open = m.level !== 'closed' && m.level !== 'paused';
   const eta = !open ? lv.t : (m.waitMin === 0 ? '바로 입장' : '약 ' + m.waitMin + '<small>분</small>');
   const cta = mine ? '<span class="cta mine">내 번호 #' + mine.no + '</span>' : open ? '<span class="cta">줄서기</span>' : '<span class="cta off">' + lv.t + '</span>';
-  return '<button class="row ' + lv.c + '" data-act="booth" data-id="' + esc(b.id) + '">' +
+  const now = nowNo(m);
+  const tags = (o.hot ? '<span class="chip hot">🔥 인기</span>' : '') + (o.best ? '<span class="chip fast">⚡ 빨리 입장</span>' : '');
+  const bump = o.bump ? ' bump' : '';
+  return '<button class="row ' + lv.c + ' c' + lk.color + '" data-act="booth" data-id="' + esc(b.id) + '">' +
+    '<span class="r-head"><span class="tile">' + esc(lk.icon) + '</span><span class="r-title">' +
     '<span class="r-top"><span class="r-name">' + esc(b.name) + '</span><span class="chip ' + lv.c + '">' + lv.t + '</span></span>' +
     ((b.desc || b.loc) ? '<span class="r-meta">' + esc(b.desc || '') + (b.loc ? '<span class="loc">위치 ' + esc(b.loc) + '</span>' : '') + '</span>' : '') +
-    '<span class="r-bottom"><span class="r-stat"><i>대기</i><b>' + m.waiting.length + '<small>팀</small></b></span>' +
-    '<span class="r-stat"><i>예상 대기</i><b class="lv">' + eta + '</b></span>' + cta + '</span></button>';
+    '</span></span>' + (tags ? '<span class="r-tags">' + tags + '</span>' : '') +
+    '<span class="r-gauge"><span class="r-now">' + (open ? (now ? '지금 <b>#' + now + '</b> 입장' : '아직 호출 전') : lv.t) + '</span><span class="gauge"><i style="width:' + gaugePct(m) + '%"></i></span></span>' +
+    '<span class="r-bottom"><span class="r-stat"><i>대기</i><b class="' + bump.trim() + '">' + m.waiting.length + '<small>팀</small></b></span>' +
+    '<span class="r-stat"><i>예상 대기</i><b class="lv' + bump + '">' + eta + '</b></span>' + cta + '</span></button>';
 }
 function pinHtml(m){
-  const b = m.b, lv = LV[m.level];
+  const b = m.b, lv = LV[m.level], lk = look(b);
   return '<button class="pin ' + lv.c + '" style="left:' + b.x + '%;top:' + b.y + '%" data-act="booth" data-id="' + esc(b.id) + '" aria-label="' + esc(b.name) + ' 대기 ' + m.waiting.length + '팀">' +
-    '<span class="dot">' + (m.level === 'closed' ? '–' : m.waiting.length) + '</span><span class="lbl">' + esc(b.name) + '</span></button>';
+    '<span class="dot">' + (m.level === 'closed' ? '–' : m.waiting.length) + '</span><span class="lbl">' + esc(lk.icon) + ' ' + esc(b.name) + '</span></button>';
 }
 function liveInfoHtml(m){
-  const lv = LV[m.level];
+  const lv = LV[m.level], now = nowNo(m);
   return '<div class="livebox"><div><b>' + m.waiting.length + '팀</b><span>지금 대기</span></div><div><b>' +
-    (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div></div>' +
+    (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
+    '<div><b>' + (now ? '#' + now : '–') + '</b><span>지금 입장</span></div></div>' +
     '<span class="chip ' + lv.c + '">' + lv.t + '</span>';
+}
+function confetti(n){
+  try {
+    if (g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#5B3DF5', '#E23D4B', '#F2A100', '#0E8A43', '#0A7C99', '#CF2F8E', '#2457E6', '#FFD93D'];
+    const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < (n || 46); i++){
+      const p = document.createElement('i');
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--x', (Math.random() * 160 - 80) + 'px');
+      p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+      p.style.setProperty('--d', (1.7 + Math.random() * 1.4) + 's');
+      p.style.animationDelay = (Math.random() * 0.35) + 's';
+      box.appendChild(p);
+    }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 3800);
+  } catch(e){}
 }
 
 /* ---------- 소리·알림 ---------- */
@@ -150,6 +192,8 @@ function firebaseData(){
     },
     onBooths(cb, err){ const r = db.ref('booths'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
     onTickets(cb, err){ const r = db.ref('tickets'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
+    onNotice(cb, err){ const r = db.ref('notice'); const f = s => cb(s.val()); r.on('value', f, err); return () => r.off('value', f); },
+    async setNotice(n){ await db.ref('notice').set(n || null); },
     onConnection(cb){ const r = db.ref('.info/connected'); const f = s => cb(!!s.val()); r.on('value', f); return () => r.off('value', f); },
     async saveBooth(id, data){
       if (id){ await db.ref('booths/' + id).update(data); return id; }
@@ -189,8 +233,8 @@ function demoData(){
     return s;
   }
   let st = load() || seed(); save();
-  const subs = {booths:new Set(), tickets:new Set()};
-  const emit = () => { subs.booths.forEach(f => f(toList(st.booths))); subs.tickets.forEach(f => f(toList(st.tickets))); };
+  const subs = {booths:new Set(), tickets:new Set(), notice:new Set()};
+  const emit = () => { subs.booths.forEach(f => f(toList(st.booths))); subs.tickets.forEach(f => f(toList(st.tickets))); subs.notice.forEach(f => f(st.notice || null)); };
   const sync = () => { st = load() || st; };
   g.addEventListener('storage', e => { if (e.key === KEY){ st = load() || st; emit(); } });
   const sub = (set, getter) => (cb) => { set.add(cb); setTimeout(() => cb(getter()), 0); return () => set.delete(cb); };
@@ -199,6 +243,8 @@ function demoData(){
     async init(){},
     onBooths:sub(subs.booths, () => toList(st.booths)),
     onTickets:sub(subs.tickets, () => toList(st.tickets)),
+    onNotice:sub(subs.notice, () => st.notice || null),
+    async setNotice(n){ sync(); if (n) st.notice = n; else delete st.notice; save(); emit(); },
     onConnection(cb){ setTimeout(() => cb(true), 0); return () => {}; },
     async saveBooth(id, data){
       sync();
@@ -233,5 +279,5 @@ const pageUrl = (file, qs) => { try { return new URL(file + (qs || ''), location
 const useFb = !!(CFG.firebase && CFG.firebase.databaseURL && CFG.firebase.apiKey);
 const Data = useFb ? firebaseData() : demoData();
 
-g.Q = {CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 })(window);

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR 포스터 인쇄</title>
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+@page{size:A4 portrait;margin:0}
+html,body{background:#E9E9F2}
+body::before{display:none}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tools{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px}
+.tools-in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tools-in .grow{flex:1;min-width:140px;font-size:.84rem;color:var(--muted)}
+.tools a.minibtn{background:var(--bg);color:var(--ink)}
+.tools a.minibtn[aria-current="page"]{background:var(--ink);color:var(--surface)}
+.pages{display:grid;justify-content:center;gap:18px;padding:18px 0 40px;transform-origin:top center}
+
+/* 한 장 = A4 한 페이지 */
+.page{position:relative;width:210mm;height:297mm;background:#fff;color:#14141F;overflow:hidden;display:flex;flex-direction:column;break-after:page;page-break-after:always;box-shadow:0 4px 24px rgba(20,20,31,.18)}
+.page:last-child{break-after:auto;page-break-after:auto}
+.band{position:relative;background:var(--bc);color:var(--bi);padding:15mm 14mm 13mm;text-align:center;overflow:hidden;isolation:isolate}
+.band::before{content:"";position:absolute;right:-22mm;top:-26mm;width:80mm;height:80mm;border-radius:50%;background:rgba(255,255,255,.16);z-index:-1}
+.band::after{content:"";position:absolute;left:-14mm;bottom:-24mm;width:56mm;height:56mm;border-radius:14mm;transform:rotate(24deg);background:rgba(255,255,255,.12);z-index:-1}
+.fest{font-size:12pt;font-weight:700;letter-spacing:.02em;opacity:.9}
+.icon{width:30mm;height:30mm;border-radius:9mm;background:rgba(255,255,255,.95);margin:6mm auto 5mm;display:grid;place-items:center;font-size:21mm;line-height:1;box-shadow:0 2mm 6mm rgba(0,0,0,.18)}
+.band h1{font-size:34pt;font-weight:800;letter-spacing:-.04em;line-height:1.18;word-break:keep-all;overflow-wrap:anywhere}
+.band h1.long{font-size:28pt}
+.band .desc{font-size:14pt;font-weight:500;margin-top:3mm;opacity:.95}
+.qrwrap{flex:1;display:grid;justify-items:center;align-content:center;gap:5mm;padding:8mm 14mm 4mm}
+.qr{width:100mm;height:100mm;padding:6mm;background:#fff;border-radius:7mm;border:1.2mm solid var(--bc);display:grid;place-items:center}
+.qr svg{width:100%;height:100%;display:block}
+.scan{font-size:25pt;font-weight:800;letter-spacing:-.035em;text-align:center}
+.steps{list-style:none;margin:0;padding:0 14mm 6mm;display:grid;grid-template-columns:repeat(3,1fr);gap:5mm}
+.steps li{display:grid;justify-items:center;gap:2.5mm;text-align:center;font-size:13.5pt;font-weight:700;line-height:1.35;word-break:keep-all}
+.steps b{width:11mm;height:11mm;border-radius:50%;background:var(--bc);color:var(--bi);display:grid;place-items:center;font-size:14pt;font-weight:800}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8mm;padding:5mm 14mm;background:#F4F4FA;font-size:11pt;font-weight:600;color:#4A4A60}
+.foot span:last-child{font-size:9pt;font-weight:500;opacity:.9;text-align:right}
+.empty{background:#fff;border-radius:16px;margin:40px auto;max-width:480px}
+
+@media print{
+  html,body{background:#fff}
+  .tools{display:none}
+  .pages{display:block;padding:0;gap:0;zoom:1!important;transform:none!important}
+  .page{box-shadow:none;margin:0}
+}
+</style>
+</head>
+<body>
+<div class="tools"><div class="tools-in" id="tools"></div></div>
+<main class="pages" id="pages"><div class="empty"><p>불러오는 중…</p></div></main>
+
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+(function(){
+'use strict';
+const {$, esc, derive, orderedBooths, Data, CFG} = Q;
+const P = new URLSearchParams(location.search);
+const one = P.get('booth'), all = P.get('all') === '1';
+const mode = one ? 'one' : all ? 'all' : 'general';
+let booths = [], loaded = false, fatal = false, token = 0;
+
+function tools(){
+  const cur = m => mode === m ? ' aria-current="page"' : '';
+  $('#tools').innerHTML = '<button class="btn sm" data-act="print">인쇄하기</button>' +
+    '<a class="minibtn" href="poster.html"' + cur('general') + '>행사 안내용</a>' +
+    '<a class="minibtn" href="poster.html?all=1"' + cur('all') + '>부스별 전체</a>' +
+    '<span class="grow">A4 세로, 여백 없음으로 인쇄해 주세요. 컴퓨터에서 인쇄하는 걸 추천해요.</span>';
+}
+function pageHtml(o){
+  return '<section class="page c' + o.color + '"><div class="band"><p class="fest">' + esc(CFG.siteTitle) + '</p><div class="icon" aria-hidden="true">' + esc(o.icon) + '</div><h1>' + esc(o.title) + '</h1>' +
+    (o.desc ? '<p class="desc">' + esc(o.desc) + '</p>' : '') + '</div>' +
+    '<div class="qrwrap"><div class="qr" data-url="' + esc(o.url) + '"></div><p class="scan">QR을 찍고 줄을 서세요</p></div>' +
+    '<ol class="steps"><li><b>1</b>폰 카메라로<br>QR 찍기</li><li><b>2</b>별명을 적고<br>줄서기</li><li><b>3</b>호출되면<br>입장하기</li></ol>' +
+    '<div class="foot"><span>' + (o.loc ? '위치 ' + esc(o.loc) : '로그인 없이 바로 쓸 수 있어요') + '</span><span>' + esc(o.url.replace(/^https?:\/\//, '')) + '</span></div></section>';
+}
+function boothPage(b){
+  const lk = Q.look(b);
+  return {icon:lk.icon, color:lk.color, title:b.name, desc:b.desc, loc:b.loc, url:Q.pageUrl('visitor.html', '?booth=' + encodeURIComponent(b.id))};
+}
+async function render(){
+  const my = ++token, host = $('#pages');
+  tools();
+  if (fatal){ host.innerHTML = '<div class="empty"><h2>서버에 연결하지 못했어요</h2><p>와이파이를 확인하고 새로고침해 주세요.</p></div>'; return; }
+  let pages = [];
+  if (mode === 'general') pages = [{icon:'🎪', color:0, title:CFG.siteTitle, desc:'부스별 대기현황을 보고, 줄은 폰으로 서요', loc:'', url:Q.pageUrl('visitor.html')}];
+  else if (!loaded){ host.innerHTML = '<div class="empty"><p>불러오는 중…</p></div>'; return; }
+  else if (mode === 'one'){
+    const b = booths.find(x => x.id === one);
+    if (!b){ host.innerHTML = '<div class="empty"><h2>이 부스를 찾을 수 없어요</h2><p>삭제되었거나 주소가 잘못됐어요.</p></div>'; return; }
+    pages = [boothPage(b)];
+  } else {
+    const d = derive(booths, []);
+    pages = orderedBooths(d, 'base').map(m => boothPage(m.b));
+    if (!pages.length){ host.innerHTML = '<div class="empty"><h2>등록된 부스가 없어요</h2><p>운영자 화면에서 부스를 먼저 추가해 주세요.</p></div>'; return; }
+  }
+  host.innerHTML = pages.map(pageHtml).join('');
+  fit();
+  const slots = [].slice.call(host.querySelectorAll('.qr'));
+  for (const el of slots){
+    try { const svg = await Q.qrSvg(el.getAttribute('data-url'), 4); if (my !== token) return; el.innerHTML = svg; }
+    catch(e){ el.innerHTML = '<p style="font-size:10pt;text-align:center;word-break:break-all">QR을 만들지 못했어요.<br>' + esc(el.getAttribute('data-url')) + '</p>'; }
+  }
+}
+function fit(){
+  const host = $('#pages'), w = 794 + 24, s = Math.min(1, (window.innerWidth) / w);
+  host.style.zoom = s < 1 ? String(s) : '';
+}
+window.addEventListener('resize', fit);
+document.addEventListener('click', e => { const el = e.target.closest('[data-act="print"]'); if (el) window.print(); });
+
+async function start(){
+  render();
+  if (mode === 'general') return;
+  try { await Data.init(); } catch(e){ console.error(e); fatal = true; render(); return; }
+  Data.onBooths(list => { booths = list; loaded = true; render(); }, e => { console.error(e); fatal = true; render(); });
+}
+start();
+})();
+</script>
+</body>
+</html>

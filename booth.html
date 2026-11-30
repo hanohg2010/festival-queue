@@ -25,7 +25,7 @@
 (function(){
 'use strict';
 const {$, esc, toast, LV, derive, orderedBooths, pinHtml, Data, CFG} = Q;
-const S = {booths:[], tickets:[], d:{}, auth:null, pick:null, sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prevWaiting:null, busy:false};
+const S = {booths:[], tickets:[], d:{}, auth:null, pick:null, sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prevWaiting:null, busy:false, notice:null};
 try { S.auth = JSON.parse(sessionStorage.getItem('queue.auth')); } catch(e){}
 const saveAuth = () => { try { if (S.auth) sessionStorage.setItem('queue.auth', JSON.stringify(S.auth)); else sessionStorage.removeItem('queue.auth'); } catch(e){} };
 const isMaster = () => !!S.auth && S.auth.role === 'master';
@@ -61,14 +61,15 @@ function panelHtml(){
   let h = '';
   if (isMaster()){
     if (!S.d[S.pick]) S.pick = list.length ? list[0].b.id : null;
-    h += '<div class="who-bar"><b>총괄 모드</b></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
+    h += '<div class="who-bar"><b>총괄 모드</b><div class="btnrow"><button class="minibtn" data-act="noticeOpen">📢 공지' + (S.notice ? ' (게시 중)' : '') + '</button><a class="minibtn" href="poster.html?all=1" target="_blank" rel="noopener">포스터 인쇄</a></div></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(Q.look(x.b).icon) + ' ' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
       '<button data-act="newBooth">+ 부스 추가</button></div>';
     if (!list.length) return h + '<div class="empty"><h2>아직 부스가 없어요</h2><p>부스를 추가하면 운영 화면이 나타나요.</p><div class="btnrow"><button class="btn" data-act="newBooth">부스 추가</button><button class="btn ghost" data-act="samples">샘플 부스 5개로 시작</button></div></div>';
   }
   const m = S.d[curId()];
   if (!m) return h + '<div class="empty"><h2>이 부스를 찾을 수 없어요</h2><button class="btn" data-act="logout">처음으로</button></div>';
   const b = m.b, st = b.status || 'open';
-  h += '<section class="panel"><div><h2>' + esc(b.name) + '</h2><p class="sub">한 팀 ' + m.avg + '분, 동시 ' + m.cap + '팀' + (b.loc ? ', ' + esc(b.loc) : '') + '</p></div>' +
+  const lk = Q.look(b);
+  h += '<section class="panel c' + lk.color + '"><div class="p-head"><span class="tile">' + esc(lk.icon) + '</span><div><h2>' + esc(b.name) + '</h2><p class="sub">한 팀 ' + m.avg + '분, 동시 ' + m.cap + '팀' + (b.loc ? ', ' + esc(b.loc) : '') + '</p></div></div>' +
     '<div class="seg" role="group" aria-label="운영 상태">' + [['open', '운영 중'], ['paused', '접수 중지'], ['closed', '종료']].map(p => '<button data-act="setStatus" data-v="' + p[0] + '" aria-pressed="' + (st === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
     '<div class="stats"><div><b>' + m.waiting.length + '</b><span>대기 팀</span></div><div><b>' + m.called.length + '</b><span>호출 중</span></div><div><b>' + m.done + '</b><span>이용 완료</span></div></div>' +
     '<button class="btn lg block" data-act="callNext"' + (m.waiting.length ? '' : ' disabled') + '>' + (m.waiting.length ? '다음 팀 호출 (#' + m.waiting[0].no + ' ' + esc(m.waiting[0].name) + ')' : '대기 중인 팀이 없어요') + '</button>' +
@@ -109,10 +110,13 @@ function paintSheet(){
   } else if (s.type === 'edit'){
     const b = s.id && S.d[s.id] ? S.d[s.id].b : {name:'', desc:'', loc:'', avgMin:5, capacity:1};
     const master = isMaster();
+    if (s.icon === undefined){ const lk0 = s.id && S.d[s.id] ? Q.look(S.d[s.id].b) : {icon:'🎪', color:S.booths.length % Q.COLORS}; s.icon = lk0.icon; s.color = lk0.color; }
+    const pickers = master ? '<div class="field"><label>아이콘</label><div class="icons" id="pick-icons">' + Q.ICONS.map(i => '<button type="button" data-act="pickIcon" data-v="' + i + '" aria-pressed="' + (s.icon === i) + '">' + i + '</button>').join('') + '</div></div>' +
+      '<div class="field"><label>대표색</label><div class="swatches" id="pick-colors">' + [0, 1, 2, 3, 4, 5, 6, 7].map(c => '<button type="button" class="c' + c + '" data-act="pickColor" data-v="' + c + '" aria-pressed="' + (s.color === c) + '" aria-label="색 ' + (c + 1) + '"></button>').join('') + '</div></div>' : '';
     body = head(s.id ? '부스 설정' : '부스 추가') +
       (master ? '<div class="field"><label for="e-name">부스 이름</label><input id="e-name" maxlength="24" value="' + esc(b.name) + '"></div>' +
         '<div class="field"><label for="e-desc">한 줄 소개</label><input id="e-desc" maxlength="40" value="' + esc(b.desc) + '"></div>' +
-        '<div class="field"><label for="e-loc">위치 설명</label><input id="e-loc" maxlength="20" value="' + esc(b.loc) + '" placeholder="예: 본관 3층 컴퓨터실"></div>' : '') +
+        '<div class="field"><label for="e-loc">위치 설명</label><input id="e-loc" maxlength="20" value="' + esc(b.loc) + '" placeholder="예: 본관 3층 컴퓨터실"></div>' + pickers : '') +
       '<div class="two"><div class="field"><label for="e-avg">한 팀당 이용 시간(분)</label><input id="e-avg" type="number" inputmode="numeric" min="1" max="60" value="' + esc(b.avgMin) + '"></div>' +
       '<div class="field"><label for="e-cap">동시에 받는 팀</label><input id="e-cap" type="number" inputmode="numeric" min="1" max="20" value="' + esc(b.capacity) + '"></div></div>' +
       '<p class="hint" style="margin-bottom:10px">예상 대기 시간은 대기 팀 수와 이 두 값으로 계산해요.</p>' +
@@ -124,8 +128,14 @@ function paintSheet(){
     body = head('지도 위치 지정') + '<p class="sub" style="margin-bottom:10px">' + esc(m.b.name) + ' 부스가 있는 곳을 탭하세요.</p>' +
       '<div class="mapbox mini placing" data-act="mapTap">' + Object.keys(S.d).filter(k => k !== s.id && S.d[k].b.x != null).map(k => pinHtml(S.d[k])).join('') +
       (m.b.x != null ? pinHtml(m) : '') + '<span class="entrance">정문</span></div>';
+  } else if (s.type === 'notice'){
+    body = head('📢 공지 보내기') + '<p class="sub">모든 방문자 화면 맨 위와 전광판에 나와요.</p>' +
+      (S.notice ? '<div class="notice-now"><b>지금 게시 중</b>' + esc(S.notice.text) + '</div>' : '') +
+      '<div class="field"><label for="n-text">공지 내용 (80자까지)</label><input id="n-text" maxlength="80" autocomplete="off" value="' + esc(S.notice ? S.notice.text : '') + '" placeholder="예: 5시에 체육관에서 공연이 시작돼요"></div>' +
+      '<div class="btnrow"><button class="btn" data-act="noticePost">게시하기</button>' + (S.notice ? '<button class="btn ghost" data-act="noticeClear">공지 내리기</button>' : '') + '</div>';
   } else if (s.type === 'qr'){
-    body = head('부스 QR') + '<div class="qrbox" id="qrbox"><p class="hint">만드는 중…</p></div><p class="hint" style="text-align:center">부스 앞에 붙여 두면 방문자가 바로 줄을 설 수 있어요.</p>';
+    const purl = Q.pageUrl('poster.html', '?booth=' + encodeURIComponent(s.id));
+    body = head('부스 QR') + '<div class="qrbox" id="qrbox"><p class="hint">만드는 중…</p></div><div class="btnrow" style="justify-content:center"><a class="btn" href="' + esc(purl) + '" target="_blank" rel="noopener">A4 포스터 인쇄</a></div><p class="hint" style="text-align:center;margin-top:10px">부스 앞에 붙여 두면 방문자가 바로 줄을 설 수 있어요.</p>';
   } else if (s.type === 'confirm'){
     body = head(esc(s.title)) + '<p class="sub">' + esc(s.text) + '</p><div class="btnrow" style="margin-top:16px"><button class="btn danger" data-act="confirmYes">' + esc(s.yes) + '</button><button class="btn ghost" data-act="closeSheet">돌아가기</button></div>';
   }
@@ -193,7 +203,7 @@ const H = {
     if (master){
       const name = $('#e-name').value.trim();
       if (!name){ toast('부스 이름을 입력해 주세요'); $('#e-name').focus(); return; }
-      Object.assign(data, {name, desc:$('#e-desc').value.trim(), loc:$('#e-loc').value.trim()});
+      Object.assign(data, {name, desc:$('#e-desc').value.trim(), loc:$('#e-loc').value.trim(), icon:s.icon, color:s.color});
       pin = $('#e-pin').value.trim();
       if ((!s.id || pin) && !needPin(pin)){ toast('PIN은 숫자 4자리 이상으로 적어 주세요'); $('#e-pin').focus(); return; }
     }
@@ -205,6 +215,8 @@ const H = {
     render();
     if (!s.id) openSheet({type:'place', id:r.v});
   },
+  pickIcon(el){ const s = S.sheet; if (!s) return; s.icon = el.dataset.v; document.querySelectorAll('#pick-icons button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === s.icon))); },
+  pickColor(el){ const s = S.sheet; if (!s) return; s.color = +el.dataset.v; document.querySelectorAll('#pick-colors button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v === s.color))); },
   placeOpen(){ const id = S.sheet && S.sheet.id; if (id) openSheet({type:'place', id}); },
   async mapTap(el, e){
     const s = S.sheet; if (!s || s.type !== 'place') return;
@@ -215,6 +227,15 @@ const H = {
     if (res.ok){ closeSheet(); toast('위치를 저장했어요'); }
   },
   qr(){ const id = curId(); if (id) openSheet({type:'qr', id}); },
+  noticeOpen(){ openSheet({type:'notice'}); },
+  async noticePost(el){
+    const text = $('#n-text').value.trim().slice(0, 80);
+    if (!text){ toast('공지 내용을 입력해 주세요'); $('#n-text').focus(); return; }
+    el.disabled = true;
+    const r = await run(() => Data.setNotice({text, createdAt:Date.now()}));
+    el.disabled = false; if (r.ok){ closeSheet(); toast('공지를 게시했어요'); }
+  },
+  async noticeClear(){ const r = await run(() => Data.setNotice(null)); if (r.ok){ closeSheet(); toast('공지를 내렸어요'); } },
   deleteAsk(){
     const id = S.sheet.id, name = S.d[id] ? S.d[id].b.name : '';
     openSheet({type:'confirm', title:name + ' 삭제', text:'이 부스와 대기 기록이 모두 지워져요.', yes:'삭제',
@@ -242,6 +263,7 @@ document.addEventListener('keydown', e => {
     if (e.target.id === 'l-pin') H.login($('[data-act="login"]'));
     else if (e.target.id === 'm-pin') H.master();
     else if (e.target.id === 'f-name' && S.sheet && S.sheet.type === 'walkin') H.join($('[data-act="join"]'));
+    else if (e.target.id === 'n-text') H.noticePost($('[data-act="noticePost"]'));
   }
 });
 
@@ -263,6 +285,7 @@ async function start(){
   const onErr = e => { console.error(e); S.fatal = true; render(); };
   Data.onBooths(list => { S.booths = list; S.loaded.b = true; S.loginStale = true; render(); }, onErr);
   Data.onTickets(list => { S.tickets = list; S.loaded.t = true; render(); noticeNew(); }, onErr);
+  Data.onNotice(n => { S.notice = n && n.text ? n : null; if (S.auth && isMaster()) render(); }, () => {});
   Data.onConnection(on => { S.online = on; paintHeader(); paintBanner(); });
 }
 start();

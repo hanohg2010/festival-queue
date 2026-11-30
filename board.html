@@ -19,21 +19,21 @@
 (function(){
 'use strict';
 const {$, esc, LV, derive, orderedBooths, Data, CFG} = Q;
-const S = {booths:[], tickets:[], online:true, fatal:false, loaded:{b:false, t:false}, qr:''};
+const S = {booths:[], tickets:[], online:true, fatal:false, loaded:{b:false, t:false}, qr:'', seen:{}, tickerSeen:{}, notice:null};
 const params = new URLSearchParams(location.search);
 if (params.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
 if (params.get('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light');
 const clockText = () => new Date().toLocaleTimeString('ko-KR', {hour:'numeric', minute:'2-digit'});
 
-function cardHtml(m){
-  const lv = LV[m.level];
+function cardHtml(m, bump){
+  const lv = LV[m.level], lk = Q.look(m.b), now = Q.nowNo(m), bc = bump ? ' bump' : '';
   let e;
   if (m.level === 'closed') e = '<div class="e word">종료</div>';
   else if (m.level === 'paused') e = '<div class="e word">접수 중지</div>';
-  else if (m.waitMin === 0) e = '<div class="e word">바로 입장</div>';
-  else e = '<div class="e">' + m.waitMin + '<small>분</small></div>';
-  return '<div class="tv-card ' + lv.c + '"><div class="tv-head"><div class="n">' + esc(m.b.name) + '</div><span class="chip ' + lv.c + '">' + lv.t + '</span></div>' + e +
-    '<div class="t">대기 ' + m.waiting.length + '팀' + (m.b.loc ? ',  ' + esc(m.b.loc) : '') + '</div></div>';
+  else if (m.waitMin === 0) e = '<div class="e word' + bc + '">바로 입장</div>';
+  else e = '<div class="e' + bc + '">' + m.waitMin + '<small>분</small></div>';
+  return '<div class="tv-card ' + lv.c + ' c' + lk.color + '"><div class="tv-head"><div class="tv-id"><span class="tile">' + esc(lk.icon) + '</span><div class="n">' + esc(m.b.name) + '</div></div><span class="chip ' + lv.c + '">' + lv.t + '</span></div>' + e +
+    '<div class="t">대기 ' + m.waiting.length + '팀' + (now && m.level !== 'closed' ? ',  지금 #' + now + ' 입장' : '') + (m.b.loc ? ',  ' + esc(m.b.loc) : '') + '</div></div>';
 }
 function render(){
   const d = derive(S.booths, S.tickets), list = orderedBooths(d, 'base');
@@ -43,19 +43,35 @@ function render(){
   if (S.fatal) body = '<p class="empty">서버에 연결하지 못했어요. 새로고침해 주세요.</p>';
   else if (!(S.loaded.b && S.loaded.t)) body = '<p class="empty">불러오는 중…</p>';
   else if (!list.length) body = '<p class="empty">등록된 부스가 없어요</p>';
-  else body = '<div class="tv-grid">' + list.map(m => cardHtml(d[m.b.id])).join('') + '</div>';
+  else {
+    body = '<div class="tv-grid">' + list.map(m => {
+      const sig = m.waiting.length + '|' + d[m.b.id].waitMin, bump = S.seen[m.b.id] !== undefined && S.seen[m.b.id] !== sig;
+      return cardHtml(d[m.b.id], bump);
+    }).join('') + '</div>';
+    list.forEach(m => { S.seen[m.b.id] = m.waiting.length + '|' + d[m.b.id].waitMin; });
+    const recent = S.tickets.filter(x => x.status === 'called' && x.calledAt && Date.now() - x.calledAt < 5 * 60000 && d[x.boothId]).sort((a, b) => b.calledAt - a.calledAt).slice(0, 6);
+    if (recent.length){
+      body += '<div class="tv-ticker"><span class="k">방금 호출</span>' + recent.map(x => {
+        const fresh = !S.tickerSeen[x.id]; S.tickerSeen[x.id] = 1;
+        return '<span class="t' + (fresh ? ' fresh' : '') + '">' + esc(Q.look(d[x.boothId].b).icon) + ' ' + esc(d[x.boothId].b.name) + ' #' + x.no + '</span>';
+      }).join('') + '</div>';
+    }
+  }
   const demo = Data.mode === 'demo' ? '<span class="pill demo">데모 데이터</span>' : '';
   tv.innerHTML = '<div class="tv-top"><h2>실시간 대기현황</h2><div class="tv-side">' + demo +
     '<span class="tv-status' + (S.online ? '' : ' off') + '"><i></i><span id="tv-clock">' + clockText() + ' 기준</span></span>' +
-    (S.qr ? '<div class="tv-qr">' + S.qr + '<span>스캔하고 줄서기</span></div>' : '') + '</div></div>' + body;
+    (S.qr ? '<div class="tv-qr">' + S.qr + '<span>스캔하고 줄서기</span></div>' : '') + '</div></div>' +
+    (S.notice ? '<div class="tv-notice" role="status"><span aria-hidden="true">📢</span><span>' + esc(S.notice.text) + '</span></div>' : '') + body;
 }
 setInterval(() => { const c = $('#tv-clock'); if (c) c.textContent = clockText() + ' 기준'; }, 20000);
+setInterval(() => { if (S.loaded.b && S.loaded.t) render(); }, 30000);
 async function start(){
   render();
   try { await Data.init(); } catch(e){ console.error(e); S.fatal = true; render(); return; }
   const onErr = e => { console.error(e); S.fatal = true; render(); };
   Data.onBooths(l => { S.booths = l; S.loaded.b = true; render(); }, onErr);
   Data.onTickets(l => { S.tickets = l; S.loaded.t = true; render(); }, onErr);
+  Data.onNotice(n => { S.notice = n && n.text ? n : null; render(); }, () => {});
   Data.onConnection(on => { S.online = on; render(); });
   try { S.qr = await Q.qrSvg(Q.pageUrl('visitor.html'), 4); render(); } catch(e){}
 }

@@ -27,8 +27,8 @@
 'use strict';
 const {$, esc, toast, LV, est, derive, orderedBooths, rowHtml, pinHtml, liveInfoHtml, Data, CFG} = Q;
 const CID = Q.clientId();
-const S = {booths:[], tickets:[], d:{}, tab:'board', view:'list', sort:'base', filter:'all', sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prev:null, sound:true};
-try { S.sound = localStorage.getItem('queue.sound') !== 'off'; } catch(e){}
+const S = {booths:[], tickets:[], d:{}, tab:'board', view:'list', sort:'base', filter:'all', seen:{}, sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prev:null, sound:true, notice:null, nd:''};
+try { S.sound = localStorage.getItem('queue.sound') !== 'off'; S.nd = localStorage.getItem('queue.nd') || ''; } catch(e){}
 
 const isMine = t => t.clientId === CID && !t.walkin;
 const myTickets = () => S.tickets.filter(isMine);
@@ -46,12 +46,18 @@ function boardHtml(){
   const isOpen = m => m.level !== 'closed' && m.level !== 'paused';
   const open = all.filter(isOpen), instant = open.filter(m => m.waitMin === 0);
   const best = open.slice().sort((a, b) => a.waitMin - b.waitMin || a.waiting.length - b.waiting.length)[0];
+  const hotM = open.slice().sort((a, b) => b.waiting.length - a.waiting.length)[0];
+  const hotId = hotM && hotM.waiting.length >= 4 ? hotM.b.id : null;
+  const fastId = best && open.length > 1 && best.waitMin <= 5 && best.b.id !== hotId ? best.b.id : null;
+  const totalWait = all.reduce((n, m) => n + m.waiting.length, 0);
+  const avg = open.length ? Math.round(open.reduce((n, m) => n + m.waitMin, 0) / open.length) : 0;
   const head = !open.length ? '지금 운영 중인 부스가 없어요'
     : instant.length ? '지금 바로 입장할 수 있는 부스가 ' + instant.length + '곳 있어요'
     : '지금은 모든 부스에 줄이 있어요';
   const sub = !best ? '' : instant.length ? '운영 중인 부스는 모두 ' + open.length + '곳이에요' : '대기가 가장 짧은 곳은 ' + esc(best.b.name) + ' (약 ' + best.waitMin + '분)이에요';
   const list = S.filter === 'now' ? all.filter(m => isOpen(m) && m.waitMin === 0) : all;
-  let h = '<h2 class="lead">' + head + '</h2>' + (sub ? '<p class="lead-sub">' + sub + '</p>' : '') +
+  let h = '<section class="hero"><svg class="deco" viewBox="0 0 260 150" aria-hidden="true"><circle cx="205" cy="52" r="38" fill="#E23D4B" opacity=".85"/><rect x="108" y="14" width="46" height="46" rx="14" transform="rotate(18 131 37)" fill="#F2A100" opacity=".9"/><path d="M150 138 L186 84 L222 138 Z" fill="#0A7C99" opacity=".85"/><circle cx="92" cy="96" r="20" fill="none" stroke="#5B3DF5" stroke-width="9" opacity=".7"/><circle cx="238" cy="118" r="9" fill="#CF2F8E" opacity=".9"/><circle cx="66" cy="38" r="7" fill="#0E8A43" opacity=".85"/><path d="M20 124 q14 -22 28 0 t28 0" fill="none" stroke="#2457E6" stroke-width="7" stroke-linecap="round" opacity=".6"/></svg><h2 class="lead">' + head + '</h2>' + (sub ? '<p class="lead-sub">' + sub + '</p>' : '') +
+    '<div class="hero-stats"><span><b>' + open.length + '곳</b>운영 중</span><span><b>' + totalWait + '팀</b>줄 서는 중</span><span><b>' + (open.length ? avg + '분' : '–') + '</b>평균 대기</span></div></section>' +
     '<div class="controls"><div class="filters">' +
     '<button class="fchip" data-act="filter" data-v="all" aria-pressed="' + (S.filter !== 'now') + '">전체</button>' +
     '<button class="fchip" data-act="filter" data-v="now" aria-pressed="' + (S.filter === 'now') + '">바로 입장</button>' +
@@ -59,7 +65,11 @@ function boardHtml(){
     '<div class="seg" role="group" aria-label="보기 방식"><button data-act="view" data-v="list" aria-pressed="' + (S.view === 'list') + '">목록</button>' +
     '<button data-act="view" data-v="map" aria-pressed="' + (S.view === 'map') + '">지도</button></div></div>';
   if (S.view === 'list'){
-    h += list.length ? '<div class="rows">' + list.map(m => rowHtml(m, myActive(m.b.id))).join('') + '</div>'
+    h += list.length ? '<div class="rows">' + list.map(m => {
+      const sig = m.waiting.length + '|' + m.waitMin;
+      const bump = S.seen[m.b.id] !== undefined && S.seen[m.b.id] !== sig;
+      return rowHtml(m, myActive(m.b.id), {hot:m.b.id === hotId, best:m.b.id === fastId, bump});
+    }).join('') + '</div>'
       : '<div class="empty"><h2>지금 바로 입장할 수 있는 부스가 없어요</h2><p>전체 보기에서 대기가 짧은 부스를 골라 보세요.</p></div>';
   } else {
     const placed = all.filter(m => m.b.x != null && m.b.y != null), unplaced = all.length - placed.length;
@@ -67,6 +77,7 @@ function boardHtml(){
       '<div class="legend"><span class="l-ok">여유</span><span class="l-busy">보통</span><span class="l-full">혼잡</span><span class="l-off">접수 중지, 종료</span></div>' +
       '<p class="summary" style="margin-top:10px">핀 안의 숫자는 대기 팀 수예요.' + (unplaced ? ' 위치가 아직 없는 부스 ' + unplaced + '곳은 목록에서 볼 수 있어요.' : '') + '</p>';
   }
+  all.forEach(m => { S.seen[m.b.id] = m.waiting.length + '|' + m.waitMin; });
   return h;
 }
 function mineHtml(){
@@ -77,13 +88,16 @@ function mineHtml(){
   if (!active.length && !past.length) return h + '<div class="empty"><h2>줄 서 있는 부스가 없어요</h2><p>대기현황에서 부스를 골라 줄을 서 보세요.</p><button class="btn" data-act="tab" data-v="board">대기현황 보기</button></div>';
   if (!active.length) h += '<div class="empty" style="padding:24px 0"><h2>지금 줄 서 있는 부스가 없어요</h2></div>';
   h += '<div class="tickets">' + active.map(t => {
-    const m = S.d[t.boothId], called = t.status === 'called';
+    const m = S.d[t.boothId], called = t.status === 'called', lk = Q.look(m.b);
     const ahead = Math.max(0, m.waiting.findIndex(x => x.id === t.id));
+    const a0 = t.ahead0 != null ? t.ahead0 : ahead;
+    const pct = called ? 100 : ahead === 0 ? 92 : Math.max(8, Math.min(88, Math.round((a0 - ahead) / Math.max(1, a0) * 100)));
     const state = called
       ? '<span class="t-go">지금 입장해 주세요</span><span class="t-sub">호출됐어요. 부스로 가 주세요</span>'
       : '<span class="t-k">내 앞에</span><span class="t-big">' + ahead + '팀</span><span class="t-sub">' + (ahead === 0 ? '곧 차례가 와요' : '예상 대기 약 ' + est(m, ahead) + '분') + '</span>';
-    return '<article class="ticket' + (called ? ' called' : '') + '"><div class="t-top"><span class="t-booth">' + esc(m.b.name) + '</span><span class="t-who">' + esc(t.name) + ' 님 ' + (t.size || 1) + '명</span></div>' +
+    return '<article class="ticket c' + lk.color + (called ? ' called' : '') + '"><div class="t-head"><span class="tile">' + esc(lk.icon) + '</span><div class="t-top"><span class="t-booth">' + esc(m.b.name) + '</span><span class="t-who">' + esc(t.name) + ' 님 ' + (t.size || 1) + '명</span></div></div>' +
       '<div class="t-main"><div class="t-no"><i>내 번호</i><b>#' + t.no + '</b></div><div class="t-state">' + state + '</div></div>' +
+      '<div><div class="t-bar"><i style="width:' + pct + '%"></i><em style="left:' + pct + '%">' + esc(lk.icon) + '</em></div><div class="t-barlabel"><span>줄 섰어요</span><span>입장</span></div></div>' +
       '<div class="t-foot"><span class="loc">' + (m.b.loc ? '위치 ' + esc(m.b.loc) : '') + '</span><button class="textbtn" data-act="cancelAsk" data-id="' + esc(t.id) + '">줄서기 취소</button></div></article>';
   }).join('') + '</div>';
   if (past.length){
@@ -101,6 +115,7 @@ function paintBanner(){
   if (S.fatal) h += '<div class="banner err">서버에 연결하지 못했어요. 와이파이를 확인하고 새로고침해 주세요.</div>';
   else if (Data.mode === 'demo') h += '<div class="banner">데모 화면이에요. 이 브라우저 안에서만 동작하는 연습용 데이터라서 실제 대기현황이 아니에요.</div>';
   else if (!S.online) h += '<div class="banner err">연결이 끊겼어요. 화면이 최신이 아닐 수 있어요.</div>';
+  if (S.notice && String(S.notice.createdAt) !== S.nd) h += '<div class="notice" role="status"><span class="n-ico" aria-hidden="true">📢</span><span class="n-text">' + esc(S.notice.text) + '</span><button class="n-x" data-act="dismissNotice" aria-label="공지 닫기">✕</button></div>';
   myTickets().filter(t => t.status === 'called' && S.d[t.boothId]).forEach(t => {
     h += '<button class="banner call" data-act="tab" data-v="mine">' + esc(S.d[t.boothId].b.name) + '에서 호출했어요! 지금 입장해 주세요 (#' + t.no + ')</button>';
   });
@@ -129,7 +144,7 @@ function closeSheet(){ S.sheet = null; $('#sheet').innerHTML = ''; document.body
 function openSheet(s){ S.sheet = s; paintSheet(); document.body.classList.add('lock'); }
 function paintSheet(){
   const s = S.sheet; if (!s) return;
-  let body = '';
+  let body = '', cls = '';
   if (s.type === 'booth'){
     const m = S.d[s.id]; if (!m){ closeSheet(); return; }
     const b = m.b, already = myActive(b.id);
@@ -140,14 +155,15 @@ function paintSheet(){
     else form = '<div class="field"><label for="f-name">별명</label><input id="f-name" maxlength="12" autocomplete="off" placeholder="호출할 때 불러 드려요"><span class="hint">실명이나 연락처는 적지 않아도 돼요.</span></div>' +
       '<div class="field"><label>인원</label><div class="stepper"><button data-act="size" data-d="-1" aria-label="한 명 줄이기">–</button><output id="size-val">' + (s.size || 1) + '</output><button data-act="size" data-d="1" aria-label="한 명 늘리기">+</button></div></div>' +
       '<button class="btn lg block" data-act="join">줄서기</button>';
-    body = '<div class="sheet-head"><h2>' + esc(b.name) + '</h2><button class="x" data-act="closeSheet" aria-label="닫기">✕</button></div>' +
+    cls = ' c' + Q.look(b).color;
+    body = '<div class="sheet-head"><div class="sheet-title"><span class="tile">' + esc(Q.look(b).icon) + '</span><h2>' + esc(b.name) + '</h2></div><button class="x" data-act="closeSheet" aria-label="닫기">✕</button></div>' +
       (b.desc ? '<p class="sub">' + esc(b.desc) + '</p>' : '') + (b.loc ? '<p class="loc" style="margin-top:4px">위치 ' + esc(b.loc) + '</p>' : '') +
       '<div id="live-info">' + liveInfoHtml(m) + '</div>' + form;
   } else if (s.type === 'confirm'){
     body = '<div class="sheet-head"><h2>' + esc(s.title) + '</h2><button class="x" data-act="closeSheet" aria-label="닫기">✕</button></div><p class="sub">' + esc(s.text) + '</p>' +
       '<div class="btnrow" style="margin-top:16px"><button class="btn danger" data-act="confirmYes">' + esc(s.yes) + '</button><button class="btn ghost" data-act="closeSheet">돌아가기</button></div>';
   }
-  $('#sheet').innerHTML = '<div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true">' + body + '</div>';
+  $('#sheet').innerHTML = '<div class="scrim" data-act="closeSheet"></div><div class="sheet' + cls + '" role="dialog" aria-modal="true">' + body + '</div>';
   const f = $('#f-name'); if (f) setTimeout(() => f.focus(), 60);
 }
 
@@ -173,15 +189,16 @@ const H = {
     if (myActive(m.b.id)){ toast('이미 이 부스에 줄 서 있어요'); return; }
     if (activeCount() >= CFG.maxActivePerVisitor){ toast('한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요'); return; }
     el.disabled = true;
-    const r = await run(() => Data.addTicket(m.b.id, {name, size:s.size || 1, clientId:CID, walkin:false}));
+    const r = await run(() => Data.addTicket(m.b.id, {name, size:s.size || 1, clientId:CID, walkin:false, ahead0:m.waiting.length}));
     if (!r.ok){ el.disabled = false; return; }
-    closeSheet(); S.tab = 'mine'; toast('#' + r.v.no + ' 줄서기 완료! 호출하면 알려 드릴게요'); render(); window.scrollTo(0, 0);
+    closeSheet(); S.tab = 'mine'; toast('#' + r.v.no + ' 줄서기 완료! 호출하면 알려 드릴게요'); render(); window.scrollTo(0, 0); Q.confetti(26);
   },
   cancelAsk(el){
     const id = el.dataset.id;
     openSheet({type:'confirm', title:'줄서기를 취소할까요?', text:'다시 줄을 서면 맨 뒤로 가요.', yes:'줄서기 취소',
       onYes: async () => { const r = await run(() => Data.updateTicket(id, {status:'cancelled'})); if (r.ok){ closeSheet(); toast('취소했어요'); } }});
   },
+  dismissNotice(){ if (!S.notice) return; S.nd = String(S.notice.createdAt); try { localStorage.setItem('queue.nd', S.nd); } catch(e){} paintBanner(); },
   confirmYes(){ if (S.sheet && S.sheet.onYes) S.sheet.onYes(); }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && H[el.dataset.act]) H[el.dataset.act](el, e); });
@@ -199,7 +216,7 @@ function checkCalled(){
       if (t.status === 'called' && S.prev[t.id] === 'waiting'){
         toast('호출했어요! 지금 입장해 주세요');
         if (S.sound){ Q.beep([880, 1175, 880, 1175]); try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 250]); } catch(e){} }
-        Q.flashTitle('호출됐어요!');
+        Q.flashTitle('호출됐어요!'); Q.confetti(60);
       }
     });
   }
@@ -211,6 +228,7 @@ async function start(){
   const onErr = e => { console.error(e); S.fatal = true; render(); };
   Data.onBooths(list => { S.booths = list; S.loaded.b = true; render(); }, onErr);
   Data.onTickets(list => { S.tickets = list; S.loaded.t = true; checkCalled(); render(); }, onErr);
+  Data.onNotice(n => { S.notice = n && n.text ? n : null; paintBanner(); }, () => {});
   Data.onConnection(on => { S.online = on; render(); });
 }
 function deepLink(){
