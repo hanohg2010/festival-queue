@@ -6,6 +6,20 @@ const CFG = Object.assign({firebase:null, masterPin:'0000', maxActivePerVisitor:
 /* ---------- 유틸 ---------- */
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 실명 확인: 한글 2~5자만 (별명·이모지·영문·숫자·ㅋㅋ 같은 자음/모음 불가) ---------- */
+const BAD_NAME = ['시발','씨발','병신','지랄','새끼','존나','좆','섹스','꺼져','바보','멍청','똥','방귀','응가','익명','아무개','홍길동','테스트','test','관리자','운영자','대장','왕','킹','짱','천재'];
+function checkName(raw){
+  const n = String(raw == null ? '' : raw).trim();
+  if (!n) return '이름을 입력해 주세요';
+  if (/\s/.test(n)) return '띄어쓰기 없이 적어 주세요';
+  if (!/^[가-힣]+$/.test(n)) return '한글 실명만 쓸 수 있어요 (이모지·영어·숫자·ㅋㅋ 불가)';
+  if (n.length < 2) return '이름은 2글자 이상이에요';
+  if (n.length > 5) return '실명은 5글자까지예요';
+  if (/^(.)\1+$/.test(n)) return '실제 이름을 적어 주세요';
+  if (BAD_NAME.some(w => n.indexOf(w) >= 0)) return '실제 이름을 적어 주세요';
+  return '';
+}
 let toastTimer;
 function toast(msg){
   let el = $('#toast');
@@ -34,21 +48,34 @@ const LV = {
   ok:{t:'여유', c:'ok'}, busy:{t:'보통', c:'busy'}, full:{t:'혼잡', c:'full'},
   paused:{t:'접수 중지', c:'off'}, closed:{t:'운영 종료', c:'off'}
 };
-const est = (m, idx) => Math.ceil(idx / m.cap) * m.avg;
+const est = (m, idx) => Math.round(Math.ceil(idx / m.cap) * m.avg);
 function derive(booths, tickets){
   const d = {};
-  booths.forEach(b => { d[b.id] = {b, all:[], waiting:[], called:[], done:0, cap:1, avg:5, waitMin:0, level:'ok'}; });
+  booths.forEach(b => { d[b.id] = {b, all:[], waiting:[], called:[], done:0, cap:1, avg:5, base:5, auto:null, durs:[], waitMin:0, level:'ok'}; });
   tickets.slice().sort((a, b) => (((a.pos != null ? a.pos : a.no) || 0) - ((b.pos != null ? b.pos : b.no) || 0)) || ((a.createdAt || 0) - (b.createdAt || 0))).forEach(t => {
     const m = d[t.boothId]; if (!m) return;
     m.all.push(t);
     if (t.status === 'waiting') m.waiting.push(t);
     else if (t.status === 'called') m.called.push(t);
-    else if (t.status === 'done') m.done++;
+    else if (t.status === 'done'){
+      m.done++;
+      const dur = t.calledAt && t.doneAt ? (t.doneAt - t.calledAt) / 60000 : 0;
+      if (dur >= 0.3 && dur <= 60) m.durs.push({d:dur, at:t.doneAt});
+    }
   });
   Object.keys(d).forEach(id => {
     const m = d[id], b = m.b;
     m.cap = Math.max(1, +b.capacity || 1);
-    m.avg = Math.max(1, +b.avgMin || 5);
+    m.base = Math.max(1, +b.avgMin || 5);
+    m.avg = m.base;
+    // 자동 보정: 최근 12팀의 실제 이용 시간(호출→완료)을 운영자가 정한 평균과 섞어요. 팀이 쌓일수록 실측 비중이 커져요(최대 80%).
+    const recent = m.durs.sort((p, q) => q.at - p.at).slice(0, 12).map(x => x.d).sort((p, q) => p - q);
+    if (recent.length >= 3){
+      const use = recent.length >= 6 ? recent.slice(1, -1) : recent;
+      const meas = use.reduce((s, v) => s + v, 0) / use.length, w = Math.min(0.8, recent.length / 12 * 0.8);
+      m.avg = Math.max(1, m.base * (1 - w) + meas * w);
+      m.auto = {n:recent.length, meas:Math.round(meas * 10) / 10, avg:Math.round(m.avg * 10) / 10};
+    }
     m.waitMin = est(m, m.waiting.length);
     m.level = b.status === 'closed' ? 'closed' : b.status === 'paused' ? 'paused' : m.waitMin <= 10 ? 'ok' : m.waitMin <= 25 ? 'busy' : 'full';
   });
@@ -110,7 +137,36 @@ function liveInfoHtml(m){
   return '<div class="livebox"><div><b>' + rn(m.waiting.length, 'li:' + m.b.id) + '팀</b><span>지금 대기</span></div><div><b>' +
     (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
     '<div><b>' + (now ? '#' + now : '–') + '</b><span>지금 입장</span></div></div>' +
-    '<span class="chip ' + lv.c + '">' + lv.t + '</span>';
+    '<span class="chip ' + lv.c + '">' + lv.t + '</span>' +
+    (m.auto ? '<p class="autonote">⏱ 최근 ' + m.auto.n + '팀의 실제 이용 시간(평균 ' + m.auto.meas + '분)을 반영한 예상이에요.</p>' : '');
+}
+/* ===== 행사 통계 ===== */
+function stats(booths, tickets){
+  const min = (a, b) => a && b ? (b - a) / 60000 : null, avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+  const per = booths.map(b => {
+    const ts = tickets.filter(t => t.boothId === b.id);
+    const waits = ts.map(t => min(t.createdAt, t.calledAt)).filter(v => v != null && v >= 0 && v < 240);
+    const uses = ts.map(t => min(t.calledAt, t.doneAt)).filter(v => v != null && v >= 0.3 && v <= 60);
+    const hrs = {}; ts.forEach(t => { if (t.createdAt){ const h = new Date(t.createdAt).getHours(); hrs[h] = (hrs[h] || 0) + 1; } });
+    const peak = Object.keys(hrs).sort((x, y) => hrs[y] - hrs[x])[0];
+    return {b, total:ts.length, people:ts.reduce((s, t) => s + (+t.size || 1), 0), done:ts.filter(t => t.status === 'done').length, noshow:ts.filter(t => t.status === 'noshow').length,
+      cancelled:ts.filter(t => t.status === 'cancelled').length, walkin:ts.filter(t => t.walkin).length, wait:avg(waits), use:avg(uses), peak:peak != null ? +peak : null};
+  });
+  const hours = Array(24).fill(0); tickets.forEach(t => { if (t.createdAt) hours[new Date(t.createdAt).getHours()]++; });
+  const waitsAll = tickets.map(t => min(t.createdAt, t.calledAt)).filter(v => v != null && v >= 0 && v < 240);
+  const clients = new Set(tickets.filter(t => t.clientId && !t.walkin).map(t => t.clientId));
+  const pk = hours.indexOf(Math.max(...hours));
+  return {per, hours, total:tickets.length, people:tickets.reduce((s, t) => s + (+t.size || 1), 0), done:tickets.filter(t => t.status === 'done').length,
+    noshow:tickets.filter(t => t.status === 'noshow').length, wait:avg(waitsAll), visitors:clients.size, peak:Math.max(...hours) ? pk : null};
+}
+function statsCsv(booths, tickets){
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', st = {waiting:'대기', called:'호출', done:'완료', noshow:'노쇼', cancelled:'취소'};
+  const f = ms => ms ? new Date(ms).toLocaleString('ko-KR', {hour12:false}) : '';
+  const nm = {}; booths.forEach(b => { nm[b.id] = b.name; });
+  const rows = [['부스', '번호', '이름', '인원', '상태', '현장접수', '접수', '호출', '완료', '대기(분)', '이용(분)']];
+  tickets.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(t => rows.push([nm[t.boothId] || t.boothId, t.no, t.name, t.size, st[t.status] || t.status, t.walkin ? 'O' : '', f(t.createdAt), f(t.calledAt), f(t.doneAt),
+    t.calledAt && t.createdAt ? Math.round((t.calledAt - t.createdAt) / 600) / 100 : '', t.doneAt && t.calledAt ? Math.round((t.doneAt - t.calledAt) / 600) / 100 : '']));
+  return '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n');
 }
 function confetti(n){
   try {
@@ -420,7 +476,7 @@ function ico(e){ return '<span class="te">' + esc(e) + '</span>'; }
 const LOGO = '<img class="logo" src="icon.svg" alt="" width="34" height="34">';
 const MARK = '<img class="markimg" src="mark.svg" alt="" width="30" height="23">';
 const WORD = '<svg class=\"wordmark\" aria-hidden=\"true\" viewBox=\"-30 -182 654 214\"><path d=\"M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"44\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
-g.Q = {placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {checkName, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

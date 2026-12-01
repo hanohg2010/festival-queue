@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nowa – 부스 대기현황</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa">
@@ -17,6 +18,8 @@
 <link rel="stylesheet" href="shared.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-in"><img class="sp-mark" src="mark.svg" alt=""><img class="sp-word" src="wordmark.svg" alt=""><p class="sp-sub">줄 서지 말고, 구경하다 불리면 오세요</p><div class="sp-bar"><i></i></div></div></div>
+<script>try{if(sessionStorage.getItem('nowa.splash')){document.getElementById('splash').remove()}}catch(e){}</script>
 <div class="wrap">
   <header id="hdr"></header>
   <div id="banner"></div>
@@ -144,6 +147,7 @@ function render(){
   paintHeader(); paintBanner(); paintNav();
   $('#view').innerHTML = (S.loaded.b && S.loaded.t) || S.fatal ? (S.tab === 'mine' ? mineHtml() : boardHtml()) : skelHtml();
   Q.roll($('#view'), S.roll);
+  if ((S.loaded.b && S.loaded.t) || S.fatal) hideSplash();
   if (S.loaded.b && S.loaded.t && !S.deepDone){ S.deepDone = true; deepLink(); }
   const s = S.sheet;
   if (s && s.type === 'booth'){
@@ -176,10 +180,10 @@ function paintSheet(){
         '<div id="live-info">' + liveInfoHtml(m) + '</div>' + note + '<div class="sheet-foot">' + cta + '</div>';
     } else if (s.step === 1){
       cls += ' tall';
-      body = head(true) + '<div class="stepbar" aria-label="1 / 2 단계"><i class="on"></i><i></i></div><h2 class="q">호출할 때 불러 드릴<br>별명을 알려 주세요</h2>' +
-        '<div class="field"><input id="f-name" maxlength="12" autocomplete="off" placeholder="예: 현호" value="' + esc(s.name || '') + '" aria-label="별명"></div>' +
-        '<p class="hint">실명이나 연락처는 적지 않아도 돼요.</p>' +
-        '<div class="sheet-foot"><button class="btn lg block" id="step-next" data-act="stepNext"' + (s.name ? '' : ' disabled') + '>다음</button></div>';
+      body = head(true) + '<div class="stepbar" aria-label="1 / 2 단계"><i class="on"></i><i></i></div><h2 class="q">호출할 때 불러 드릴<br>이름을 알려 주세요</h2>' +
+        '<div class="field"><input id="f-name" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 김현호" value="' + esc(s.name || '') + '" aria-label="이름"></div>' +
+        '<p class="hint" id="name-hint">호출할 때 이 이름을 불러요. 한글 실명으로 적어 주세요. (연락처는 필요 없어요)</p>' +
+        '<div class="sheet-foot"><button class="btn lg block" id="step-next" data-act="stepNext"' + (Q.checkName(s.name) ? ' disabled' : '') + '>다음</button></div>';
     } else {
       cls += ' tall';
       const sz = s.size || 1;
@@ -224,16 +228,18 @@ const H = {
       if (m.b.status !== 'open'){ toast('지금은 줄서기를 받지 않아요'); return; }
       s.step = 1; paintSheet(); return;
     }
-    const f = $('#f-name'), name = (f ? f.value : s.name || '').trim().slice(0, 12);
-    if (!name){ toast('별명을 입력해 주세요'); if (f){ f.focus(); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(40); } catch(e){} } return; }
+    const f = $('#f-name'), name = (f ? f.value : s.name || '').trim().slice(0, 5);
+    const bad = Q.checkName(name);
+    if (bad){ toast(bad); if (f){ f.focus(); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(40); } catch(e){} } return; }
     s.name = name; s.step = 2; paintSheet();
   },
   stepBack(){ const s = S.sheet; if (!s || !s.step) return; if (s.step === 2){ s.step = 1; } else { s.step = 0; } paintSheet(); },
   sound(){ S.sound = !S.sound; try { localStorage.setItem('queue.sound', S.sound ? 'on' : 'off'); } catch(e){} if (S.sound) Q.beep([880]); const sw = $('.switch'); if (sw) sw.setAttribute('aria-checked', String(S.sound)); },
   async join(el){
     const s = S.sheet, m = s && S.d[s.id]; if (!m) return;
-    const name = (s.name || '').trim().slice(0, 12);
-    if (!name){ s.step = 1; paintSheet(); toast('별명을 입력해 주세요'); return; }
+    const name = (s.name || '').trim().slice(0, 5);
+    const bad = Q.checkName(name);
+    if (bad){ s.step = 1; paintSheet(); toast(bad); return; }
     if (m.b.status !== 'open'){ toast('지금은 줄서기를 받지 않아요'); return; }
     if (myActive(m.b.id)){ toast('이미 이 부스에 줄 서 있어요'); return; }
     if (activeCount() >= CFG.maxActivePerVisitor){ toast('한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요'); return; }
@@ -277,7 +283,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'f-name'){ e.preventDefault(); H.stepNext(); }
 });
 document.addEventListener('input', e => {
-  if (e.target && e.target.id === 'f-name' && S.sheet){ S.sheet.name = e.target.value.trim(); const b = $('#step-next'); if (b) b.disabled = !S.sheet.name; }
+  if (e.target && e.target.id === 'f-name' && S.sheet){ S.sheet.name = e.target.value.trim(); const bad = Q.checkName(S.sheet.name), b = $('#step-next'), h = $('#name-hint'); if (b) b.disabled = !!bad; if (h){ const ok = !bad, empty = !S.sheet.name; h.textContent = ok ? '좋아요! 이 이름으로 불러 드릴게요' : (empty || e.isComposing) ? '호출할 때 이 이름을 불러요. 한글 실명으로 적어 주세요. (연락처는 필요 없어요)' : bad; h.classList.toggle('bad', !ok && !empty && !e.isComposing); h.classList.toggle('good', ok); } }
 });
 
 /* ---------- 데이터 ---------- */
@@ -309,6 +315,14 @@ function checkCalled(){
   });
   S.prev = next;
 }
+const SPLASH_AT = Date.now();
+function hideSplash(){
+  const el = document.getElementById('splash'); if (!el || el.dataset.out) return;
+  el.dataset.out = '1'; try { sessionStorage.setItem('nowa.splash', '1'); } catch(e){}
+  const wait = Math.max(0, 1300 - (Date.now() - SPLASH_AT));
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, wait);
+}
+setTimeout(hideSplash, 4000);
 async function start(){
   render();
   try { await Data.init(); } catch(e){ console.error(e); S.fatal = true; render(); return; }

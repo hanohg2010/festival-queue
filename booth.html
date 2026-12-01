@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nowa – 부스 운영</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa">
@@ -67,7 +68,7 @@ function panelHtml(){
   let h = '';
   if (isMaster()){
     if (!S.d[S.pick]) S.pick = list.length ? list[0].b.id : null;
-    h += '<div class="who-bar"><b>총괄 모드</b><div class="btnrow"><button class="minibtn" data-act="noticeOpen">📢 공지' + (S.notice ? ' (게시 중)' : '') + '</button><a class="minibtn" href="poster.html?all=1" target="_blank" rel="noopener">포스터 인쇄</a></div></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(Q.look(x.b).icon) + ' ' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
+    h += '<div class="who-bar"><b>총괄 모드</b><div class="btnrow"><button class="minibtn" data-act="statsOpen">📊 통계</button><button class="minibtn" data-act="noticeOpen">📢 공지' + (S.notice ? ' (게시 중)' : '') + '</button><a class="minibtn" href="poster.html?all=1" target="_blank" rel="noopener">포스터 인쇄</a></div></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(Q.look(x.b).icon) + ' ' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
       '<button data-act="newBooth">+ 부스 추가</button></div>';
     if (!list.length) return h + '<div class="empty"><h2>아직 부스가 없어요</h2><p>부스를 추가하면 운영 화면이 나타나요.</p><div class="btnrow"><button class="btn" data-act="newBooth">부스 추가</button><button class="btn ghost" data-act="samples">샘플 부스 5개로 시작</button></div></div>';
   }
@@ -110,7 +111,7 @@ function paintSheet(){
   const head = t => '<div class="sheet-head"><h2>' + t + '</h2><button class="x" data-act="closeSheet" aria-label="닫기">✕</button></div>';
   let body = '';
   if (s.type === 'walkin'){
-    body = head('현장 접수 ' + esc(s.name)) + '<div class="field"><label for="f-name">접수할 분 별명</label><input id="f-name" maxlength="12" autocomplete="off"></div>' +
+    body = head('현장 접수 ' + esc(s.name)) + '<div class="field"><label for="f-name">접수할 분 이름 (한글 실명)</label><input id="f-name" maxlength="5" autocomplete="off"></div>' +
       '<div class="field"><label>인원</label><div class="stepper"><button data-act="size" data-d="-1" aria-label="한 명 줄이기">–</button><output id="size-val">' + (s.size || 1) + '</output><button data-act="size" data-d="1" aria-label="한 명 늘리기">+</button></div></div>' +
       '<button class="btn lg block" data-act="join">현장 접수하기</button>';
   } else if (s.type === 'edit'){
@@ -139,6 +140,21 @@ function paintSheet(){
         '<p class="hint" style="margin-top:8px">' + (s.fl === 'ca' ? '운동장이나 체육관을 탭하면 그 건물 가운데에 놓여요. 본관 교실은 1~4층 탭에서 지정해요.' : '교실을 탭하면 그 방 가운데에 핀이 놓이고, 위치 설명도 자동으로 채워져요. 옆으로 밀어서 전체를 볼 수 있어요.') + '</p>'
       : '<div class="roomlist tall">' + Q.placeList(s.fl || '2f').map((it, i) => '<button data-act="placeRoom" data-i="' + i + '" aria-pressed="' + (m.b.loc === it.loc && (m.b.fl || '2f') === (s.fl || '2f')) + '">' + esc(it.n) + '</button>').join('') + '</div>' +
         '<p class="hint" style="margin-top:8px">실을 누르면 바로 저장돼요. 지도에서 고르고 싶으면 \'지도로 보기\'를 눌러 주세요.</p>');
+  } else if (s.type === 'stats'){
+    const R = Q.stats(S.booths, S.tickets), f1 = v => v == null ? '–' : (Math.round(v * 10) / 10) + '분';
+    const mx = Math.max(1, ...R.per.map(p => p.total)), hs = R.hours.map((c, h) => ({c, h})).filter(x => x.c), hmx = Math.max(1, ...R.hours);
+    const h0 = hs.length ? hs[0].h : 9, h1 = hs.length ? hs[hs.length - 1].h : 17, bars = [];
+    for (let h = h0; h <= h1; h++) bars.push('<div class="hb"><i style="height:' + Math.max(R.hours[h] ? 6 : 0, Math.round(R.hours[h] / hmx * 100)) + '%"></i><b>' + (R.hours[h] || '') + '</b><span>' + h + '시</span></div>');
+    body = head('📊 행사 통계') +
+      '<div class="kpis"><div><b>' + R.total + '</b><span>총 접수 팀</span></div><div><b>' + R.people + '</b><span>참여 인원(명)</span></div><div><b>' + f1(R.wait) + '</b><span>평균 대기</span></div><div><b>' + (R.peak != null ? R.peak + '시' : '–') + '</b><span>가장 붐빈 시간</span></div></div>' +
+      '<p class="hint" style="margin:4px 0 10px">완료 ' + R.done + '팀 · 노쇼 ' + R.noshow + '팀 · 앱으로 줄 선 손님 ' + R.visitors + '명</p>' +
+      (hs.length ? '<h3 class="stat-h">시간대별 접수</h3><div class="hbars">' + bars.join('') + '</div>' : '') +
+      '<h3 class="stat-h">부스별</h3>' + (R.per.length ? R.per.slice().sort((a, c) => c.total - a.total).map(p =>
+        '<div class="sbooth"><div class="sb-top"><b>' + esc(Q.look(p.b).icon) + ' ' + esc(p.b.name) + '</b><span>' + p.total + '팀</span></div><div class="sb-bar"><i style="width:' + Math.round(p.total / mx * 100) + '%"></i></div>' +
+        '<div class="sb-meta"><span>완료 ' + p.done + '</span><span>노쇼 ' + p.noshow + '</span><span>취소 ' + p.cancelled + '</span><span>현장 ' + p.walkin + '</span></div>' +
+        '<div class="sb-meta"><span>평균 대기 ' + f1(p.wait) + '</span><span>평균 이용 ' + f1(p.use) + '</span>' + (p.peak != null ? '<span>피크 ' + p.peak + '시</span>' : '') + '</div></div>').join('') : '<p class="hint">부스가 없어요.</p>') +
+      '<div class="btnrow" style="margin-top:14px"><button class="btn" data-act="statsCsv">CSV로 내려받기</button></div>' +
+      '<p class="hint" style="margin-top:8px">엑셀이나 구글 시트에서 열 수 있어요. 대기·이용 시간은 호출과 완료를 누른 시각으로 계산해요.</p>';
   } else if (s.type === 'notice'){
     body = head('📢 공지 보내기') + '<p class="sub">모든 방문자 화면 맨 위와 전광판에 나와요.</p>' +
       (S.notice ? '<div class="notice-now"><b>지금 게시 중</b>' + esc(S.notice.text) + '</div>' : '') +
@@ -197,8 +213,8 @@ const H = {
   walkin(){ const m = S.d[curId()]; if (m) openSheet({type:'walkin', id:m.b.id, name:m.b.name, size:1}); },
   async join(el){
     const s = S.sheet; if (!s) return;
-    const name = $('#f-name').value.trim().slice(0, 12);
-    if (!name){ toast('별명을 입력해 주세요'); $('#f-name').focus(); return; }
+    const name = $('#f-name').value.trim().slice(0, 5), bad = Q.checkName(name);
+    if (bad){ toast(bad); $('#f-name').focus(); return; }
     el.disabled = true;
     const r = await run(() => Data.addTicket(s.id, {name, size:s.size || 1, clientId:'staff', walkin:true}));
     if (!r.ok){ el.disabled = false; return; }
@@ -252,6 +268,12 @@ const H = {
     if (res.ok){ closeSheet(); toast(room ? room.n + '에 놓았어요' : '위치를 저장했어요'); }
   },
   qr(){ const id = curId(); if (id) openSheet({type:'qr', id}); },
+  statsOpen(){ openSheet({type:'stats'}); },
+  statsCsv(){
+    const csv = Q.statsCsv(S.booths, S.tickets), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); a.download = 'nowa-통계-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('CSV를 내려받았어요');
+  },
   noticeOpen(){ openSheet({type:'notice'}); },
   async noticePost(el){
     const text = $('#n-text').value.trim().slice(0, 80);

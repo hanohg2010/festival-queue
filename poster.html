@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nowa – QR 포스터 인쇄</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa">
@@ -82,7 +83,7 @@ function pageHtml(o){
   return '<section class="page c' + o.color + '"><div class="band"><p class="fest">' + esc(CFG.appName) + ' · ' + esc(CFG.siteTitle) + '</p><div class="icon" aria-hidden="true">' + Q.ico(o.icon) + '</div><h1>' + esc(o.title) + '</h1>' +
     (o.desc ? '<p class="desc">' + esc(o.desc) + '</p>' : '') + '</div>' +
     '<div class="qrwrap"><div class="qr" data-url="' + esc(o.url) + '"></div><p class="scan">QR을 찍고 줄을 서세요</p></div>' +
-    '<ol class="steps"><li><b>1</b>폰 카메라로<br>QR 찍기</li><li><b>2</b>별명을 적고<br>줄서기</li><li><b>3</b>호출되면<br>입장하기</li></ol>' +
+    '<ol class="steps"><li><b>1</b>폰 카메라로<br>QR 찍기</li><li><b>2</b>이름을 적고<br>줄서기</li><li><b>3</b>호출되면<br>입장하기</li></ol>' +
     '<div class="foot"><span>' + (o.loc ? '위치 ' + esc(o.loc) : '로그인 없이 바로 쓸 수 있어요') + '</span><span>' + esc(o.url.replace(/^https?:\/\//, '')) + '</span></div></section>';
 }
 function boothPage(b){
