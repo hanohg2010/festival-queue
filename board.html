@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nowa – 실시간 대기현황</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="app-icon-board-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon-board-192.png">
 <link rel="manifest" href="manifest-board.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa 보드">
@@ -37,6 +37,7 @@ function cardHtml(m, bump){
   let e;
   if (m.level === 'closed') e = '<div class="e word">종료</div>';
   else if (m.level === 'paused') e = '<div class="e word">접수 중지</div>';
+  else if (m.level === 'capped') e = '<div class="e word">접수 마감</div>';
   else if (m.waitMin === 0) e = '<div class="e word' + bc + '">바로 입장</div>';
   else e = '<div class="e' + bc + '">' + Q.rn(m.waitMin, 'tv:' + m.b.id) + '<small>분</small></div>';
   return '<div class="tv-card ' + lv.c + ' c' + lk.color + '"><div class="tv-head"><div class="tv-id"><span class="tile">' + Q.ico(lk.icon) + '</span><div class="n">' + esc(m.b.name) + '</div></div><span class="chip ' + lv.c + '">' + lv.t + '</span></div>' + e +

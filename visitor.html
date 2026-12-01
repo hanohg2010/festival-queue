@@ -40,7 +40,7 @@ const ME_KEY = 'nowa.me';
 let ME_MEM = '';
 const getMe = () => { let n = ME_MEM; try { n = (localStorage.getItem(ME_KEY) || ME_MEM).trim(); } catch(e){} return Q.checkName(n) ? '' : n; };
 const setMe = n => { ME_MEM = n; try { localStorage.setItem(ME_KEY, n); } catch(e){} };
-const S = {booths:[], tickets:[], d:{}, tab:'board', view:'list', fl:'2f', sort:'base', filter:'all', seen:{}, sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prev:null, soon:{}, roll:{}, badgeN:0, sound:true, notice:null, nd:''};
+const S = {booths:[], tickets:[], d:{}, tab:'board', view:'list', reviewQ:[], fl:'2f', sort:'base', filter:'all', seen:{}, sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prev:null, soon:{}, roll:{}, badgeN:0, sound:true, notice:null, nd:''};
 try { S.sound = localStorage.getItem('queue.sound') !== 'off'; S.nd = localStorage.getItem('queue.nd') || ''; } catch(e){}
 
 const isMine = t => t.clientId === CID && !t.walkin;
@@ -56,7 +56,7 @@ const ICON = {
 function boardHtml(){
   const all = orderedBooths(S.d, S.sort);
   if (!all.length) return '<div class="empty"><h2>아직 등록된 부스가 없어요</h2><p>운영진이 부스를 등록하면 여기에 나타나요.</p></div>';
-  const isOpen = m => m.level !== 'closed' && m.level !== 'paused';
+  const isOpen = m => m.level !== 'closed' && m.level !== 'paused' && m.level !== 'capped';
   const open = all.filter(isOpen), instant = open.filter(m => m.waitMin === 0);
   const best = open.slice().sort((a, b) => a.waitMin - b.waitMin || a.waiting.length - b.waiting.length)[0];
   const hotM = open.slice().sort((a, b) => b.waiting.length - a.waiting.length)[0];
@@ -119,7 +119,7 @@ function mineHtml(){
   }).join('') + '</div>';
   if (past.length){
     const L = {done:'이용 완료', noshow:'호출 후 미입장', cancelled:'취소함'};
-    h += '<section class="past"><h2>지난 기록</h2><ul>' + past.map(t => '<li><span>' + esc(S.d[t.boothId].b.name) + '</span><span>' + (L[t.status] || '') + '</span></li>').join('') + '</ul></section>';
+    h += '<section class="past"><h2>지난 기록</h2><ul>' + past.map(t => '<li><span>' + esc(S.d[t.boothId].b.name) + '</span><span>' + (L[t.status] || '') + (t.status === 'done' ? (t.mood ? '<span class="mo te">' + Q.moodEmoji(t.mood) + '</span>' : '<button class="revbtn" data-act="reviewOpen" data-id="' + esc(t.id) + '">후기 남기기</button>') : '') + '</span></li>').join('') + '</ul></section>';
   }
   return h;
 }
@@ -156,6 +156,10 @@ function render(){
     if (!getMe()){ if (!S.sheet) openSheet({type:'login', first:true, name:''}); }
     else { S.deepDone = true; deepLink(); }
   }
+  if (!S.sheet && S.reviewQ.length && getMe() && S.loaded.b && S.loaded.t){
+    const id = S.reviewQ.shift(), t = S.tickets.find(x => x.id === id);
+    if (t && !t.mood && S.d[t.boothId]) openSheet({type:'review', id, boothId:t.boothId, mood:0, text:''});
+  }
   const s = S.sheet;
   if (s && s.type === 'booth'){
     if (!S.d[s.id]){ closeSheet(); toast('이 부스는 없어졌어요'); }
@@ -181,6 +185,7 @@ function paintSheet(){
       let note = '', cta;
       if (b.status !== 'open'){ note = '<p class="note">지금은 줄서기를 받지 않아요.</p>'; cta = '<button class="btn lg block" disabled>' + LV[m.level].t + '</button>'; }
       else if (already){ note = '<p class="note">이미 이 부스에 줄 서 있어요 (#' + already.no + ').</p>'; cta = '<button class="btn lg block" data-act="tab" data-v="mine">내 줄서기 보기</button>'; }
+      else if (m.level === 'capped'){ note = '<p class="note">대기가 가득 찼어요 (최대 ' + m.maxQ + '팀). 자리가 나면 다시 열려요.</p>'; cta = '<button class="btn lg block" disabled>접수 마감</button>'; }
       else if (activeCount() >= CFG.maxActivePerVisitor){ note = '<p class="note">한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요. 내 줄서기에서 하나를 정리해 주세요.</p>'; cta = '<button class="btn lg block" data-act="tab" data-v="mine">내 줄서기 보기</button>'; }
       else cta = '<button class="btn lg block" data-act="stepNext">줄서기</button>';
       body = head(false) + (b.desc ? '<p class="sub">' + esc(b.desc) + '</p>' : '') + (b.loc ? '<p class="loc" style="margin-top:4px">위치 ' + esc(b.loc) + '</p>' : '') +
@@ -210,6 +215,14 @@ function paintSheet(){
     body = '<div class="sheet-head"><h2>' + esc(s.title) + '</h2><button class="x" data-act="closeSheet" aria-label="닫기">✕</button></div><p class="sub">' + esc(s.text) + '</p>' +
       '<div class="btnrow" style="margin-top:16px"><button class="btn danger" data-act="confirmYes">' + esc(s.yes) + '</button><button class="btn ghost" data-act="closeSheet">돌아가기</button></div>';
   }
+  if (s.type === 'review'){
+    const bm = S.d[s.boothId]; if (!bm){ closeSheet(); return; }
+    body = '<div class="sheet-head"><h2>' + esc(bm.b.name) + ' 어땠어요?</h2><button class="x" data-act="closeSheet" aria-label="닫기">✕</button></div>' +
+      '<p class="sub">운영자에게만 전달돼요. 남기지 않아도 괜찮아요.</p>' +
+      '<div class="moods">' + Q.MOODS.map(m => '<button data-act="moodPick" data-v="' + m.v + '" aria-pressed="' + (s.mood === m.v) + '"><span class="te">' + m.e + '</span><span class="l">' + m.t + '</span></button>').join('') + '</div>' +
+      '<div class="field"><input id="r-text" maxlength="40" autocomplete="off" placeholder="한 줄 후기 (선택)" value="' + esc(s.text || '') + '" aria-label="한 줄 후기"></div>' +
+      '<div class="sheet-foot"><button class="btn lg block" id="rev-send" data-act="reviewSend"' + (s.mood ? '' : ' disabled') + '>보내기</button></div>';
+  }
   if (s.type === 'login'){
     cls = ' tall';
     const nm = s.name || '', ok = !Q.checkName(nm);
@@ -237,6 +250,17 @@ const H = {
   filter(el){ S.filter = el.dataset.v; render(); },
   booth(el){ openSheet({type:'booth', id:el.dataset.id, size:1}); },
   closeSheet(){ if (S.sheet && S.sheet.first) return; closeSheet(); },
+  reviewOpen(el){ const t = S.tickets.find(x => x.id === el.dataset.id); if (t && S.d[t.boothId]) openSheet({type:'review', id:t.id, boothId:t.boothId, mood:+t.mood || 0, text:t.review || ''}); },
+  moodPick(el){ const s = S.sheet; if (!s || s.type !== 'review') return; s.mood = +el.dataset.v; document.querySelectorAll('.moods button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === s.mood))); const b = $('#rev-send'); if (b) b.disabled = false; try { navigator.vibrate && navigator.vibrate(15); } catch(e){} },
+  async reviewSend(el){
+    const s = S.sheet; if (!s || s.type !== 'review' || !s.mood) return;
+    const inp = $('#r-text'), text = (inp ? inp.value : s.text || '').trim().slice(0, 40);
+    if (Q.hasBad(text)){ toast('고운 말로 적어 주세요'); if (inp) inp.focus(); return; }
+    el.disabled = true;
+    const r = await run(() => Data.updateTicket(s.id, {mood:s.mood, review:text || null}));
+    if (!r.ok){ el.disabled = false; return; }
+    closeSheet(); render(); toast('후기를 보냈어요. 고마워요!'); Q.confetti(24);
+  },
   meEdit(){ openSheet({type:'login', first:false, name:getMe()}); },
   loginSave(){
     const s = S.sheet, f = $('#f-name'); if (!s || s.type !== 'login') return;
@@ -248,7 +272,7 @@ const H = {
   stepNext(){
     const s = S.sheet, m = s && S.d[s.id]; if (!m) return;
     if (!s.step){
-      if (m.b.status !== 'open'){ toast('지금은 줄서기를 받지 않아요'); return; }
+      if (m.b.status !== 'open' || m.level === 'capped'){ toast(m.level === 'capped' ? '대기가 가득 차서 접수가 마감됐어요' : '지금은 줄서기를 받지 않아요'); return; }
       const me = getMe(); if (me){ s.name = me; s.me = 1; s.step = 2; } else { s.step = 1; }
       paintSheet(); return;
     }
@@ -265,6 +289,7 @@ const H = {
     const bad = Q.checkName(name);
     if (bad){ s.step = 1; paintSheet(); toast(bad); return; }
     if (m.b.status !== 'open'){ toast('지금은 줄서기를 받지 않아요'); return; }
+    if (m.level === 'capped'){ toast('방금 대기가 가득 차서 접수가 마감됐어요'); closeSheet(); return; }
     if (myActive(m.b.id)){ toast('이미 이 부스에 줄 서 있어요'); return; }
     if (activeCount() >= CFG.maxActivePerVisitor){ toast('한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요'); return; }
     el.disabled = true; el.classList.add('loading');
@@ -304,9 +329,11 @@ const H = {
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && H[el.dataset.act]) H[el.dataset.act](el, e); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.sheet && !S.sheet.first) closeSheet();
+  if (e.key === 'Enter' && e.target && e.target.id === 'r-text' && S.sheet && S.sheet.mood){ e.preventDefault(); H.reviewSend($('#rev-send')); }
   if (e.key === 'Enter' && e.target && e.target.id === 'f-name'){ e.preventDefault(); (S.sheet && S.sheet.type === 'login' ? H.loginSave : H.stepNext)(); }
 });
 document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'r-text' && S.sheet && S.sheet.type === 'review') S.sheet.text = e.target.value;
   if (e.target && e.target.id === 'f-name' && S.sheet){ S.sheet.name = e.target.value.trim(); const bad = Q.checkName(S.sheet.name), b = $('#step-next'), h = $('#name-hint'); if (b) b.disabled = !!bad; if (h){ const ok = !bad, empty = !S.sheet.name; h.textContent = ok ? '좋아요! 이 이름으로 불러 드릴게요' : (empty || e.isComposing) ? '호출할 때 이 이름을 불러요. 한글 실명으로 적어 주세요. (연락처는 필요 없어요)' : bad; h.classList.toggle('bad', !ok && !empty && !e.isComposing); h.classList.toggle('good', ok); } }
 });
 
@@ -316,6 +343,7 @@ function checkCalled(){
   S.tickets.forEach(t => { next[t.id] = t.status; });
   if (S.prev){
     myTickets().forEach(t => {
+      if (t.status === 'done' && S.prev[t.id] && S.prev[t.id] !== 'done' && !t.mood && S.reviewQ.indexOf(t.id) < 0) S.reviewQ.push(t.id);
       if (t.status === 'called' && S.prev[t.id] === 'waiting'){
         toast('호출했어요! 지금 입장해 주세요');
         if (S.sound){ Q.beep([880, 1175, 880, 1175]); try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 250]); } catch(e){} }
@@ -340,6 +368,7 @@ function checkCalled(){
   S.prev = next;
 }
 const SPLASH_AT = Date.now();
+if (Q.XMAS){ const sm = document.querySelector('.sp-mark'); if (sm){ const w = document.createElement('span'); w.className = 'sp-hatwrap'; sm.parentNode.insertBefore(w, sm); w.appendChild(sm); w.insertAdjacentHTML('beforeend', Q.HAT || ''); } const ss = document.querySelector('.sp-sub'); if (ss) ss.textContent = '메리 크리스마스! 🎄 축제에 오신 걸 환영해요'; }
 function hideSplash(){
   const el = document.getElementById('splash'); if (!el || el.dataset.out) return;
   el.dataset.out = '1'; try { sessionStorage.setItem('nowa.splash', '1'); } catch(e){}

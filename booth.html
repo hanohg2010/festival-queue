@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nowa – 부스 운영</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="app-icon-booth-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon-booth-192.png">
 <link rel="manifest" href="manifest-booth.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa 운영자">
@@ -35,6 +35,11 @@ const {$, esc, toast, LV, derive, orderedBooths, pinHtml, Data, CFG} = Q;
 const S = {booths:[], tickets:[], d:{}, auth:null, pick:null, sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prevWaiting:null, busy:false, notice:null};
 try { S.auth = JSON.parse(localStorage.getItem('queue.auth') || sessionStorage.getItem('queue.auth')); } catch(e){}
 const saveAuth = () => { try { if (S.auth){ localStorage.setItem('queue.auth', JSON.stringify(S.auth)); } else { localStorage.removeItem('queue.auth'); sessionStorage.removeItem('queue.auth'); } } catch(e){} };
+const LATE_MIN = () => Math.max(1, +CFG.noshowMin || 5);
+const lateMin = t => Math.floor((Date.now() - (t.calledAt || Date.now())) / 60000);
+const isLate = t => !!t.calledAt && lateMin(t) >= LATE_MIN();
+const moodTxt = (avg, n) => n ? Q.moodEmoji(avg) + ' ' + (Math.round(avg * 10) / 10) + ' (' + n + '개)' : '–';
+const revHtml = list => list.length ? '<div class="revs">' + list.slice(0, 5).map(r => '<p><b>' + Q.moodEmoji(r.mood) + '</b>' + esc(r.text) + ' <span style="color:var(--muted)">· ' + esc(r.name) + '</span></p>').join('') + '</div>' : '';
 const isMaster = () => !!S.auth && S.auth.role === 'master';
 const curId = () => isMaster() ? S.pick : (S.auth && S.auth.boothId);
 
@@ -76,15 +81,17 @@ function panelHtml(){
   if (!m) return h + '<div class="empty"><h2>이 부스를 찾을 수 없어요</h2><button class="btn" data-act="logout">처음으로</button></div>';
   const b = m.b, st = b.status || 'open';
   const lk = Q.look(b);
-  h += '<section class="panel c' + lk.color + '"><div class="p-head"><span class="tile">' + Q.ico(lk.icon) + '</span><div><h2>' + esc(b.name) + '</h2><p class="sub">한 팀 ' + m.avg + '분, 동시 ' + m.cap + '팀' + (b.loc ? ', ' + esc(b.loc) : '') + '</p></div></div>' +
+  h += '<section class="panel c' + lk.color + '"><div class="p-head"><span class="tile">' + Q.ico(lk.icon) + '</span><div><h2>' + esc(b.name) + '</h2><p class="sub">한 팀 ' + m.avg + '분, 동시 ' + m.cap + '팀' + (m.maxQ ? ', 대기 최대 ' + m.maxQ + '팀' : '') + (b.loc ? ', ' + esc(b.loc) : '') + '</p></div></div>' +
     '<div class="seg" role="group" aria-label="운영 상태">' + [['open', '운영 중'], ['paused', '접수 중지'], ['closed', '종료']].map(p => '<button data-act="setStatus" data-v="' + p[0] + '" aria-pressed="' + (st === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
     '<div class="stats"><div><b>' + m.waiting.length + '</b><span>대기 팀</span></div><div><b>' + m.called.length + '</b><span>호출 중</span></div><div><b>' + m.done + '</b><span>이용 완료</span></div></div>' +
     '<button class="btn lg block" data-act="callNext"' + (m.waiting.length ? '' : ' disabled') + '>' + (m.waiting.length ? '다음 팀 호출 (#' + m.waiting[0].no + ' ' + esc(m.waiting[0].name) + ')' : '대기 중인 팀이 없어요') + '</button>' +
     '<div class="btnrow"><button class="btn ghost sm" data-act="walkin">현장 접수</button><button class="btn ghost sm" data-act="editBooth">부스 설정</button><button class="btn ghost sm" data-act="qr">부스 QR</button></div>';
   if (m.called.length) h += '<div class="qlist"><p class="qh">호출한 팀</p>' + m.called.map(t =>
-    '<div class="qi called"><div class="t"><b>#' + t.no + '</b><span>' + esc(t.name) + ' ' + (t.size || 1) + '명</span></div><div class="acts"><button class="btn sm" data-act="done" data-id="' + esc(t.id) + '">입장 완료</button><button class="btn ghost sm" data-act="noshow" data-id="' + esc(t.id) + '">미입장</button></div></div>').join('') + '</div>';
+    '<div class="qi called' + (isLate(t) ? ' late' : '') + '"><div class="t"><b>#' + t.no + '</b><span>' + esc(t.name) + ' ' + (t.size || 1) + '명' + (isLate(t) ? '<em class="late-note">⏰ ' + lateMin(t) + '분째 안 왔어요 · 미입장 처리할까요?</em>' : '') + '</span></div><div class="acts"><button class="btn sm" data-act="done" data-id="' + esc(t.id) + '">입장 완료</button><button class="btn ' + (isLate(t) ? 'danger' : 'ghost') + ' sm" data-act="noshow" data-id="' + esc(t.id) + '">미입장</button></div></div>').join('') + '</div>';
   if (m.waiting.length) h += '<div class="qlist"><p class="qh">기다리는 팀</p>' + m.waiting.map(t =>
     '<div class="qi"><div class="t"><b>#' + t.no + '</b><span>' + esc(t.name) + ' ' + (t.size || 1) + '명</span>' + (t.walkin ? '<span class="tag">현장</span>' : '') + (t.postponed ? '<span class="tag">미룸</span>' : '') + '</div><div class="acts"><button class="btn ghost sm" data-act="call" data-id="' + esc(t.id) + '">호출</button><button class="btn ghost sm" data-act="noshow" data-id="' + esc(t.id) + '">빼기</button></div></div>').join('') + '</div>';
+  { const pb = Q.stats([b], S.tickets.filter(t => t.boothId === b.id)).per[0];
+    if (pb && pb.nMood) h += '<div class="qlist"><p class="qh">손님 후기</p><p class="moodline">만족도 <b>' + moodTxt(pb.mood, pb.nMood) + '</b></p>' + revHtml(pb.reviews) + '</div>'; }
   return h + '</section>';
 }
 function render(){
@@ -101,7 +108,19 @@ function render(){
     }
   } else $('#view').innerHTML = panelHtml();
   if (S.sheet && S.sheet.type === 'edit' && S.sheet.id && !S.d[S.sheet.id]){ closeSheet(); }
+  lateCheck();
 }
+const lateSeen = {};
+function lateCheck(){
+  const id = S.auth && curId(), m = id && S.d[id]; if (!m) return;
+  m.called.forEach(t => {
+    if (isLate(t) && !lateSeen[t.id]){
+      lateSeen[t.id] = 1; toast('⏰ #' + t.no + ' ' + t.name + ' 님이 ' + lateMin(t) + '분째 안 와요. 미입장 처리해 보세요');
+      try { Q.beep([520, 520]); navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){}
+    }
+  });
+}
+setInterval(() => { if (S.auth && S.loaded.b && S.loaded.t && !S.sheet) render(); }, 20000);
 
 /* ---------- 시트 ---------- */
 function closeSheet(){ S.sheet = null; $('#sheet').innerHTML = ''; document.body.classList.remove('lock'); }
@@ -126,6 +145,7 @@ function paintSheet(){
         '<div class="field"><label for="e-loc">위치 설명</label><input id="e-loc" maxlength="20" value="' + esc(b.loc) + '" placeholder="예: 본관 3층 컴퓨터실"></div>' + pickers : '') +
       '<div class="two"><div class="field"><label for="e-avg">한 팀당 이용 시간(분)</label><input id="e-avg" type="number" inputmode="numeric" min="1" max="60" value="' + esc(b.avgMin) + '"></div>' +
       '<div class="field"><label for="e-cap">동시에 받는 팀</label><input id="e-cap" type="number" inputmode="numeric" min="1" max="20" value="' + esc(b.capacity) + '"></div></div>' +
+      '<div class="field"><label for="e-maxq">대기 최대 팀 수 (0이면 제한 없음)</label><input id="e-maxq" type="number" inputmode="numeric" min="0" max="99" value="' + esc(b.maxQ || 0) + '"><p class="hint" style="margin-top:6px">이 수만큼 줄이 차면 손님 접수가 자동으로 마감돼요. 자리가 나면 다시 열려요. 현장 접수는 계속 할 수 있어요.</p></div>' +
       '<p class="hint" style="margin-bottom:10px">예상 대기 시간은 대기 팀 수와 이 두 값으로 계산해요.</p>' +
       (master ? '<div class="field"><label for="e-pin">' + (s.id ? '새 PIN (바꿀 때만 입력)' : '운영자 PIN') + '</label><input id="e-pin" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="숫자 4자리 이상"></div>' : '') +
       '<div class="btnrow"><button class="btn" data-act="saveBooth">저장</button>' +
@@ -147,12 +167,12 @@ function paintSheet(){
     for (let h = h0; h <= h1; h++) bars.push('<div class="hb"><i style="height:' + Math.max(R.hours[h] ? 6 : 0, Math.round(R.hours[h] / hmx * 100)) + '%"></i><b>' + (R.hours[h] || '') + '</b><span>' + h + '시</span></div>');
     body = head('📊 행사 통계') +
       '<div class="kpis"><div><b>' + R.total + '</b><span>총 접수 팀</span></div><div><b>' + R.people + '</b><span>참여 인원(명)</span></div><div><b>' + f1(R.wait) + '</b><span>평균 대기</span></div><div><b>' + (R.peak != null ? R.peak + '시' : '–') + '</b><span>가장 붐빈 시간</span></div></div>' +
-      '<p class="hint" style="margin:4px 0 10px">완료 ' + R.done + '팀 · 노쇼 ' + R.noshow + '팀 · 앱으로 줄 선 손님 ' + R.visitors + '명</p>' +
+      '<p class="hint" style="margin:4px 0 10px">완료 ' + R.done + '팀 · 노쇼 ' + R.noshow + '팀 · 앱으로 줄 선 손님 ' + R.visitors + '명' + (R.nMood ? ' · 평균 만족도 ' + moodTxt(R.mood, R.nMood) : '') + '</p>' +
       (hs.length ? '<h3 class="stat-h">시간대별 접수</h3><div class="hbars">' + bars.join('') + '</div>' : '') +
       '<h3 class="stat-h">부스별</h3>' + (R.per.length ? R.per.slice().sort((a, c) => c.total - a.total).map(p =>
         '<div class="sbooth"><div class="sb-top"><b>' + esc(Q.look(p.b).icon) + ' ' + esc(p.b.name) + '</b><span>' + p.total + '팀</span></div><div class="sb-bar"><i style="width:' + Math.round(p.total / mx * 100) + '%"></i></div>' +
         '<div class="sb-meta"><span>완료 ' + p.done + '</span><span>노쇼 ' + p.noshow + '</span><span>취소 ' + p.cancelled + '</span><span>현장 ' + p.walkin + '</span></div>' +
-        '<div class="sb-meta"><span>평균 대기 ' + f1(p.wait) + '</span><span>평균 이용 ' + f1(p.use) + '</span>' + (p.peak != null ? '<span>피크 ' + p.peak + '시</span>' : '') + '</div></div>').join('') : '<p class="hint">부스가 없어요.</p>') +
+        '<div class="sb-meta"><span>평균 대기 ' + f1(p.wait) + '</span><span>평균 이용 ' + f1(p.use) + '</span>' + (p.peak != null ? '<span>피크 ' + p.peak + '시</span>' : '') + (p.nMood ? '<span>만족도 ' + moodTxt(p.mood, p.nMood) + '</span>' : '') + '</div>' + revHtml(p.reviews.slice(0, 3)) + '</div>').join('') : '<p class="hint">부스가 없어요.</p>') +
       '<div class="btnrow" style="margin-top:14px"><button class="btn" data-act="statsCsv">CSV로 내려받기</button></div>' +
       '<p class="hint" style="margin-top:8px">엑셀이나 구글 시트에서 열 수 있어요. 대기·이용 시간은 호출과 완료를 누른 시각으로 계산해요.</p>';
   } else if (s.type === 'notice'){
@@ -225,7 +245,7 @@ const H = {
   async saveBooth(){
     const s = S.sheet, master = isMaster();
     const num = (sel, lo, hi, def) => Math.max(lo, Math.min(hi, parseInt($(sel).value, 10) || def));
-    const data = {avgMin:num('#e-avg', 1, 60, 5), capacity:num('#e-cap', 1, 20, 1)};
+    const data = {avgMin:num('#e-avg', 1, 60, 5), capacity:num('#e-cap', 1, 20, 1), maxQ:num('#e-maxq', 0, 99, 0)};
     let pin = '';
     if (master){
       const name = $('#e-name').value.trim();

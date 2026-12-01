@@ -46,7 +46,7 @@ function clientId(){
 /* ---------- 대기 계산 ---------- */
 const LV = {
   ok:{t:'여유', c:'ok'}, busy:{t:'보통', c:'busy'}, full:{t:'혼잡', c:'full'},
-  paused:{t:'접수 중지', c:'off'}, closed:{t:'운영 종료', c:'off'}
+  paused:{t:'접수 중지', c:'off'}, capped:{t:'접수 마감', c:'off'}, closed:{t:'운영 종료', c:'off'}
 };
 const est = (m, idx) => Math.round(Math.ceil(idx / m.cap) * m.avg);
 function derive(booths, tickets){
@@ -77,7 +77,8 @@ function derive(booths, tickets){
       m.auto = {n:recent.length, meas:Math.round(meas * 10) / 10, avg:Math.round(m.avg * 10) / 10};
     }
     m.waitMin = est(m, m.waiting.length);
-    m.level = b.status === 'closed' ? 'closed' : b.status === 'paused' ? 'paused' : m.waitMin <= 10 ? 'ok' : m.waitMin <= 25 ? 'busy' : 'full';
+    m.maxQ = Math.max(0, +b.maxQ || 0); m.capped = m.maxQ > 0 && m.waiting.length >= m.maxQ;
+    m.level = b.status === 'closed' ? 'closed' : b.status === 'paused' ? 'paused' : m.capped ? 'capped' : m.waitMin <= 10 ? 'ok' : m.waitMin <= 25 ? 'busy' : 'full';
   });
   return d;
 }
@@ -85,7 +86,7 @@ function orderedBooths(d, sort){
   const arr = Object.keys(d).map(k => d[k]);
   const base = (a, b) => ((a.b.createdAt || 0) - (b.b.createdAt || 0)) || String(a.b.name).localeCompare(String(b.b.name), 'ko');
   if (sort === 'wait'){
-    const rank = m => (m.level === 'closed' ? 2 : m.level === 'paused' ? 1 : 0);
+    const rank = m => (m.level === 'closed' ? 2 : m.level === 'paused' || m.level === 'capped' ? 1 : 0);
     return arr.sort((a, b) => rank(a) - rank(b) || a.waitMin - b.waitMin || a.waiting.length - b.waiting.length || base(a, b));
   }
   return arr.sort(base);
@@ -93,10 +94,11 @@ function orderedBooths(d, sort){
 function etaBig(m){
   if (m.level === 'closed') return '<span class="big word">종료</span>';
   if (m.level === 'paused') return '<span class="big word">접수 중지</span>';
+  if (m.level === 'capped') return '<span class="big word">접수 마감</span>';
   if (m.waitMin === 0) return '<span class="big word">바로 입장</span>';
   return '<span class="big">' + m.waitMin + '<small>분</small></span>';
 }
-const ICONS = ['💻','🔬','🎲','🔐','🍢','🎨','🎤','🎮','📷','🧪','🎯','🍦','☕','🎵','🧩','🎪'];
+const ICONS = ['💻','🔬','🎲','🔐','🍢','🎨','🎤','🎮','📷','🧪','🎯','🍦','☕','🎵','🧩','🎪','🎄','🎅','⛄','🎁','🔔','🦌','🍪','⭐'];
 const COLORS = 8;
 function look(b){
   const h = cyrb53(String(b.id || b.name || ''));
@@ -114,7 +116,7 @@ function gaugePct(m){
 }
 function rowHtml(m, mine, o){
   o = o || {};
-  const b = m.b, lv = LV[m.level], lk = look(b), open = m.level !== 'closed' && m.level !== 'paused';
+  const b = m.b, lv = LV[m.level], lk = look(b), open = m.level !== 'closed' && m.level !== 'paused' && m.level !== 'capped';
   const now = nowNo(m);
   const tags = (o.hot ? '<span class="chip hot">인기</span>' : '') + (o.best ? '<span class="chip fast">빨리 입장</span>' : '');
   const bump = o.bump ? ' bump' : '';
@@ -135,7 +137,7 @@ function pinHtml(m){
 function liveInfoHtml(m){
   const lv = LV[m.level], now = nowNo(m);
   return '<div class="livebox"><div><b>' + rn(m.waiting.length, 'li:' + m.b.id) + '팀</b><span>지금 대기</span></div><div><b>' +
-    (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
+    (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.level === 'capped' ? '마감' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
     '<div><b>' + (now ? '#' + now : '–') + '</b><span>지금 입장</span></div></div>' +
     '<span class="chip ' + lv.c + '">' + lv.t + '</span>' +
     (m.auto ? '<p class="autonote">⏱ 최근 ' + m.auto.n + '팀의 실제 이용 시간(평균 ' + m.auto.meas + '분)을 반영한 예상이에요.</p>' : '');
@@ -150,22 +152,24 @@ function stats(booths, tickets){
     const hrs = {}; ts.forEach(t => { if (t.createdAt){ const h = new Date(t.createdAt).getHours(); hrs[h] = (hrs[h] || 0) + 1; } });
     const peak = Object.keys(hrs).sort((x, y) => hrs[y] - hrs[x])[0];
     return {b, total:ts.length, people:ts.reduce((s, t) => s + (+t.size || 1), 0), done:ts.filter(t => t.status === 'done').length, noshow:ts.filter(t => t.status === 'noshow').length,
-      cancelled:ts.filter(t => t.status === 'cancelled').length, walkin:ts.filter(t => t.walkin).length, wait:avg(waits), use:avg(uses), peak:peak != null ? +peak : null};
+      cancelled:ts.filter(t => t.status === 'cancelled').length, walkin:ts.filter(t => t.walkin).length, wait:avg(waits), use:avg(uses), peak:peak != null ? +peak : null,
+      mood:avg(ts.filter(t => t.mood).map(t => +t.mood)), nMood:ts.filter(t => t.mood).length,
+      reviews:ts.filter(t => t.review).sort((x, y) => (y.doneAt || 0) - (x.doneAt || 0)).map(t => ({mood:+t.mood || 0, text:t.review, name:t.name}))};
   });
   const hours = Array(24).fill(0); tickets.forEach(t => { if (t.createdAt) hours[new Date(t.createdAt).getHours()]++; });
   const waitsAll = tickets.map(t => min(t.createdAt, t.calledAt)).filter(v => v != null && v >= 0 && v < 240);
   const clients = new Set(tickets.filter(t => t.clientId && !t.walkin).map(t => t.clientId));
   const pk = hours.indexOf(Math.max(...hours));
   return {per, hours, total:tickets.length, people:tickets.reduce((s, t) => s + (+t.size || 1), 0), done:tickets.filter(t => t.status === 'done').length,
-    noshow:tickets.filter(t => t.status === 'noshow').length, wait:avg(waitsAll), visitors:clients.size, peak:Math.max(...hours) ? pk : null};
+    noshow:tickets.filter(t => t.status === 'noshow').length, wait:avg(waitsAll), mood:avg(tickets.filter(t => t.mood).map(t => +t.mood)), nMood:tickets.filter(t => t.mood).length, visitors:clients.size, peak:Math.max(...hours) ? pk : null};
 }
 function statsCsv(booths, tickets){
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', st = {waiting:'대기', called:'호출', done:'완료', noshow:'노쇼', cancelled:'취소'};
   const f = ms => ms ? new Date(ms).toLocaleString('ko-KR', {hour12:false}) : '';
   const nm = {}; booths.forEach(b => { nm[b.id] = b.name; });
-  const rows = [['부스', '번호', '이름', '인원', '상태', '현장접수', '접수', '호출', '완료', '대기(분)', '이용(분)']];
+  const rows = [['부스', '번호', '이름', '인원', '상태', '현장접수', '접수', '호출', '완료', '대기(분)', '이용(분)', '만족도(1-5)', '후기']];
   tickets.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(t => rows.push([nm[t.boothId] || t.boothId, t.no, t.name, t.size, st[t.status] || t.status, t.walkin ? 'O' : '', f(t.createdAt), f(t.calledAt), f(t.doneAt),
-    t.calledAt && t.createdAt ? Math.round((t.calledAt - t.createdAt) / 600) / 100 : '', t.doneAt && t.calledAt ? Math.round((t.doneAt - t.calledAt) / 600) / 100 : '']));
+    t.calledAt && t.createdAt ? Math.round((t.calledAt - t.createdAt) / 600) / 100 : '', t.doneAt && t.calledAt ? Math.round((t.doneAt - t.calledAt) / 600) / 100 : '', t.mood || '', t.review || '']));
   return '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n');
 }
 function confetti(n){
@@ -474,15 +478,38 @@ function mapBox(pins, extra, fl){
 const rn = (v, k) => '<span data-roll="' + v + '" data-k="' + k + '">' + v + '</span>';
 function ico(e){ return '<span class="te">' + esc(e) + '</span>'; }
 const LOGO = '<img class="logo" src="icon.svg" alt="" width="34" height="34">';
-const MARK = '<img class="markimg" src="mark.svg" alt="" width="30" height="23">';
+/* ---------- 후기·고운말 ---------- */
+const MOODS = [{v:5, e:'😍', t:'최고예요'}, {v:4, e:'😊', t:'좋아요'}, {v:3, e:'😐', t:'보통이에요'}, {v:2, e:'😕', t:'아쉬워요'}, {v:1, e:'😢', t:'별로예요'}];
+const moodEmoji = v => { const r = Math.max(1, Math.min(5, Math.round(+v || 0))); const m = MOODS.find(x => x.v === r); return m ? m.e : ''; };
+const BAD_TEXT = ['시발','씨발','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','지랄','ㅈㄹ','새끼','존나','ㅈㄴ','좆','섹스','꺼져','닥쳐','미친','쓰레기','죽어','죽인','개같','엿먹'];
+const hasBad = t => { const n = String(t || '').replace(/[\s.,!?~\-_*]/g, ''); return BAD_TEXT.some(w => n.indexOf(w) >= 0); };
+
+/* ---------- 크리스마스 모드: 12월 24일 하루(또는 ?xmas=1) ---------- */
+const XMAS = (() => {
+  try {
+    const q = new URLSearchParams(g.location.search).get('xmas');
+    if (q === '1') return true; if (q === '0') return false;
+    const d = new Date(); return d.getMonth() === 11 && d.getDate() === 24;
+  } catch(e){ return false; }
+})();
+const HAT = '<svg class="hat" viewBox="0 0 64 48" aria-hidden="true"><path d="M6 38c4-22 18-32 36-30 4 .5 8 3 11 7-6-1-11 1-14 5-5 7-16 12-33 18z" fill="#E5484D"/><path d="M4 36c10-5 28-7 54-1 3 1 4 5 1 7-18-4-38-4-52 2-3 1-6-6-3-8z" fill="#fff"/><circle cx="53" cy="13" r="6.5" fill="#fff"/></svg>';
+const SNOW = () => { let h = ''; for (let i = 0; i < 22; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;--d:' + (7 + Math.random() * 8).toFixed(1) + 's;--w:' + (Math.random() * 60 - 30).toFixed(0) + 'px;--s:' + (0.6 + Math.random() * 0.9).toFixed(2) + ';animation-delay:-' + (Math.random() * 12).toFixed(1) + 's">❄</i>'; return h; };
+function initXmas(){
+  if (!XMAS) return;
+  document.documentElement.classList.add('xmas');
+  const box = document.createElement('div'); box.className = 'snow'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = SNOW();
+  document.body.appendChild(box);
+}
+const MARK = '<span class="mkw"><img class="markimg" src="mark.svg" alt="" width="30" height="23">' + (XMAS ? HAT : '') + '</span>';
 const WORD = '<svg class=\"wordmark\" aria-hidden=\"true\" viewBox=\"-30 -182 654 214\"><path d=\"M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"44\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
-g.Q = {checkName, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
   let t;
   function enter(){ const b = document.body; if (!b) return; b.classList.add('enter'); clearTimeout(t); t = setTimeout(() => b.classList.remove('enter'), 1100); }
   g.Q.enter = enter;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initXmas); else initXmas();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(enter, 0)); else setTimeout(enter, 0);
   document.addEventListener('click', e => { if (e.target.closest('#nav button, .seg button, .chips button')) setTimeout(enter, 0); });
   // 데이터가 처음 도착해 목록이 그려진 직후에도 한 번 더
