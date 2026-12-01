@@ -3,11 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>실시간 대기현황 – 전광판</title>
-<meta name="theme-color" content="#F4F4FA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E0E16" media="(prefers-color-scheme: dark)">
+<title>Nowa – 실시간 대기현황</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nowa">
+<meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101014" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/toss/tossface/dist/tossface.css">
 <link rel="stylesheet" href="shared.css">
 <style>#tv{display:block}body::before{display:none}</style>
 </head>
@@ -19,7 +25,7 @@
 (function(){
 'use strict';
 const {$, esc, LV, derive, orderedBooths, Data, CFG} = Q;
-const S = {booths:[], tickets:[], online:true, fatal:false, loaded:{b:false, t:false}, qr:'', seen:{}, tickerSeen:{}, notice:null};
+const S = {booths:[], tickets:[], online:true, fatal:false, loaded:{b:false, t:false}, qr:'', seen:{}, tickerSeen:{}, roll:{}, notice:null};
 const params = new URLSearchParams(location.search);
 if (params.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
 if (params.get('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light');
@@ -31,8 +37,8 @@ function cardHtml(m, bump){
   if (m.level === 'closed') e = '<div class="e word">종료</div>';
   else if (m.level === 'paused') e = '<div class="e word">접수 중지</div>';
   else if (m.waitMin === 0) e = '<div class="e word' + bc + '">바로 입장</div>';
-  else e = '<div class="e' + bc + '">' + m.waitMin + '<small>분</small></div>';
-  return '<div class="tv-card ' + lv.c + ' c' + lk.color + '"><div class="tv-head"><div class="tv-id"><span class="tile">' + esc(lk.icon) + '</span><div class="n">' + esc(m.b.name) + '</div></div><span class="chip ' + lv.c + '">' + lv.t + '</span></div>' + e +
+  else e = '<div class="e' + bc + '">' + Q.rn(m.waitMin, 'tv:' + m.b.id) + '<small>분</small></div>';
+  return '<div class="tv-card ' + lv.c + ' c' + lk.color + '"><div class="tv-head"><div class="tv-id"><span class="tile">' + Q.ico(lk.icon) + '</span><div class="n">' + esc(m.b.name) + '</div></div><span class="chip ' + lv.c + '">' + lv.t + '</span></div>' + e +
     '<div class="t">대기 ' + m.waiting.length + '팀' + (now && m.level !== 'closed' ? ',  지금 #' + now + ' 입장' : '') + (m.b.loc ? ',  ' + esc(m.b.loc) : '') + '</div></div>';
 }
 function render(){
@@ -53,15 +59,16 @@ function render(){
     if (recent.length){
       body += '<div class="tv-ticker"><span class="k">방금 호출</span>' + recent.map(x => {
         const fresh = !S.tickerSeen[x.id]; S.tickerSeen[x.id] = 1;
-        return '<span class="t' + (fresh ? ' fresh' : '') + '">' + esc(Q.look(d[x.boothId].b).icon) + ' ' + esc(d[x.boothId].b.name) + ' #' + x.no + '</span>';
+        return '<span class="t' + (fresh ? ' fresh' : '') + '">' + Q.ico(Q.look(d[x.boothId].b).icon) + ' ' + esc(d[x.boothId].b.name) + ' #' + x.no + '</span>';
       }).join('') + '</div>';
     }
   }
   const demo = Data.mode === 'demo' ? '<span class="pill demo">데모 데이터</span>' : '';
-  tv.innerHTML = '<div class="tv-top"><h2>실시간 대기현황</h2><div class="tv-side">' + demo +
+  tv.innerHTML = '<div class="tv-top"><h2><span class="tvlogo">' + Q.MARK + Q.WORD + '</span>실시간 대기현황</h2><div class="tv-side">' + demo +
     '<span class="tv-status' + (S.online ? '' : ' off') + '"><i></i><span id="tv-clock">' + clockText() + ' 기준</span></span>' +
     (S.qr ? '<div class="tv-qr">' + S.qr + '<span>스캔하고 줄서기</span></div>' : '') + '</div></div>' +
     (S.notice ? '<div class="tv-notice" role="status"><span aria-hidden="true">📢</span><span>' + esc(S.notice.text) + '</span></div>' : '') + body;
+  Q.roll(tv, S.roll);
 }
 setInterval(() => { const c = $('#tv-clock'); if (c) c.textContent = clockText() + ' 기준'; }, 20000);
 setInterval(() => { if (S.loaded.b && S.loaded.t) render(); }, 30000);

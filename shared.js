@@ -1,7 +1,7 @@
 /* 공통 코드: 데이터 계층(Firebase / 데모), 대기 계산, 소리·알림 유틸 */
 (function (g) {
 'use strict';
-const CFG = Object.assign({firebase:null, masterPin:'0000', maxActivePerVisitor:3, siteTitle:'축제 부스 줄서기'}, g.QUEUE_CONFIG || {});
+const CFG = Object.assign({firebase:null, masterPin:'0000', maxActivePerVisitor:3, siteTitle:'축제 부스 줄서기', appName:'Nowa'}, g.QUEUE_CONFIG || {});
 
 /* ---------- 유틸 ---------- */
 const $ = (s, el) => (el || document).querySelector(s);
@@ -38,7 +38,7 @@ const est = (m, idx) => Math.ceil(idx / m.cap) * m.avg;
 function derive(booths, tickets){
   const d = {};
   booths.forEach(b => { d[b.id] = {b, all:[], waiting:[], called:[], done:0, cap:1, avg:5, waitMin:0, level:'ok'}; });
-  tickets.slice().sort((a, b) => ((a.no || 0) - (b.no || 0)) || ((a.createdAt || 0) - (b.createdAt || 0))).forEach(t => {
+  tickets.slice().sort((a, b) => (((a.pos != null ? a.pos : a.no) || 0) - ((b.pos != null ? b.pos : b.no) || 0)) || ((a.createdAt || 0) - (b.createdAt || 0))).forEach(t => {
     const m = d[t.boothId]; if (!m) return;
     m.all.push(t);
     if (t.status === 'waiting') m.waiting.push(t);
@@ -88,28 +88,26 @@ function gaugePct(m){
 function rowHtml(m, mine, o){
   o = o || {};
   const b = m.b, lv = LV[m.level], lk = look(b), open = m.level !== 'closed' && m.level !== 'paused';
-  const eta = !open ? lv.t : (m.waitMin === 0 ? '바로 입장' : '약 ' + m.waitMin + '<small>분</small>');
-  const cta = mine ? '<span class="cta mine">내 번호 #' + mine.no + '</span>' : open ? '<span class="cta">줄서기</span>' : '<span class="cta off">' + lv.t + '</span>';
   const now = nowNo(m);
-  const tags = (o.hot ? '<span class="chip hot">🔥 인기</span>' : '') + (o.best ? '<span class="chip fast">⚡ 빨리 입장</span>' : '');
+  const tags = (o.hot ? '<span class="chip hot">인기</span>' : '') + (o.best ? '<span class="chip fast">빨리 입장</span>' : '');
   const bump = o.bump ? ' bump' : '';
-  return '<button class="row ' + lv.c + ' c' + lk.color + '" data-act="booth" data-id="' + esc(b.id) + '">' +
-    '<span class="r-head"><span class="tile">' + esc(lk.icon) + '</span><span class="r-title">' +
-    '<span class="r-top"><span class="r-name">' + esc(b.name) + '</span><span class="chip ' + lv.c + '">' + lv.t + '</span></span>' +
-    ((b.desc || b.loc) ? '<span class="r-meta">' + esc(b.desc || '') + (b.loc ? '<span class="loc">위치 ' + esc(b.loc) + '</span>' : '') + '</span>' : '') +
-    '</span></span>' + (tags ? '<span class="r-tags">' + tags + '</span>' : '') +
-    '<span class="r-gauge"><span class="r-now">' + (open ? (now ? '지금 <b>#' + now + '</b> 입장' : '아직 호출 전') : lv.t) + '</span><span class="gauge"><i style="width:' + gaugePct(m) + '%"></i></span></span>' +
-    '<span class="r-bottom"><span class="r-stat"><i>대기</i><b class="' + bump.trim() + '">' + m.waiting.length + '<small>팀</small></b></span>' +
-    '<span class="r-stat"><i>예상 대기</i><b class="lv' + bump + '">' + eta + '</b></span>' + cta + '</span></button>';
+  const sub = (b.loc ? esc(b.loc) + ' · ' : '') + (open ? (now ? '지금 #' + now + ' 입장' : '아직 호출 전') : lv.t);
+  const right = !open ? '<span class="chip ' + lv.c + '">' + lv.t + '</span>'
+    : mine ? '<span class="chip mine">내 번호 #' + mine.no + '</span><i>대기 ' + rn(m.waiting.length, 'w:' + b.id) + '팀</i>'
+    : '<b class="lv' + bump + '">' + (m.waitMin === 0 ? '바로 입장' : '약 ' + rn(m.waitMin, 'eta:' + b.id) + '<small>분</small>') + '</b><i class="' + bump.trim() + '">대기 ' + rn(m.waiting.length, 'w:' + b.id) + '팀</i>';
+  return '<button class="trow ' + lv.c + ' c' + lk.color + '" data-act="booth" data-id="' + esc(b.id) + '">' +
+    '<span class="tile">' + ico(lk.icon) + '</span>' +
+    '<span class="tr-main"><span class="tr-name">' + esc(b.name) + tags + '</span><span class="tr-sub">' + sub + '</span></span>' +
+    '<span class="tr-right">' + right + '</span></button>';
 }
 function pinHtml(m){
   const b = m.b, lv = LV[m.level], lk = look(b);
   return '<button class="pin ' + lv.c + '" style="left:' + b.x + '%;top:' + b.y + '%" data-act="booth" data-id="' + esc(b.id) + '" aria-label="' + esc(b.name) + ' 대기 ' + m.waiting.length + '팀">' +
-    '<span class="dot">' + (m.level === 'closed' ? '–' : m.waiting.length) + '</span><span class="lbl">' + esc(lk.icon) + ' ' + esc(b.name) + '</span></button>';
+    '<span class="dot">' + (m.level === 'closed' ? '–' : m.waiting.length) + '</span><span class="lbl">' + ico(lk.icon) + ' ' + esc(b.name) + '</span></button>';
 }
 function liveInfoHtml(m){
   const lv = LV[m.level], now = nowNo(m);
-  return '<div class="livebox"><div><b>' + m.waiting.length + '팀</b><span>지금 대기</span></div><div><b>' +
+  return '<div class="livebox"><div><b>' + rn(m.waiting.length, 'li:' + m.b.id) + '팀</b><span>지금 대기</span></div><div><b>' +
     (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
     '<div><b>' + (now ? '#' + now : '–') + '</b><span>지금 입장</span></div></div>' +
     '<span class="chip ' + lv.c + '">' + lv.t + '</span>';
@@ -162,11 +160,11 @@ document.addEventListener('pointerdown', unlockAudio, {once:true});
 
 /* ---------- 데이터 계층 ---------- */
 const SAMPLES = [
-  {name:'컴퓨터 동아리 Ctrl+C', desc:'반도체 공정 시뮬레이터 체험', loc:'컴퓨터실', avgMin:6, capacity:2, x:24, y:26, q:3},
-  {name:'과학 실험 부스', desc:'슬라임과 정전기 실험', loc:'과학실', avgMin:5, capacity:3, x:72, y:22, q:7},
-  {name:'보드게임 카페', desc:'친구랑 한 판', loc:'본관 2층', avgMin:15, capacity:2, x:50, y:50, q:2},
-  {name:'방탈출', desc:'10분 안에 탈출하기', loc:'체육관 옆', avgMin:12, capacity:1, x:80, y:68, q:5},
-  {name:'떡볶이 가게', desc:'매콤달콤 분식', loc:'운동장', avgMin:4, capacity:4, x:26, y:72, q:0}
+  {name:'컴퓨터 동아리 Ctrl+C', desc:'반도체 공정 시뮬레이터 체험', loc:'본관 2층 어학실', avgMin:6, capacity:2, x:19.4, y:18.3, q:3},
+  {name:'과학 실험 부스', desc:'슬라임과 정전기 실험', loc:'본관 2층 과학 실습실', avgMin:5, capacity:3, x:85, y:83, q:7},
+  {name:'보드게임 카페', desc:'친구랑 한 판', loc:'본관 2층 1-3반', avgMin:15, capacity:2, x:29.5, y:83, q:2},
+  {name:'방탈출', desc:'10분 안에 탈출하기', loc:'본관 2층 1-5반', avgMin:12, capacity:1, x:66, y:83, q:5},
+  {name:'떡볶이 가게', desc:'매콤달콤 분식', loc:'본관 2층 1-6반', avgMin:4, capacity:4, x:75.5, y:83, q:0}
 ];
 const DEMO_PIN = '1111';
 const toList = v => Object.keys(v || {}).map(id => Object.assign({id}, v[id]));
@@ -279,5 +277,161 @@ const pageUrl = (file, qs) => { try { return new URL(file + (qs || ''), location
 const useFb = !!(CFG.firebase && CFG.firebase.databaseURL && CFG.firebase.apiKey);
 const Data = useFb ? firebaseData() : demoData();
 
-g.Q = {CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+/* 부스 아이콘은 토스페이스(Tossface) 이모지 폰트로 보여 준다. 폰트를 못 불러오면 기기 기본 이모지로 보인다 */
+let snackT;
+function snack(msg, label, fn){
+  let el = document.getElementById('snack');
+  if (!el){ el = document.createElement('div'); el.id = 'snack'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = '<span>' + esc(msg) + '</span><button type="button">' + esc(label) + '</button>';
+  el.querySelector('button').onclick = () => { clearTimeout(snackT); el.classList.remove('on'); try { fn(); } catch(e){} };
+  requestAnimationFrame(() => el.classList.add('on'));
+  clearTimeout(snackT); snackT = setTimeout(() => el.classList.remove('on'), 6000);
+}
+/* 숫자가 바뀌면 이전 값에서 새 값까지 굴러가듯 올라간다. store 에 이전 값을 기억한다 */
+function roll(root, store){
+  const calm = g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (root || document).querySelectorAll('[data-roll]').forEach(el => {
+    const to = +el.dataset.roll, k = el.dataset.k; if (!k) return;
+    const from = store[k]; store[k] = to;
+    if (from === undefined || from === to || calm) return;
+    const t0 = performance.now(), dur = 650; el.textContent = from;
+    const step = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+/* ===== 학교 배치도 (장흥고 본관 2층 피난 안내도를 보고 다시 그림) ===== */
+const PLAN_W = 1280, PLAN_H = 460;
+// t: r=부스 배치 가능한 실, s=계단·화장실·승강기(배치 불가)
+const FLOORS = {
+  '1f':{foot:'10,12 934,22 934,176 1192,181 1193,281 1237,285 1268,336 1268,455 685,440 685,364 582,364 582,438 195,431 195,309 260,309 260,162 138,162 10,160', rooms:[{n:'기술가정실',x:12,y:13,w:126,h:144},{n:'기술가정 준비실',x:138,y:15,w:60,h:107},{n:'진학정보실',x:198,y:15,w:124,h:110},{n:'승강기',x:324,y:64,w:63,h:62,t:'s',k:'el'},{n:'계단',x:388,y:33,w:59,h:97,t:'s',k:'st'},{n:'화장실',x:449,y:20,w:63,h:110,t:'s',k:'wm'},{n:'화장실',x:511,y:20,w:61,h:110,t:'s',k:'wf'},{n:'기계실',x:574,y:24,w:229,h:148,t:'s',k:'mc'},{n:'전기실',x:802,y:24,w:129,h:110,t:'s',k:'mc'},{n:'중앙 계단',x:380,y:167,w:135,h:103,t:'s',k:'st'},{n:'세미나실',x:683,y:176,w:188,h:100},{n:'인쇄실',x:874,y:176,w:60,h:103},{n:'화장실',x:935,y:181,w:63,h:100,t:'s',k:'wm'},{n:'화장실',x:999,y:181,w:63,h:100,t:'s',k:'wf'},{n:'당직실',x:1063,y:183,w:63,h:100},{n:'계단',x:1128,y:184,w:63,h:90,t:'s',k:'st'},{n:'행정실',x:196,y:310,w:127,h:119},{n:'문서고',x:324,y:334,w:127,h:95},{n:'교장실',x:452,y:310,w:129,h:124},{n:'교무실',x:687,y:324,w:190,h:116},{n:'정보 평가실',x:878,y:329,w:55,h:110},{n:'방송실',x:936,y:347,w:70,h:93},{n:'학생부실',x:1006,y:333,w:63,h:116},{n:'상담실',x:1070,y:333,w:64,h:116},{n:'보건실',x:1135,y:336,w:133,h:117}]},
+  '2f':{foot:'10,28 660,10 660,168 782,168 782,162 1152,162 1152,265 1268,265 1268,435 75,442 75,280 253,280 253,180 10,180', void:true, rooms:[{n:'미술실',x:10,y:28,w:105,h:152},{n:'미술 준비실',x:115,y:28,w:73,h:112},{n:'어학실',x:188,y:28,w:120,h:112},{n:'승강기',x:308,y:28,w:60,h:112,t:'s',k:'el'},{n:'계단',x:368,y:18,w:60,h:118,t:'s',k:'st'},{n:'화장실',x:432,y:18,w:60,h:116,t:'s',k:'wm'},{n:'화장실',x:492,y:18,w:61,h:116,t:'s',k:'wf'},{n:'중앙 계단',x:300,y:166,w:240,h:121,t:'s',k:'st'},{n:'탈의실·샤워실',x:785,y:168,w:90,h:52},{n:'탈의실·샤워실',x:785,y:223,w:90,h:47},{n:'화장실',x:907,y:168,w:60,h:102,t:'s',k:'wm'},{n:'화장실',x:969,y:168,w:58,h:102,t:'s',k:'wf'},{n:'계단',x:1090,y:162,w:60,h:93,t:'s',k:'st'},{n:'남교사 화장실',x:556,y:18,w:49,h:116,t:'s',k:'wm'},{n:'남교사 휴게실',x:608,y:18,w:52,h:116},{n:'정독실',x:1030,y:168,w:57,h:102},{n:'1-1반',x:80,y:325,w:117,h:115},{n:'1-2반',x:197,y:325,w:120,h:115},{n:'1-3반',x:317,y:325,w:120,h:115},{n:'1-4반',x:437,y:325,w:121,h:115},{n:'정보 검색실',x:560,y:365,w:102,h:83},{n:'1학년 교사연구실',x:662,y:325,w:121,h:115},{n:'1-5반',x:785,y:325,w:120,h:115},{n:'1-6반',x:907,y:325,w:120,h:115},{n:'과학 실습실',x:1029,y:325,w:118,h:115},{n:'과학 이론실',x:1149,y:325,w:116,h:115}]},
+  '3f':{foot:'10,28 660,10 660,168 782,168 782,162 1152,162 1152,265 1268,265 1268,435 75,442 75,280 253,280 253,180 10,180', rooms:[{n:'교무실',x:10,y:28,w:60,h:112},{n:'동아리실',x:70,y:28,w:56,h:112},{n:'정독실',x:126,y:28,w:64,h:112},{n:'수학과실',x:190,y:28,w:118,h:112},{n:'승강기',x:308,y:28,w:60,h:112,t:'s',k:'el'},{n:'계단',x:368,y:18,w:60,h:118,t:'s',k:'st'},{n:'화장실',x:432,y:18,w:60,h:116,t:'s',k:'wm'},{n:'화장실',x:492,y:18,w:61,h:116,t:'s',k:'wf'},{n:'중앙 계단',x:300,y:166,w:240,h:121,t:'s',k:'st'},{n:'탈의실·샤워실',x:785,y:168,w:90,h:52},{n:'탈의실·샤워실',x:785,y:223,w:90,h:47},{n:'화장실',x:907,y:168,w:60,h:102,t:'s',k:'wm'},{n:'화장실',x:969,y:168,w:58,h:102,t:'s',k:'wf'},{n:'계단',x:1090,y:162,w:60,h:93,t:'s',k:'st'},{n:'여교사 화장실',x:556,y:18,w:49,h:116,t:'s',k:'wf'},{n:'여교사 휴게실',x:608,y:18,w:52,h:116},{n:'외국어 교사실',x:1030,y:168,w:57,h:102},{n:'2-1반',x:80,y:325,w:117,h:115},{n:'2-2반',x:197,y:325,w:120,h:115},{n:'2-3반',x:317,y:325,w:120,h:115},{n:'2-4반',x:437,y:325,w:121,h:115},{n:'정보 검색실',x:560,y:365,w:102,h:83},{n:'2학년 교사연구실',x:662,y:325,w:121,h:115},{n:'2-5반',x:785,y:325,w:120,h:115},{n:'2-6반',x:907,y:325,w:120,h:115},{n:'과학 준비실',x:1029,y:325,w:60,h:115},{n:'과학 실험실',x:1091,y:325,w:174,h:115}]},
+  '4f':{foot:'10,28 660,10 660,168 782,168 782,162 1152,162 1152,265 1268,265 1268,435 75,442 75,280 253,280 253,180 10,180', rooms:[{n:'컴퓨터실',x:10,y:28,w:105,h:152},{n:'컴퓨터 준비실',x:115,y:28,w:73,h:112},{n:'사회과실',x:188,y:28,w:120,h:112},{n:'승강기',x:308,y:28,w:60,h:112,t:'s',k:'el'},{n:'계단',x:368,y:18,w:60,h:118,t:'s',k:'st'},{n:'화장실',x:432,y:18,w:60,h:116,t:'s',k:'wm'},{n:'화장실',x:492,y:18,w:61,h:116,t:'s',k:'wf'},{n:'중앙 계단',x:300,y:166,w:240,h:121,t:'s',k:'st'},{n:'탈의실·샤워실',x:785,y:168,w:90,h:52},{n:'탈의실·샤워실',x:785,y:223,w:90,h:47},{n:'화장실',x:907,y:168,w:60,h:102,t:'s',k:'wm'},{n:'화장실',x:969,y:168,w:58,h:102,t:'s',k:'wf'},{n:'계단',x:1090,y:162,w:60,h:93,t:'s',k:'st'},{n:'학생자치실·학부모 회의실',x:556,y:18,w:104,h:116},{n:'정독실',x:1030,y:168,w:57,h:102},{n:'3-1반',x:80,y:325,w:117,h:115},{n:'3-2반',x:197,y:325,w:120,h:115},{n:'3-3반',x:317,y:325,w:120,h:115},{n:'3-4반',x:437,y:325,w:121,h:115},{n:'정보 검색실',x:560,y:365,w:102,h:83},{n:'3학년 교사연구실',x:662,y:325,w:121,h:115},{n:'3-5반',x:785,y:325,w:120,h:115},{n:'3-6반',x:907,y:325,w:120,h:115},{n:'정독실',x:1029,y:325,w:60,h:115},{n:'국어과실·AI 교실',x:1091,y:325,w:174,h:115}]}
+};
+const ROOMS = FLOORS['2f'].rooms;
+/* ===== 3D 입체 표현: 윤곽을 위로 밀어 올려 벽과 지붕을 그림 ===== */
+let M3 = true; try { M3 = localStorage.getItem('nowa.map3d') !== '0'; } catch(e){}
+const setM3 = v => { M3 = !!v; try { localStorage.setItem('nowa.map3d', M3 ? '1' : '0'); } catch(e){} };
+function extrude(pts, h, cls){
+  const up = pts.map(q => [q[0], q[1] - h]), P = a => a.map(q => q[0] + ',' + q[1]).join(' ');
+  if (!M3 || h <= 0) return '<polygon points="' + P(pts) + '" class="' + cls + '"/>';
+  let s = '<polygon points="' + P(pts.map(q => [q[0] + h * .7, q[1] + h * .25])) + '" class="shd"/>';
+  for (let i = 0; i < pts.length; i++){
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    s += '<polygon points="' + P([a, b, [b[0], b[1] - h], [a[0], a[1] - h]]) + '" class="wall w-' + cls.split(' ').pop() + '"/>';
+  }
+  return s + '<polygon points="' + P(up) + '" class="' + cls + '"/>';
+}
+function planSvg(fl){
+  const F = FLOORS[fl] || FLOORS['2f'], ROOMS = F.rooms, foot = F.foot;
+  let s = '<svg class="planbg" viewBox="0 0 ' + PLAN_W + ' ' + PLAN_H + '" preserveAspectRatio="none" aria-hidden="true">' +
+    '<defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" class="hl"/></pattern></defs>' +
+    '<polygon points="' + foot + '" class="pf"/>' + (F.void ? '<rect x="663" y="10" width="242" height="150" class="pvoid"/>' : '');
+  const sorted = ROOMS.slice().sort((a, b) => (a.y + a.h) - (b.y + b.h));
+  sorted.forEach(r => { s += extrude([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]], r.t === 's' ? 8 : 14, 'pr' + (r.t === 's' ? ' ps' : '') + (r.k === 'st' ? ' pst' : '') + (r.k === 'mc' ? ' pmc' : '')); });
+  ROOMS.forEach(r => {
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2 - (M3 ? (r.t === 's' ? 8 : 14) : 0);
+    if (r.k === 'wm') s += '<text x="' + cx + '" y="' + cy + '" class="pi pm">남</text>';
+    else if (r.k === 'wf') s += '<text x="' + cx + '" y="' + cy + '" class="pi pw">여</text>';
+    else if (r.k === 'el') s += '<text x="' + cx + '" y="' + cy + '" class="pi">E.V</text>';
+    else if (r.k === 'st') s += '<text x="' + cx + '" y="' + cy + '" class="pi">계단</text>';
+    else {
+      const parts = r.n.length > 6 && r.w < 130 ? [r.n.slice(0, Math.ceil(r.n.length / 2)), r.n.slice(Math.ceil(r.n.length / 2))] : [r.n];
+      if (r.n.indexOf(' ') > 0 && r.w < 130) { const i = r.n.indexOf(' '); parts[0] = r.n.slice(0, i); parts[1] = r.n.slice(i + 1); }
+      parts.forEach((p, i) => { s += '<text x="' + cx + '" y="' + (cy + (parts.length > 1 ? (i - .5) * 17 : 0)) + '" class="pt">' + esc(p) + '</text>'; });
+    }
+  });
+  return s + '<text x="22" y="448" class="pfl">본관 ' + (fl || '2f')[0] + '층</text></svg>';
+}
+function roomAt(xp, yp, fl){ // 퍼센트 좌표 → 부스를 둘 수 있는 실
+  const x = xp / 100 * PLAN_W, y = yp / 100 * PLAN_H;
+  return (FLOORS[fl] || FLOORS['2f']).rooms.find(r => r.t !== 's' && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) || null;
+}
+function roomCenter(r){ return {x:Math.round((r.x + r.w / 2) / PLAN_W * 1000) / 10, y:Math.round((r.y + r.h / 2) / PLAN_H * 1000) / 10}; }
+/* ===== 학교 전체 지도 (네이버 위성사진을 보고 단순하게 다시 그림) ===== */
+const CAMP_W = 550, CAMP_H = 380;
+const CAMP = [
+  {n:'체육관', k:'gym', p:'10,80 55,45 115,75 102,120'},
+  {n:'본관', k:'main', p:'251,110 345,100 346,120 413,113 415,126 434,125 435,149 267,168 264,145 263,131 251,132', t:'g'},
+  {n:'운동장', k:'field', p:'275,185 480,190 485,320 415,365 335,335 275,275', t:'r'},
+  {n:'', k:'b', p:'232,208 276,208 278,272 235,271'},
+  {n:'', k:'b', p:'438,22 482,32 475,62 440,55'},
+  {n:'', k:'b', p:'459,66 496,80 498,121 466,116'},
+  {n:'', k:'b', p:'476,126 516,131 518,168 481,173'},
+  {n:'', k:'b', p:'491,200 531,205 533,278 493,278'},
+  {n:'', k:'b', p:'498,293 533,295 531,321 498,323'}
+];
+const CAMP_GATES = [{n:'정문', x:182, y:286}, {n:'후문', x:325, y:362}];
+const inPoly = (x, y, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const campPts = z => z.p.split(' ').map(s => s.split(',').map(Number));
+function campSvg(){
+  let s = '<svg class="planbg" viewBox="0 0 ' + CAMP_W + ' ' + CAMP_H + '" preserveAspectRatio="none" aria-hidden="true">' +
+    '<defs><pattern id="brick" width="14" height="10" patternUnits="userSpaceOnUse"><rect width="14" height="10" fill="#C98E70"/><rect x="2" y="2" width="8" height="5" rx="1" fill="#E4EEF8" opacity=".95"/></pattern></defs><rect width="550" height="380" class="cland"/><path d="M-15 270C80 285 200 300 325 361S470 420 560 440" class="croad"/>' +
+    '<path d="M182 286C230 250 260 215 300 190" class="croad r2"/><path d="M130 100C170 130 200 150 232 187" class="croad r2"/>';
+  const H = {main:24, gym:19, b:11, field:0, lawn:0}, order = CAMP.slice().sort((p, q) => Math.max(...campPts(p).map(v => v[1])) - Math.max(...campPts(q).map(v => v[1])));
+  order.forEach(z => { s += extrude(campPts(z), H[z.k] || 0, 'cz c-' + z.k); });
+  CAMP.forEach(z => {
+    if (!z.n) return;
+    const pts = campPts(z), h = H[z.k] || 0, cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length - (M3 ? h : 0);
+    s += '<text x="' + cx + '" y="' + cy + '" class="pt cl"' + '' + '>' + z.n + '</text>';
+  });
+  CAMP_GATES.forEach(g => { s += '<rect x="' + (g.x - 21) + '" y="' + (g.y - 11) + '" width="42" height="22" rx="11" class="cgate"/><text x="' + g.x + '" y="' + g.y + '" class="pgate">' + g.n + '</text>'; });
+  return s + '<text x="12" y="368" class="pfl">학교 전체</text></svg>';
+}
+function zoneAt(fl, xp, yp){
+  if (fl === 'ca'){
+    const x = xp / 100 * CAMP_W, y = yp / 100 * CAMP_H;
+    const z = CAMP.find(z => z.n && inPoly(x, y, campPts(z)));
+    if (!z) return null;
+    const pts = campPts(z), c = pts.reduce((a, q) => [a[0] + q[0], a[1] + q[1]], [0, 0]).map(v => v / pts.length);
+    return {n:z.n, k:z.k, x:Math.round(c[0] / CAMP_W * 1000) / 10, y:Math.round(c[1] / CAMP_H * 1000) / 10, loc:z.n};
+  }
+  const r = roomAt(xp, yp, fl); if (!r) return null;
+  const c = roomCenter(r); return {n:r.n, k:'room', x:c.x, y:c.y, loc:'본관 ' + fl[0] + '층 ' + r.n};
+}
+function placeList(fl){
+  let items;
+  if (fl === 'ca'){
+    items = CAMP.filter(z => z.n && z.k !== 'main').map(z => {
+      const pts = campPts(z), c = pts.reduce((a, q) => [a[0] + q[0], a[1] + q[1]], [0, 0]).map(v => v / pts.length);
+      return {n:z.n, x:Math.round(c[0] / CAMP_W * 1000) / 10, y:Math.round(c[1] / CAMP_H * 1000) / 10, loc:z.n, o:0};
+    });
+  } else {
+    const rooms = (FLOORS[fl] || FLOORS['2f']).rooms.filter(r => r.t !== 's'), cnt = {};
+    rooms.forEach(r => { cnt[r.n] = (cnt[r.n] || 0) + 1; });
+    const seen = {};
+    items = rooms.map(r => {
+      seen[r.n] = (seen[r.n] || 0) + 1;
+      const nm = cnt[r.n] > 1 ? r.n + ' ' + '①②③'[seen[r.n] - 1] : r.n, c = roomCenter(r);
+      return {n:nm, x:c.x, y:c.y, loc:'본관 ' + fl[0] + '층 ' + nm, o:(r.y < 150 ? 0 : r.y < 300 ? 1 : 2) * 10000 + r.x};
+    });
+  }
+  return items.sort((a, b) => a.o - b.o);
+}
+const FL_TABS = [['ca', '학교 전체'], ['1f', '1층'], ['2f', '2층'], ['3f', '3층'], ['4f', '4층']];
+function flSeg(act, cur){ return '<div class="seg flseg" role="group" aria-label="지도 선택">' + FL_TABS.map(t => '<button data-act="' + act + '" data-v="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '">' + t[1] + '</button>').join('') + '</div>'; }
+function mapBox(pins, extra, fl){
+  if (fl === 'ca') return '<div class="mapbox camp' + (M3 ? ' m3' : '') + (extra ? ' ' + extra : '') + '"' + (extra ? ' data-act="mapTap"' : '') + '>' + campSvg() + pins +
+    (extra ? '' : '<button class="gofl" data-act="floor" data-v="2f" style="left:60%;top:9%">본관 층별 도면 ›</button>') + '</div>';
+  return '<div class="mapscroll"><div class="mapbox plan' + (M3 ? ' m3' : '') + (extra ? ' ' + extra : '') + '"' + (extra ? ' data-act="mapTap"' : '') + '>' + planSvg(fl) + pins + '</div></div>';
+}
+const rn = (v, k) => '<span data-roll="' + v + '" data-k="' + k + '">' + v + '</span>';
+function ico(e){ return '<span class="te">' + esc(e) + '</span>'; }
+const LOGO = '<img class="logo" src="icon.svg" alt="" width="34" height="34">';
+const MARK = '<img class="markimg" src="mark.svg" alt="" width="30" height="23">';
+const WORD = '<svg class=\"wordmark\" aria-hidden=\"true\" viewBox=\"-30 -182 654 214\"><path d=\"M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"44\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
+g.Q = {placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+
+/* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
+(function(){
+  let t;
+  function enter(){ const b = document.body; if (!b) return; b.classList.add('enter'); clearTimeout(t); t = setTimeout(() => b.classList.remove('enter'), 1100); }
+  g.Q.enter = enter;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(enter, 0)); else setTimeout(enter, 0);
+  document.addEventListener('click', e => { if (e.target.closest('#nav button, .seg button, .chips button')) setTimeout(enter, 0); });
+  // 데이터가 처음 도착해 목록이 그려진 직후에도 한 번 더
+  let n = 0; const mo = new MutationObserver(() => { const v = document.querySelector('.rows,.tickets,.tv-grid,.qlist'); if (v && n++ < 1) enter(); });
+  document.addEventListener('DOMContentLoaded', () => mo.observe(document.body, {childList:true, subtree:true}));
+  setTimeout(() => mo.disconnect(), 6000);
+})();
 })(window);

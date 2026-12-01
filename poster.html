@@ -3,10 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QR 포스터 인쇄</title>
+<title>Nowa – QR 포스터 인쇄</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nowa">
 <meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/toss/tossface/dist/tossface.css">
 <link rel="stylesheet" href="shared.css">
 <style>
 @page{size:A4 portrait;margin:0}
@@ -73,7 +79,7 @@ function tools(){
     '<span class="grow">A4 세로, 여백 없음으로 인쇄해 주세요. 컴퓨터에서 인쇄하는 걸 추천해요.</span>';
 }
 function pageHtml(o){
-  return '<section class="page c' + o.color + '"><div class="band"><p class="fest">' + esc(CFG.siteTitle) + '</p><div class="icon" aria-hidden="true">' + esc(o.icon) + '</div><h1>' + esc(o.title) + '</h1>' +
+  return '<section class="page c' + o.color + '"><div class="band"><p class="fest">' + esc(CFG.appName) + ' · ' + esc(CFG.siteTitle) + '</p><div class="icon" aria-hidden="true">' + Q.ico(o.icon) + '</div><h1>' + esc(o.title) + '</h1>' +
     (o.desc ? '<p class="desc">' + esc(o.desc) + '</p>' : '') + '</div>' +
     '<div class="qrwrap"><div class="qr" data-url="' + esc(o.url) + '"></div><p class="scan">QR을 찍고 줄을 서세요</p></div>' +
     '<ol class="steps"><li><b>1</b>폰 카메라로<br>QR 찍기</li><li><b>2</b>별명을 적고<br>줄서기</li><li><b>3</b>호출되면<br>입장하기</li></ol>' +
