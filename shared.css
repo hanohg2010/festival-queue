@@ -807,3 +807,7 @@ body.enter .panel,body.enter .login{animation:rise .6s var(--ease) both}
 @media (prefers-reduced-motion:reduce){.sp-mark,.sp-word,.sp-sub,.sp-bar,.sp-bar i{animation:none}#splash{transition:opacity .2s}}
 #name-hint.bad{color:#E5484D;font-weight:600}
 #name-hint.good{color:var(--brand-text);font-weight:600}
+
+.mechip{font:inherit;font-size:.78rem;font-weight:700;padding:5px 11px;border-radius:999px;border:0;background:var(--brand-soft);color:var(--brand-text);cursor:pointer;transition:transform .2s var(--spring,ease)}
+.mechip:active{transform:scale(.94)}
+.hint.good{color:var(--brand-text);font-weight:600}

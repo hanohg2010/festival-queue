@@ -7,9 +7,9 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest-booth.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Nowa">
+<meta name="apple-mobile-web-app-title" content="Nowa 운영자">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101014" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -33,8 +33,8 @@
 'use strict';
 const {$, esc, toast, LV, derive, orderedBooths, pinHtml, Data, CFG} = Q;
 const S = {booths:[], tickets:[], d:{}, auth:null, pick:null, sheet:null, online:true, fatal:null, loaded:{b:false, t:false}, prevWaiting:null, busy:false, notice:null};
-try { S.auth = JSON.parse(sessionStorage.getItem('queue.auth')); } catch(e){}
-const saveAuth = () => { try { if (S.auth) sessionStorage.setItem('queue.auth', JSON.stringify(S.auth)); else sessionStorage.removeItem('queue.auth'); } catch(e){} };
+try { S.auth = JSON.parse(localStorage.getItem('queue.auth') || sessionStorage.getItem('queue.auth')); } catch(e){}
+const saveAuth = () => { try { if (S.auth){ localStorage.setItem('queue.auth', JSON.stringify(S.auth)); } else { localStorage.removeItem('queue.auth'); sessionStorage.removeItem('queue.auth'); } } catch(e){} };
 const isMaster = () => !!S.auth && S.auth.role === 'master';
 const curId = () => isMaster() ? S.pick : (S.auth && S.auth.boothId);
 
