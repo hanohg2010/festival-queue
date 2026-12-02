@@ -252,6 +252,9 @@ function firebaseData(){
     onTickets(cb, err){ const r = db.ref('tickets'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
     onNotice(cb, err){ const r = db.ref('notice'); const f = s => cb(s.val()); r.on('value', f, err); return () => r.off('value', f); },
     async setNotice(n){ await db.ref('notice').set(n || null); },
+    onEvent(cb, err){ const r = db.ref('event'); const f = s => cb(s.val()); r.on('value', f, err || (() => cb(null))); return () => r.off('value', f); },
+    async setEvent(e){ await db.ref('event').set(e || null); },
+    async resetAll(o){ const up = {tickets:null, counters:null, notice:null}; if (o && o.booths){ up.booths = null; up.pins = null; } await db.ref().update(up); },
     onConnection(cb){ const r = db.ref('.info/connected'); const f = s => cb(!!s.val()); r.on('value', f); return () => r.off('value', f); },
     async saveBooth(id, data){
       if (id){ await db.ref('booths/' + id).update(data); return id; }
@@ -291,8 +294,8 @@ function demoData(){
     return s;
   }
   let st = load() || seed(); save();
-  const subs = {booths:new Set(), tickets:new Set(), notice:new Set()};
-  const emit = () => { subs.booths.forEach(f => f(toList(st.booths))); subs.tickets.forEach(f => f(toList(st.tickets))); subs.notice.forEach(f => f(st.notice || null)); };
+  const subs = {booths:new Set(), tickets:new Set(), notice:new Set(), event:new Set()};
+  const emit = () => { subs.booths.forEach(f => f(toList(st.booths))); subs.tickets.forEach(f => f(toList(st.tickets))); subs.notice.forEach(f => f(st.notice || null)); subs.event.forEach(f => f(st.event || null)); };
   const sync = () => { st = load() || st; };
   g.addEventListener('storage', e => { if (e.key === KEY){ st = load() || st; emit(); } });
   const sub = (set, getter) => (cb) => { set.add(cb); setTimeout(() => cb(getter()), 0); return () => set.delete(cb); };
@@ -303,6 +306,9 @@ function demoData(){
     onTickets:sub(subs.tickets, () => toList(st.tickets)),
     onNotice:sub(subs.notice, () => st.notice || null),
     async setNotice(n){ sync(); if (n) st.notice = n; else delete st.notice; save(); emit(); },
+    onEvent:sub(subs.event, () => st.event || null),
+    async setEvent(e){ sync(); if (e) st.event = e; else delete st.event; save(); emit(); },
+    async resetAll(o){ sync(); st.tickets = {}; st.counters = {}; delete st.notice; if (o && o.booths){ st.booths = {}; st.pins = {}; } save(); emit(); },
     onConnection(cb){ setTimeout(() => cb(true), 0); return () => {}; },
     async saveBooth(id, data){
       sync();
@@ -478,6 +484,16 @@ function mapBox(pins, extra, fl){
 const rn = (v, k) => '<span data-roll="' + v + '" data-k="' + k + '">' + v + '</span>';
 function ico(e){ return '<span class="te">' + esc(e) + '</span>'; }
 const LOGO = '<img class="logo" src="icon.svg" alt="" width="34" height="34">';
+/* ---------- 행사 이름·날짜 ---------- */
+function eventInfo(ev){
+  const e = Object.assign({name:CFG.eventName || '', date:CFG.eventDate || ''}, ev || {});
+  const name = String(e.name || '').trim(), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.date || '');
+  let dateTxt = '', dday = null;
+  if (m){ const d = new Date(+m[1], +m[2] - 1, +m[3]), t = new Date(); dateTxt = (+m[2]) + '월 ' + (+m[3]) + '일'; dday = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); }
+  const ddTxt = dday == null ? '' : dday > 0 ? 'D-' + dday : dday === 0 ? '오늘' : '';
+  return {name, date:e.date || '', dateTxt, dday, ddTxt, label:(dateTxt ? dateTxt + ' ' : '') + name, has:!!(name || dateTxt)};
+}
+
 /* ---------- 후기·고운말 ---------- */
 const MOODS = [{v:5, e:'😍', t:'최고예요'}, {v:4, e:'😊', t:'좋아요'}, {v:3, e:'😐', t:'보통이에요'}, {v:2, e:'😕', t:'아쉬워요'}, {v:1, e:'😢', t:'별로예요'}];
 const moodEmoji = v => { const r = Math.max(1, Math.min(5, Math.round(+v || 0))); const m = MOODS.find(x => x.v === r); return m ? m.e : ''; };
@@ -502,7 +518,7 @@ function initXmas(){
 }
 const MARK = '<span class="mkw"><img class="markimg" src="mark.svg" alt="" width="30" height="23">' + (XMAS ? HAT : '') + '</span>';
 const WORD = '<svg class=\"wordmark\" aria-hidden=\"true\" viewBox=\"-30 -182 654 214\"><path d=\"M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"44\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
-g.Q = {checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

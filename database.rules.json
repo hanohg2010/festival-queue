@@ -10,7 +10,9 @@
     "tickets": {
       ".read": true,
       ".write": true,
-      ".indexOn": ["boothId"],
+      ".indexOn": [
+        "boothId"
+      ],
       "$ticketId": {
         ".validate": "newData.hasChildren(['boothId','name','no','status','createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 12 && newData.child('size').val() >= 1 && newData.child('size').val() <= 8 && (newData.child('status').val() == 'waiting' || newData.child('status').val() == 'called' || newData.child('status').val() == 'done' || newData.child('status').val() == 'noshow' || newData.child('status').val() == 'cancelled')"
       }
@@ -20,7 +22,18 @@
       ".write": true,
       ".validate": "newData.hasChildren(['text','createdAt']) && newData.child('text').isString() && newData.child('text').val().length <= 80"
     },
-    "counters": { ".read": true, ".write": true },
-    "pins": { ".read": true, ".write": true }
+    "counters": {
+      ".read": true,
+      ".write": true
+    },
+    "pins": {
+      ".read": true,
+      ".write": true
+    },
+    "event": {
+      ".read": true,
+      ".write": true,
+      ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 30"
+    }
   }
 }

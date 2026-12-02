@@ -51,7 +51,10 @@ const activeCount = () => myTickets().filter(t => (t.status === 'waiting' || t.s
 /* ---------- 화면 ---------- */
 const ICON = {
   board:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
-  mine:'<svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg>'
+  mine:'<svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg>',
+  ai:'<svg viewBox="0 0 24 24"><circle cx="8" cy="14.5" r="4.3" stroke-width="2.2"/><path d="M12.3 10v9" stroke-width="2.2"/><path d="M18 11v8" stroke-width="2.2"/><path d="M18 3.6l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="currentColor" stroke="none"/></svg>',
+  guide:'<svg viewBox="80 112 372 280"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" style="fill:currentColor;stroke:none"/><path d="M206 312V200L306 312V200" style="fill:none;stroke:var(--surface,#fff);stroke-width:34;stroke-linecap:round;stroke-linejoin:round"/><circle cx="408" cy="150" r="30" style="fill:var(--surface,#fff);stroke:none"/><circle cx="408" cy="150" r="22" style="fill:#FFC81E;stroke:none"/></svg>',
+  set:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
 function boardHtml(){
   const all = orderedBooths(S.d, S.sort);
@@ -69,7 +72,8 @@ function boardHtml(){
     : '지금은 모든 부스에 줄이 있어요';
   const sub = !best ? '' : instant.length ? '운영 중인 부스는 모두 ' + open.length + '곳이에요' : '대기가 가장 짧은 곳은 ' + esc(best.b.name) + ' (약 ' + best.waitMin + '분)이에요';
   const list = S.filter === 'now' ? all.filter(m => isOpen(m) && m.waitMin === 0) : all;
-  let h = '<section class="hero"><svg class="deco" viewBox="0 0 260 150" aria-hidden="true"><circle cx="205" cy="52" r="38" fill="#E23D4B" opacity=".85"/><rect x="108" y="14" width="46" height="46" rx="14" transform="rotate(18 131 37)" fill="#F2A100" opacity=".9"/><path d="M150 138 L186 84 L222 138 Z" fill="#0A7C99" opacity=".85"/><circle cx="92" cy="96" r="20" fill="none" stroke="#5B3DF5" stroke-width="9" opacity=".7"/><circle cx="238" cy="118" r="9" fill="#CF2F8E" opacity=".9"/><circle cx="66" cy="38" r="7" fill="#0E8A43" opacity=".85"/><path d="M20 124 q14 -22 28 0 t28 0" fill="none" stroke="#2457E6" stroke-width="7" stroke-linecap="round" opacity=".6"/></svg><h2 class="lead">' + head + '</h2>' + (sub ? '<p class="lead-sub">' + sub + '</p>' : '') +
+  const EV = Q.eventInfo(S.event);
+  let h = (EV.has ? '<p class="evpill">🎪 ' + esc(EV.label) + (EV.ddTxt ? ' <b>' + EV.ddTxt + '</b>' : '') + '</p>' : '') + '<section class="hero"><svg class="deco" viewBox="0 0 260 150" aria-hidden="true"><circle cx="205" cy="52" r="38" fill="#E23D4B" opacity=".85"/><rect x="108" y="14" width="46" height="46" rx="14" transform="rotate(18 131 37)" fill="#F2A100" opacity=".9"/><path d="M150 138 L186 84 L222 138 Z" fill="#0A7C99" opacity=".85"/><circle cx="92" cy="96" r="20" fill="none" stroke="#5B3DF5" stroke-width="9" opacity=".7"/><circle cx="238" cy="118" r="9" fill="#CF2F8E" opacity=".9"/><circle cx="66" cy="38" r="7" fill="#0E8A43" opacity=".85"/><path d="M20 124 q14 -22 28 0 t28 0" fill="none" stroke="#2457E6" stroke-width="7" stroke-linecap="round" opacity=".6"/></svg><h2 class="lead">' + head + '</h2>' + (sub ? '<p class="lead-sub">' + sub + '</p>' : '') +
     '<div class="hero-stats"><span><b>' + Q.rn(open.length, 'h:o') + '곳</b>운영 중</span><span><b>' + Q.rn(totalWait, 'h:w') + '팀</b>줄 서는 중</span><span><b>' + (open.length ? Q.rn(avg, 'h:a') + '분' : '–') + '</b>평균 대기</span></div></section>' +
     '<div class="controls"><div class="filters">' +
     '<button class="fchip" data-act="filter" data-v="all" aria-pressed="' + (S.filter !== 'now') + '">전체</button>' +
@@ -140,8 +144,8 @@ function paintBanner(){
 }
 function paintNav(){
   const n = activeCount();
-  $('#nav').innerHTML = '<div class="in">' + [['board', '대기현황'], ['mine', '내 줄서기']].map(i =>
-    '<button data-act="tab" data-v="' + i[0] + '"' + (S.tab === i[0] ? ' aria-current="page"' : '') + '>' + ICON[i[0]] + i[1] +
+  $('#nav').innerHTML = '<div class="in">' + [['board', '대기현황'], ['mine', '내 줄서기'], ['ai', 'Nowa AI'], ['guide', 'Nowa'], ['set', '설정']].map(i =>
+    '<button ' + (i[0] === 'ai' ? 'data-ai-open class="nav-ai"' : 'data-act="tab" data-v="' + i[0] + '"') + (S.tab === i[0] ? ' aria-current="page"' : '') + '>' + ICON[i[0]] + i[1] +
     (i[0] === 'mine' && n ? '<span class="badge' + (n !== S.badgeN ? ' pop' : '') + '">' + n + '</span>' : '') + '</button>').join('') + '</div>';
   S.badgeN = n;
 }
@@ -149,7 +153,7 @@ function skelHtml(){ return '<div class="skels" aria-label="불러오는 중"><d
 function render(){
   S.d = derive(S.booths, S.tickets);
   paintHeader(); paintBanner(); paintNav();
-  $('#view').innerHTML = (S.loaded.b && S.loaded.t) || S.fatal ? (S.tab === 'mine' ? mineHtml() : boardHtml()) : skelHtml();
+  $('#view').innerHTML = (S.loaded.b && S.loaded.t) || S.fatal ? (S.tab === 'mine' ? mineHtml() : S.tab === 'guide' ? guideHtml() : S.tab === 'set' ? setHtml() : boardHtml()) : skelHtml();
   Q.roll($('#view'), S.roll);
   if ((S.loaded.b && S.loaded.t) || S.fatal) hideSplash();
   if (S.loaded.b && S.loaded.t && !S.deepDone){
@@ -193,7 +197,7 @@ function paintSheet(){
     } else if (s.step === 1){
       cls += ' tall';
       body = head(true) + '<div class="stepbar" aria-label="1 / 2 단계"><i class="on"></i><i></i></div><h2 class="q">호출할 때 불러 드릴<br>이름을 알려 주세요</h2>' +
-        '<div class="field"><input id="f-name" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 김현호" value="' + esc(s.name || '') + '" aria-label="이름"></div>' +
+        '<div class="field"><input id="f-name" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 김노와" value="' + esc(s.name || '') + '" aria-label="이름"></div>' +
         '<p class="hint" id="name-hint">호출할 때 이 이름을 불러요. 한글 실명으로 적어 주세요. (연락처는 필요 없어요)</p>' +
         '<div class="sheet-foot"><button class="btn lg block" id="step-next" data-act="stepNext"' + (Q.checkName(s.name) ? ' disabled' : '') + '>다음</button></div>';
     } else {
@@ -228,7 +232,7 @@ function paintSheet(){
     const nm = s.name || '', ok = !Q.checkName(nm);
     body = '<div class="sheet-head"><h2>' + (s.first ? '환영해요' : '이름 바꾸기') + '</h2>' + (s.first ? '' : '<button class="x" data-act="closeSheet" aria-label="닫기">✕</button>') + '</div>' +
       '<h2 class="q">' + (s.first ? '처음 오셨네요!<br>이름을 한 번만 알려 주세요' : '불러 드릴 이름을<br>바꿀 수 있어요') + '</h2>' +
-      '<div class="field"><input id="f-name" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 김현호" value="' + esc(nm) + '" aria-label="이름"></div>' +
+      '<div class="field"><input id="f-name" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 김노와" value="' + esc(nm) + '" aria-label="이름"></div>' +
       '<p class="hint' + (ok ? ' good' : '') + '" id="name-hint">' + (ok ? '좋아요! 이 이름으로 불러 드릴게요' : '줄 설 때마다 다시 적지 않아도 돼요. 한글 실명으로 적어 주세요.') + '</p>' +
       '<div class="sheet-foot"><button class="btn lg block" id="step-next" data-act="loginSave"' + (ok ? '' : ' disabled') + '>' + (s.first ? '시작하기' : '저장') + '</button></div>';
   }
@@ -261,6 +265,13 @@ const H = {
     if (!r.ok){ el.disabled = false; return; }
     closeSheet(); render(); toast('후기를 보냈어요. 고마워요!'); Q.confetti(24);
   },
+  setSound(){ H.sound(); render(); },
+  setTheme(el){ try { localStorage.setItem('nowa.theme', el.dataset.v); } catch(e){} themeApply(el.dataset.v); render(); },
+  setM3(){ Q.setM3(!Q.isM3()); render(); },
+  onbAgain(){ try { localStorage.removeItem('nowa.onb'); } catch(e){} onbStart(); },
+  wipeAsk(){ S.wipe = true; render(); },
+  wipeNo(){ S.wipe = false; render(); },
+  wipeYes(){ S.wipe = false; ['nowa.me','nowa.onb','nowa.theme','queue.sound','nowa.map3d'].forEach(k => { try { localStorage.removeItem(k); } catch(e){} }); ME_MEM = ''; themeApply('auto'); S.sound = true; toast('저장된 정보를 지웠어요'); S.tab = 'board'; render(); },
   meEdit(){ openSheet({type:'login', first:false, name:getMe()}); },
   loginSave(){
     const s = S.sheet, f = $('#f-name'); if (!s || s.type !== 'login') return;
@@ -367,7 +378,180 @@ function checkCalled(){
   });
   S.prev = next;
 }
+/* ===== 설명 · 설정 ===== */
+const HOME_URL = (CFG.homeUrl || 'home.html');
+function guideHtml(){
+  return '<section class="gd">' +
+    '<h1 class="lead" style="margin:6px 0 4px">Nowa 알아보기</h1><p class="sub" style="margin:0 0 16px">' + (Q.eventInfo(S.event).has ? esc(Q.eventInfo(S.event).label) + '에서 만나요' : '줄 서지 말고, 놀다가 오세요.') + '</p>' +
+    '<div class="gd-video"><video src="nowa-ad.mp4" poster="nowa-ad-poster.jpg" controls playsinline preload="none"></video></div>' +
+    '<a class="gd-home" href="' + esc(HOME_URL) + '"><span class="gd-hi" aria-hidden="true">' + Q.MARK + '</span><span><b>Nowa 소개 홈페이지</b><small>기능을 더 자세히 보고, 직접 체험해 볼 수 있어요</small></span><span class="gd-arr" aria-hidden="true">›</span></a>' +
+    '<h2 class="gd-h">이렇게 써요</h2>' +
+    '<ol class="gd-steps"><li><b>1</b><div><strong>부스 고르기</strong><span>대기현황에서 가고 싶은 부스를 눌러요</span></div></li><li><b>2</b><div><strong>줄 서기</strong><span>인원을 고르고 줄 서기를 누르면 번호표가 나와요</span></div></li><li><b>3</b><div><strong>놀다가 오기</strong><span>화면을 켜 두면 차례가 됐을 때 알려 드려요</span></div></li></ol>' +
+    '<div class="gd-row"><button class="btn ghost" data-act="onbAgain">튜토리얼 다시 보기</button><button class="btn ghost" data-ai-open>Nowa AI에게 물어보기</button></div>' +
+    '</section>';
+}
+const THEMES = [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']];
+function themeGet(){ try { return localStorage.getItem('nowa.theme') || 'auto'; } catch(e){ return 'auto'; } }
+function themeApply(v){ const r = document.documentElement; if (v === 'light' || v === 'dark') r.setAttribute('data-theme', v); else r.removeAttribute('data-theme'); }
+themeApply(themeGet());
+function setRow(label, sub, ctl){ return '<div class="st-row"><div><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + ctl + '</div>'; }
+function sw(act, on, label){ return '<button class="switch" role="switch" aria-label="' + label + '" aria-checked="' + on + '" data-act="' + act + '"><i></i></button>'; }
+function setHtml(){
+  const me = getMe(), th = themeGet();
+  return '<section class="st">' +
+    '<h1 class="lead" style="margin:6px 0 16px">설정</h1>' +
+    '<div class="st-card">' + setRow('내 이름', me ? esc(me) + ' 님으로 불러요' : '아직 정하지 않았어요', '<button class="btn ghost sm" data-act="meEdit">바꾸기</button>') + '</div>' +
+    '<p class="st-h">알림</p><div class="st-card">' + setRow('호출 소리와 진동', '차례가 되면 소리와 진동으로 알려요', sw('setSound', S.sound, '호출 소리와 진동')) +
+      setRow('화면은 켜 두세요', '화면이 꺼지면 알림을 못 받을 수 있어요', '') + '</div>' +
+    '<p class="st-h">화면</p><div class="st-card">' + setRow('테마', '', '<div class="st-seg" role="group" aria-label="테마">' + THEMES.map(t => '<button data-act="setTheme" data-v="' + t[0] + '" aria-pressed="' + (th === t[0]) + '">' + t[1] + '</button>').join('') + '</div>') +
+      setRow('지도 입체로 보기', '대기현황 지도를 3D로 보여 줘요', sw('setM3', Q.isM3(), '지도 입체로 보기')) + '</div>' +
+    '<p class="st-h">도움말</p><div class="st-card">' + setRow('튜토리얼 다시 보기', '', '<button class="btn ghost sm" data-act="onbAgain">보기</button>') + setRow('Nowa AI', '궁금한 걸 물어보세요', '<button class="btn ghost sm" data-ai-open>열기</button>') + '</div>' +
+    '<p class="st-h">이 폰의 정보</p><div class="st-card">' + setRow('저장된 정보 지우기', '이름과 설정을 지워요. 서 있는 줄은 그대로예요', S.wipe ? '<span class="st-two"><button class="btn sm danger" data-act="wipeYes">지우기</button><button class="btn ghost sm" data-act="wipeNo">취소</button></span>' : '<button class="btn ghost sm" data-act="wipeAsk">지우기</button>') + '</div>' +
+    '<p class="st-foot">' + Q.MARK + '<br>Nowa · Ctrl+C 동아리가 만들었어요</p>' +
+    '</section>';
+}
+
+/* ===== Nowa AI (규칙 기반 줄서기 도우미) ===== */
+const isOpen = m => m.level !== 'closed' && m.level !== 'paused' && m.level !== 'capped';
+const AI = {open:false, log:[], busy:false};
+const AI_CHIPS = ['지금 어디 가면 좋아?', '바로 입장할 수 있는 곳', '내 차례 언제야?', '부스 전체 보여 줘', '줄 서는 방법', '알림이 안 와요'];
+const AI_STOP = ['부스','동아리','체험','카페','가게','교실','반','실'];
+const aiNorm = t => String(t || '').toLowerCase().replace(/[\s.,!?~·'"()\-_]/g, '');
+const aiHas = (q, ws) => ws.some(w => q.indexOf(w) >= 0);
+function aiOpenList(){ return orderedBooths(S.d, 'base').filter(m => isOpen(m)); }
+function aiWait(m){ return m.level === 'closed' ? '운영 종료' : m.level === 'paused' ? '접수 중지' : m.level === 'capped' ? '접수 마감' : m.waitMin === 0 ? '바로 입장' : '약 ' + m.waitMin + '분 (대기 ' + m.waiting.length + '팀)'; }
+function aiRow(m){ return '<button class="ai-bt" data-ai-booth="' + esc(m.b.id) + '"><span><b>' + esc(m.b.name) + '</b>' + (m.b.loc ? '<small>' + esc(m.b.loc) + '</small>' : '') + '</span><em class="' + (m.waitMin === 0 && isOpen(m) ? 'ok' : '') + '">' + aiWait(m) + '</em></button>'; }
+function aiFindBooths(q){
+  const all = orderedBooths(S.d, 'base');
+  return all.filter(m => {
+    const n = aiNorm(m.b.name); if (n && q.indexOf(n) >= 0) return true;
+    return String(m.b.name).split(/[\s()·,+]+/).map(aiNorm).filter(w => w.length >= 2 && AI_STOP.indexOf(w) < 0).some(w => q.indexOf(w) >= 0);
+  });
+}
+function aiAnswer(raw){
+  const q = aiNorm(raw);
+  if (!q) return {t:'궁금한 걸 적어 주세요.'};
+  if (Q.hasBad(raw)) return {t:'고운 말로 물어봐 주시면 도와드릴게요.'};
+  if (!(S.loaded.b && S.loaded.t)) return {t:'아직 대기 정보를 불러오는 중이에요. 잠시 뒤에 다시 물어봐 주세요.'};
+  const me = getMe(), act = myTickets().filter(t => (t.status === 'waiting' || t.status === 'called') && S.d[t.boothId]);
+  const named = aiFindBooths(q);
+  // 부스 이름이 들어간 질문
+  if (named.length && !aiHas(q, ['추천','어디가','갈까'])){
+    const m = named[0], b = m.b, mine = act.find(t => t.boothId === b.id);
+    let t = '<b>' + esc(b.name) + '</b>' + (b.desc ? '<br>' + esc(b.desc) : '') + '<br>' + (b.loc ? '위치는 <b>' + esc(b.loc) + '</b>이고, ' : '') + '지금은 <b>' + aiWait(m) + '</b>이에요.';
+    if (mine) t += '<br>이미 이 부스에 줄 서 있어요. 번호는 #' + mine.no + '이에요.';
+    return {t, list:named.slice(1, 3), btn:[{l:mine ? '내 번호표 보기' : '이 부스 보기', a:mine ? 'mine' : 'booth:' + b.id}]};
+  }
+  if (aiHas(q, ['안녕','하이','hello','hi','반가','ㅎㅇ'])) return {t:(me ? me + ' 님, ' : '') + '안녕하세요! Nowa AI예요. 부스 대기 시간, 내 차례, 줄 서는 방법을 물어봐 주세요.'};
+  if (aiHas(q, ['고마','감사','땡큐','thank','ㄱㅅ'])) return {t:'천만에요! 축제 재밌게 즐기세요.'};
+  if (aiHas(q, ['누구','너는','넌뭐','너뭐','이름이뭐','정체'])) return {t:'저는 <b>Nowa AI</b>예요. 축제 부스 줄서기를 도와드려요. 대기 시간, 내 차례, 부스 위치, 앱 쓰는 법을 물어볼 수 있어요.'};
+  if (aiHas(q, ['내차례','내순서','몇번째','몇팀','언제들어','언제입장','내번호','얼마나남','얼마나기다','내줄'])){
+    if (!act.length) return {t:'지금 줄 서 있는 부스가 없어요. 부스를 골라 줄을 서 보세요.', btn:[{l:'대기현황 보기', a:'board'}]};
+    return {t:act.map(t => { const m = S.d[t.boothId]; if (t.status === 'called') return '<b>' + esc(m.b.name) + '</b> #' + t.no + ': <b>지금 차례예요! 부스로 와 주세요.</b>';
+      const i = m.waiting.findIndex(x => x.id === t.id); return '<b>' + esc(m.b.name) + '</b> #' + t.no + ': 앞에 <b>' + Math.max(0, i) + '팀</b>, 약 <b>' + est(m, i) + '분</b> 남았어요.'; }).join('<br>'), btn:[{l:'내 줄서기 보기', a:'mine'}]};
+  }
+  if (aiHas(q, ['바로','대기없','안기다','기다리지않','지금입장','빈곳','한가'])){
+    const l = aiOpenList().filter(m => m.waitMin === 0);
+    return l.length ? {t:'지금 <b>바로 입장</b>할 수 있는 곳이에요.', list:l.slice(0, 4)} : {t:'지금은 바로 입장할 수 있는 곳이 없어요. 대기가 가장 짧은 곳을 알려 드릴게요.', list:aiOpenList().sort((a, b) => a.waitMin - b.waitMin).slice(0, 3)};
+  }
+  if (aiHas(q, ['추천','어디가','어디갈','갈까','뭐하지','뭐할까','심심','재밌는','놀곳','가볼만','어디로'])){
+    const l = aiOpenList().filter(m => !act.some(t => t.boothId === m.b.id)).sort((a, b) => a.waitMin - b.waitMin);
+    return l.length ? {t:'기다림이 짧은 순서로 골라 봤어요. 줄 서 두고 다른 곳을 구경해도 돼요.', list:l.slice(0, 3)} : {t:'지금 줄을 받는 부스가 없어요. 조금 뒤에 다시 확인해 주세요.'};
+  }
+  if (aiHas(q, ['전체','모든부스','부스목록','목록','리스트','다보여','무슨부스','어떤부스','부스뭐'])){
+    const l = orderedBooths(S.d, 'base'); return l.length ? {t:'지금 등록된 부스 ' + l.length + '곳이에요.', list:l.slice(0, 8)} : {t:'아직 등록된 부스가 없어요.'};
+  }
+  if (aiHas(q, ['어떻게','방법','사용법','쓰는법','하는법','줄서는','줄서기'])) return {t:'1. 대기현황에서 부스를 골라요.<br>2. 인원을 고르고 <b>줄 서기</b>를 눌러요.<br>3. 화면을 켜 두고 구경하다가, 호출되면 부스로 가요.', btn:[{l:'대기현황 보기', a:'board'}]};
+  if (aiHas(q, ['취소','빼줘','안할래','그만','나갈래','줄빼'])) return {t:'<b>내 줄서기</b>에서 번호표의 <b>취소</b>를 누르면 돼요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
+  if (aiHas(q, ['미루','늦을','늦어','못가','못갈','나중에','뒤로'])) return {t:'<b>내 줄서기</b>에서 <b>순서 미루기</b>를 누르면 몇 팀 뒤로 미룰 수 있어요. 한 번만 쓸 수 있어요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
+  if (aiHas(q, ['알림','소리','진동','안울','안와','꺼지','화면'])) return {t:'알림은 <b>화면이 켜져 있을 때</b>만 와요. 줄 서 있는 동안 화면을 켜 두세요.<br><b>내 줄서기</b> 맨 위에서 호출 소리와 진동을 켜고 끌 수 있어요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
+  if (aiHas(q, ['이름바','이름변경','이름수정','이름틀','개명'])) return {t:'화면 위쪽의 <b>내 이름 칩</b>을 누르면 이름을 바꿀 수 있어요.'};
+  if (aiHas(q, ['여러','동시','두개','두곳','여러곳','몇곳'])) return {t:'네, 한 번에 <b>' + CFG.maxActivePerVisitor + '곳</b>까지 줄 설 수 있어요.'};
+  if (aiHas(q, ['후기','리뷰','평가','별점'])) return {t:'입장을 마치면 표정 하나와 한 줄 후기를 남길 수 있어요. 후기는 부스 운영자에게만 전달돼요.'};
+  if (aiHas(q, ['지도','위치','어디있','어딨','찾아가','몇층'])) return {t:'대기현황에서 <b>지도</b>를 누르면 부스 위치를 볼 수 있어요. 부스 이름을 같이 물어보면 위치를 바로 알려 드릴게요.', btn:[{l:'대기현황 보기', a:'board'}]};
+  if (aiHas(q, ['인원','몇명','몇사람','혼자','친구랑','같이'])) return {t:'줄 설 때 인원을 고를 수 있어요. 친구와 함께라면 한 명만 줄 서면 돼요.'};
+  if (aiHas(q, ['노와','nowa','앱','이거뭐'])) return {t:'<b>Nowa</b>는 줄 대신 폰이 기다려 주는 축제 줄서기 앱이에요. QR 찍고 이름만 적으면 줄서기 끝, 차례가 되면 알려 드려요.'};
+  if (aiHas(q, ['호출','불렀','불려'])) return {t:'호출되면 소리와 진동이 울리고 번호표가 파랗게 바뀌어요. 그때 부스로 가서 이름을 말하면 돼요. 호출 후 오래 안 가면 미입장으로 처리될 수 있어요.'};
+  return {t:'미안해요, 저는 <b>Nowa 줄서기</b>에 관한 것만 답할 수 있어요.<br>부스 대기 시간, 내 차례, 부스 위치, 앱 쓰는 법을 물어봐 주세요.', off:true};
+}
+function aiMsgHtml(m){
+  if (m.me) return '<div class="ai-me">' + esc(m.t) + '</div>';
+  return '<div class="ai-bot"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div class="ai-bb"><p>' + m.t + '</p>' +
+    (m.list && m.list.length ? '<div class="ai-list">' + m.list.map(aiRow).join('') + '</div>' : '') +
+    (m.btn ? '<div class="ai-acts">' + m.btn.map(b => '<button class="ai-act" data-ai-go="' + esc(b.a) + '">' + esc(b.l) + '</button>').join('') + '</div>' : '') + '</div></div>';
+}
+function aiPaint(){
+  const el = $('#ai'); if (!el) return;
+  const log = el.querySelector('.ai-log');
+  log.innerHTML = AI.log.map(aiMsgHtml).join('') + (AI.busy ? '<div class="ai-bot"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div class="ai-bb ai-dots" aria-label="답변 쓰는 중"><i></i><i></i><i></i></div></div>' : '');
+  log.scrollTop = log.scrollHeight;
+}
+function aiOpen(){
+  if ($('#ai')) return;
+  AI.open = true;
+  if (!AI.log.length) AI.log.push({t:(getMe() ? getMe() + ' 님, ' : '') + '안녕하세요! <b>Nowa AI</b>예요.<br>부스 대기 시간, 내 차례, 부스 위치를 물어봐 주세요.'});
+  const el = document.createElement('div'); el.id = 'ai'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Nowa AI');
+  el.innerHTML = '<div class="ai-head"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div><b>Nowa AI</b><small>줄서기 도우미 · 실시간 대기 정보로 답해요</small></div><button class="x" data-ai-close aria-label="닫기">✕</button></div>' +
+    '<div class="ai-log" aria-live="polite"></div>' +
+    '<div class="ai-chips">' + AI_CHIPS.map(c => '<button data-ai-q="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
+    '<form class="ai-in"><input id="ai-text" maxlength="60" autocomplete="off" placeholder="Nowa AI에게 물어보기" aria-label="질문"><button class="btn" aria-label="보내기">보내기</button></form>';
+  document.body.appendChild(el); document.body.classList.add('lock');
+  requestAnimationFrame(() => el.classList.add('on'));
+  aiPaint();
+}
+function aiClose(){ const el = $('#ai'); if (!el) return; AI.open = false; el.classList.remove('on'); document.body.classList.remove('lock'); setTimeout(() => el.remove(), 300); }
+function aiAsk(text){
+  text = String(text || '').trim().slice(0, 60); if (!text || AI.busy) return;
+  AI.log.push({me:true, t:text}); AI.busy = true; aiPaint();
+  setTimeout(() => { AI.busy = false; AI.log.push(aiAnswer(text)); if (AI.log.length > 40) AI.log.splice(0, AI.log.length - 40); aiPaint(); }, 450 + Math.random() * 350);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-ai-open]')) return aiOpen();
+  if (!$('#ai') || !e.target.closest('#ai')) return;
+  if (e.target.closest('[data-ai-close]')) return aiClose();
+  const q = e.target.closest('[data-ai-q]'); if (q) return aiAsk(q.dataset.aiQ);
+  const bt = e.target.closest('[data-ai-booth]'); if (bt){ aiClose(); setTimeout(() => H.booth({dataset:{id:bt.dataset.aiBooth}}), 120); return; }
+  const go = e.target.closest('[data-ai-go]');
+  if (go){ const a = go.dataset.aiGo; aiClose();
+    if (a.indexOf('booth:') === 0) setTimeout(() => H.booth({dataset:{id:a.slice(6)}}), 120);
+    else setTimeout(() => H.tab({dataset:{v:a}}), 120); }
+});
+document.addEventListener('submit', e => { if (e.target.closest('.ai-in')){ e.preventDefault(); const i = $('#ai-text'); aiAsk(i.value); i.value = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ai')) aiClose(); });
+
+/* ===== 처음 한 번 튜토리얼 ===== */
+const OB_KEY = 'nowa.onb';
+function onbSeen(){ try { return !!localStorage.getItem(OB_KEY); } catch(e){ return false; } }
+function onbStart(){
+  if (onbSeen()) return false;
+  const deep = !!new URLSearchParams(location.search).get('booth');
+  const CARDS = [["<div class=\"ob-blob\"></div><div class=\"ob-ph\"><div class=\"ob-cm\"><div class=\"ob-lab\">내 번호표 · 컴퓨터 동아리</div><div class=\"ob-num\">#4</div><div class=\"ob-ah\">앞에 2팀 · 약 6분</div><div class=\"ob-bar\"><i></i></div></div></div><div class=\"ob-qr\"><svg width=\"50\" height=\"50\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#191F28\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2\"/></svg></div>", "줄 서지 말고,<br>놀다가 오세요", "QR 찍고 버튼 하나면 줄서기 끝.<br>번호표는 폰이 들고 있어요.", "다음"], ["<div class=\"ob-blob\"></div><div class=\"ob-n\"><div class=\"ob-ico\" style=\"background:#FFC81E\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg></div><div><div class=\"ob-nt\">Nowa · 3분 전</div><div class=\"ob-nb\">곧 차례예요. 앞에 2팀!</div></div></div><div class=\"ob-n ob-n2\"><div class=\"ob-ico\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg></div><div><div class=\"ob-nt\">Nowa · 지금</div><div class=\"ob-nb\">김노와 님, 차례예요!</div></div></div>", "차례가 되면<br>알려 드려요", "앞에 2팀 남았을 때 한 번,<br>호출되면 소리와 진동으로 한 번 더.", "다음"], ["<div class=\"ob-blob\" style=\"background:#FFF4D6\"></div><div class=\"ob-big\"><svg width=\"64\" height=\"64\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#FFC81E\"/><g stroke=\"#FFC81E\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8\"/></g></svg><b>ON</b></div>", "화면은<br>켜 두세요", "화면이 꺼지면 호출 알림을<br>못 받을 수 있어요.", "알겠어요"]], list = deep ? [CARDS[2]] : CARDS;
+  const sp = document.getElementById('splash'); if (sp) sp.remove();
+  const el = document.createElement('div'); el.id = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Nowa 사용법');
+  el.innerHTML = '<div class="ob-intro" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div>' +
+    '<svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg>' +
+    '<svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><p>줄 서지 말고, 놀다가 오세요</p></div></div>' +
+    '<div class="ob-cards"><div class="ob-top"><button class="ob-skip" type="button">건너뛰기</button></div><div class="ob-track">' +
+    list.map((c, i) => '<section class="ob-card" aria-label="' + (i + 1) + ' / ' + list.length + '"><div class="ob-art" aria-hidden="true">' + c[0] + '</div><h2>' + c[1] + '</h2><p>' + c[2] + '</p></section>').join('') +
+    '</div><div class="ob-dots" aria-hidden="true">' + list.map((c, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('') + '</div><button class="btn lg block ob-next" type="button">' + list[0][3] + '</button></div>';
+  document.body.appendChild(el);
+  const tr = el.querySelector('.ob-track'), dots = el.querySelectorAll('.ob-dots i'), nx = el.querySelector('.ob-next');
+  let cur = 0;
+  const idx = () => Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
+  const upd = () => { cur = idx(); dots.forEach((d, j) => d.classList.toggle('on', j === cur)); nx.textContent = list[cur][3]; };
+  tr.addEventListener('scroll', () => requestAnimationFrame(upd), {passive:true});
+  const done = () => { try { localStorage.setItem(OB_KEY, '1'); } catch(e){} el.classList.add('out'); setTimeout(() => el.remove(), 450); const f = document.getElementById('f-name'); if (f) setTimeout(() => f.focus(), 460); };
+  nx.addEventListener('click', () => { if (cur >= list.length - 1) return done(); tr.scrollTo({left:(cur + 1) * tr.clientWidth, behavior:'smooth'}); });
+  el.querySelector('.ob-skip').addEventListener('click', done);
+  el.addEventListener('keydown', e => { if (e.key === 'ArrowRight') nx.click(); if (e.key === 'ArrowLeft') tr.scrollTo({left:Math.max(0, cur - 1) * tr.clientWidth, behavior:'smooth'}); if (e.key === 'Escape') done(); });
+  const intro = el.querySelector('.ob-intro'), showCards = () => { if (intro.dataset.gone) return; intro.dataset.gone = '1'; intro.classList.add('out'); setTimeout(() => { intro.remove(); }, 650); };
+  intro.addEventListener('click', showCards);
+  setTimeout(showCards, (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0 : 2700);
+  return true;
+}
+const ONB = onbStart();
 const SPLASH_AT = Date.now();
+
 if (Q.XMAS){ const sm = document.querySelector('.sp-mark'); if (sm){ const w = document.createElement('span'); w.className = 'sp-hatwrap'; sm.parentNode.insertBefore(w, sm); w.appendChild(sm); w.insertAdjacentHTML('beforeend', Q.HAT || ''); } const ss = document.querySelector('.sp-sub'); if (ss) ss.textContent = '메리 크리스마스! 🎄 축제에 오신 걸 환영해요'; }
 function hideSplash(){
   const el = document.getElementById('splash'); if (!el || el.dataset.out) return;
@@ -383,6 +567,7 @@ async function start(){
   Data.onBooths(list => { S.booths = list; S.loaded.b = true; render(); }, onErr);
   Data.onTickets(list => { S.tickets = list; S.loaded.t = true; checkCalled(); render(); }, onErr);
   Data.onNotice(n => { S.notice = n && n.text ? n : null; paintBanner(); }, () => {});
+  if (Data.onEvent) Data.onEvent(e => { S.event = e; render(); }, () => {});
   Data.onConnection(on => { S.online = on; render(); });
 }
 function deepLink(){

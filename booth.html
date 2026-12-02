@@ -73,7 +73,7 @@ function panelHtml(){
   let h = '';
   if (isMaster()){
     if (!S.d[S.pick]) S.pick = list.length ? list[0].b.id : null;
-    h += '<div class="who-bar"><b>총괄 모드</b><div class="btnrow"><button class="minibtn" data-act="statsOpen">📊 통계</button><button class="minibtn" data-act="noticeOpen">📢 공지' + (S.notice ? ' (게시 중)' : '') + '</button><a class="minibtn" href="poster.html?all=1" target="_blank" rel="noopener">포스터 인쇄</a></div></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(Q.look(x.b).icon) + ' ' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
+    h += '<div class="who-bar"><b>총괄 모드</b><div class="btnrow"><button class="minibtn" data-act="statsOpen">📊 통계</button><button class="minibtn" data-act="noticeOpen">📢 공지' + (S.notice ? ' (게시 중)' : '') + '</button><button class="minibtn" data-act="eventOpen">🎪 행사 설정</button><button class="minibtn" data-act="resetOpen">♻️ 행사 초기화</button><a class="minibtn" href="poster.html?all=1" target="_blank" rel="noopener">포스터 인쇄</a></div></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(Q.look(x.b).icon) + ' ' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
       '<button data-act="newBooth">+ 부스 추가</button></div>';
     if (!list.length) return h + '<div class="empty"><h2>아직 부스가 없어요</h2><p>부스를 추가하면 운영 화면이 나타나요.</p><div class="btnrow"><button class="btn" data-act="newBooth">부스 추가</button><button class="btn ghost" data-act="samples">샘플 부스 5개로 시작</button></div></div>';
   }
@@ -175,6 +175,21 @@ function paintSheet(){
         '<div class="sb-meta"><span>평균 대기 ' + f1(p.wait) + '</span><span>평균 이용 ' + f1(p.use) + '</span>' + (p.peak != null ? '<span>피크 ' + p.peak + '시</span>' : '') + (p.nMood ? '<span>만족도 ' + moodTxt(p.mood, p.nMood) + '</span>' : '') + '</div>' + revHtml(p.reviews.slice(0, 3)) + '</div>').join('') : '<p class="hint">부스가 없어요.</p>') +
       '<div class="btnrow" style="margin-top:14px"><button class="btn" data-act="statsCsv">CSV로 내려받기</button></div>' +
       '<p class="hint" style="margin-top:8px">엑셀이나 구글 시트에서 열 수 있어요. 대기·이용 시간은 호출과 완료를 누른 시각으로 계산해요.</p>';
+  } else if (s.type === 'event'){
+    const E = Q.eventInfo(S.event);
+    body = head('🎪 행사 설정') + '<p class="sub">손님 앱, TV 보드, 소개 홈페이지에 나오는 행사 이름과 날짜예요.</p>' +
+      '<div class="field"><label for="ev-name">행사 이름 (30자까지)</label><input id="ev-name" maxlength="30" autocomplete="off" value="' + esc(E.name) + '" placeholder="예: 동아리 부스전"></div>' +
+      '<div class="field"><label for="ev-date">날짜</label><input id="ev-date" type="date" value="' + esc(E.date) + '"></div>' +
+      '<p class="hint">미리보기: <b id="ev-prev">' + esc(E.label || '아직 없어요') + '</b></p>' +
+      '<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="eventSave">저장</button></div>';
+  } else if (s.type === 'reset'){
+    const ok = !!s.csv && s.word === '초기화';
+    body = head('♻️ 행사 초기화') + '<p class="sub">다음 행사를 위해 지금까지의 줄서기 기록을 지워요. <b>되돌릴 수 없어요.</b></p>' +
+      '<div class="rs-step' + (s.csv ? ' done' : '') + '"><b>1</b><div><strong>기록 내려받기</strong><span>지우기 전에 통계 CSV를 꼭 받아 두세요.</span><button class="btn ghost sm" data-act="resetCsv">' + (s.csv ? '✓ 받았어요 · 다시 받기' : 'CSV 내려받기') + '</button></div></div>' +
+      '<div class="rs-step"><b>2</b><div><strong>무엇을 지울까요?</strong><label class="rs-chk"><input type="checkbox" checked disabled> 줄서기 기록, 번호표 번호, 공지</label><label class="rs-chk"><input type="checkbox" id="rs-booths"' + (s.booths ? ' checked' : '') + ' data-act="resetBooths"> 부스와 부스 PIN도 지우기<small>새 행사에서 부스를 처음부터 다시 등록할 때만 고르세요</small></label></div></div>' +
+      '<div class="rs-step"><b>3</b><div><strong>확인</strong><span>아래 칸에 <b>초기화</b>라고 적어 주세요.</span><input id="rs-word" class="rs-in" autocomplete="off" value="' + esc(s.word || '') + '" placeholder="초기화"></div></div>' +
+      '<div class="btnrow" style="margin-top:12px"><button class="btn danger-fill" id="rs-go" data-act="resetGo"' + (ok ? '' : ' disabled') + '>지금 초기화하기</button></div>' +
+      (s.csv ? '' : '<p class="hint" style="margin-top:8px">CSV를 먼저 받아야 버튼이 켜져요.</p>');
   } else if (s.type === 'notice'){
     body = head('📢 공지 보내기') + '<p class="sub">모든 방문자 화면 맨 위와 전광판에 나와요.</p>' +
       (S.notice ? '<div class="notice-now"><b>지금 게시 중</b>' + esc(S.notice.text) + '</div>' : '') +
@@ -295,6 +310,21 @@ const H = {
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('CSV를 내려받았어요');
   },
   noticeOpen(){ openSheet({type:'notice'}); },
+  eventOpen(){ openSheet({type:'event'}); },
+  async eventSave(){
+    const name = $('#ev-name').value.trim().slice(0, 30), date = $('#ev-date').value || '';
+    if (!name && !date){ toast('행사 이름이나 날짜를 적어 주세요'); return; }
+    const r = await run(() => Data.setEvent({name:name || '축제', date, updatedAt:Date.now()}));
+    if (r.ok){ closeSheet(); toast('행사 정보를 저장했어요'); }
+  },
+  resetOpen(){ openSheet({type:'reset', csv:false, booths:false, word:''}); },
+  resetCsv(){ H.statsCsv(); S.sheet.csv = true; paintSheet(); },
+  resetBooths(el){ S.sheet.booths = el.checked; },
+  async resetGo(){
+    const s = S.sheet; if (!s || !s.csv || s.word !== '초기화') return;
+    const r = await run(() => Data.resetAll({booths:!!s.booths}));
+    if (r.ok){ closeSheet(); S.pick = null; toast(s.booths ? '부스까지 모두 지웠어요. 새 부스를 등록해 주세요' : '줄서기 기록을 모두 지웠어요'); render(); }
+  },
   async noticePost(el){
     const text = $('#n-text').value.trim().slice(0, 80);
     if (!text){ toast('공지 내용을 입력해 주세요'); $('#n-text').focus(); return; }
@@ -323,6 +353,10 @@ const H = {
     toast('샘플 부스를 추가했어요 (부스 PIN은 ' + Q.DEMO_PIN + ')');
   }
 };
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'rs-word' && S.sheet && S.sheet.type === 'reset'){ S.sheet.word = e.target.value.trim(); const g = $('#rs-go'); if (g) g.disabled = !(S.sheet.csv && S.sheet.word === '초기화'); }
+  if (e.target && (e.target.id === 'ev-name' || e.target.id === 'ev-date')){ const p = $('#ev-prev'); if (p){ const E = Q.eventInfo({name:$('#ev-name').value, date:$('#ev-date').value}); p.textContent = E.label || '아직 없어요'; } }
+});
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && H[el.dataset.act]) H[el.dataset.act](el, e); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.sheet) closeSheet();
@@ -353,6 +387,7 @@ async function start(){
   Data.onBooths(list => { S.booths = list; S.loaded.b = true; S.loginStale = true; render(); }, onErr);
   Data.onTickets(list => { S.tickets = list; S.loaded.t = true; render(); noticeNew(); }, onErr);
   Data.onNotice(n => { S.notice = n && n.text ? n : null; if (S.auth && isMaster()) render(); }, () => {});
+  if (Data.onEvent) Data.onEvent(e => { S.event = e; }, () => {});
   Data.onConnection(on => { S.online = on; paintHeader(); paintBanner(); });
 }
 start();

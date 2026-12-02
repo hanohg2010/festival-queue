@@ -66,7 +66,7 @@ function render(){
     }
   }
   const demo = Data.mode === 'demo' ? '<span class="pill demo">데모 데이터</span>' : '';
-  tv.innerHTML = '<div class="tv-top"><h2><span class="tvlogo">' + Q.MARK + Q.WORD + '</span>실시간 대기현황</h2><div class="tv-side">' + demo +
+  tv.innerHTML = '<div class="tv-top"><h2><span class="tvlogo">' + Q.MARK + Q.WORD + '</span>실시간 대기현황' + (Q.eventInfo(S.event).has ? '<span class="tv-ev">' + esc(Q.eventInfo(S.event).label) + '</span>' : '') + '</h2><div class="tv-side">' + demo +
     '<span class="tv-status' + (S.online ? '' : ' off') + '"><i></i><span id="tv-clock">' + clockText() + ' 기준</span></span>' +
     (S.qr ? '<div class="tv-qr">' + S.qr + '<span>스캔하고 줄서기</span></div>' : '') + '</div></div>' +
     (S.notice ? '<div class="tv-notice" role="status"><span aria-hidden="true">📢</span><span>' + esc(S.notice.text) + '</span></div>' : '') + body;
@@ -81,6 +81,7 @@ async function start(){
   Data.onBooths(l => { S.booths = l; S.loaded.b = true; render(); }, onErr);
   Data.onTickets(l => { S.tickets = l; S.loaded.t = true; render(); }, onErr);
   Data.onNotice(n => { S.notice = n && n.text ? n : null; render(); }, () => {});
+  if (Data.onEvent) Data.onEvent(e => { S.event = e; render(); }, () => {});
   Data.onConnection(on => { S.online = on; render(); });
   try { S.qr = await Q.qrSvg(Q.pageUrl('visitor.html'), 4); render(); } catch(e){}
 }
