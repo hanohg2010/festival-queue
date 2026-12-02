@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared.css">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-in"><img class="sp-mark" src="mark.svg" alt=""><img class="sp-word" src="wordmark.svg" alt=""><p class="sp-sub">줄 서지 말고, 구경하다 불리면 오세요</p><div class="sp-bar"><i></i></div></div></div>
+<div id="splash" class="sp2" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div><svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg><svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><p>줄 서지 말고, 놀다가 오세요</p></div></div>
 <script>try{if(sessionStorage.getItem('nowa.splash')){document.getElementById('splash').remove()}}catch(e){}</script>
 <div class="wrap">
   <header id="hdr"></header>
@@ -551,15 +551,17 @@ function onbStart(){
 }
 const ONB = onbStart();
 const SPLASH_AT = Date.now();
+let SKIP_SPLASH = false;
 
-if (Q.XMAS){ const sm = document.querySelector('.sp-mark'); if (sm){ const w = document.createElement('span'); w.className = 'sp-hatwrap'; sm.parentNode.insertBefore(w, sm); w.appendChild(sm); w.insertAdjacentHTML('beforeend', Q.HAT || ''); } const ss = document.querySelector('.sp-sub'); if (ss) ss.textContent = '메리 크리스마스! 🎄 축제에 오신 걸 환영해요'; }
+if (Q.XMAS){ const ss = document.querySelector('#splash p'); if (ss) ss.textContent = '메리 크리스마스! 🎄 축제에 오신 걸 환영해요'; }
 function hideSplash(){
   const el = document.getElementById('splash'); if (!el || el.dataset.out) return;
   el.dataset.out = '1'; try { sessionStorage.setItem('nowa.splash', '1'); } catch(e){}
-  const wait = Math.max(0, 1300 - (Date.now() - SPLASH_AT));
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, wait);
+  const wait = SKIP_SPLASH ? 0 : Math.max(0, 2500 - (Date.now() - SPLASH_AT));
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 800); }, wait);
 }
-setTimeout(hideSplash, 4000);
+setTimeout(hideSplash, 4500);
+{ const sp = document.getElementById('splash'); if (sp) sp.addEventListener('click', () => { SKIP_SPLASH = true; try { sessionStorage.setItem('nowa.splash', '1'); } catch(e){} sp.dataset.out = '1'; sp.classList.add('out'); setTimeout(() => sp.remove(), 800); }); }
 async function start(){
   render();
   try { await Data.init(); } catch(e){ console.error(e); S.fatal = true; render(); return; }

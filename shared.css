@@ -986,3 +986,8 @@ body.lock #aifab{display:none}
 .evpill{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:7px 13px;border-radius:999px;background:var(--brand-soft);color:var(--brand-text);font-size:.82rem;font-weight:700}
 .evpill b{background:var(--brand);color:#fff;border-radius:99px;padding:1px 7px;font-size:.74rem}
 .tv-ev{font-size:.5em;font-weight:700;color:var(--muted);margin-left:14px;letter-spacing:-.01em}
+
+/* ===== 시작 로딩 = 홈페이지 인트로 ===== */
+#splash.sp2{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:var(--bg);opacity:1;transition:transform .75s cubic-bezier(.7,0,.2,1),border-radius .75s;cursor:pointer}
+#splash.sp2.out{opacity:1;transform:translateY(-105%);border-radius:0 0 50% 50%/0 0 14% 14%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#splash.sp2 *{animation:none!important}#splash.sp2 .ob-ibg{transform:none}#splash.sp2 .ob-nn,#splash.sp2 .ob-iwm path{stroke-dashoffset:0}#splash.sp2 p{opacity:1}#splash.sp2{transition:opacity .2s}#splash.sp2.out{transform:none;opacity:0}}
