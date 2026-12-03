@@ -1131,3 +1131,45 @@ body.quiet .done-ico,body.quiet .done-no,body.quiet .stepbar i.fill::after{anima
 body.quiet .check circle,body.quiet .check path{animation:none!important;stroke-dashoffset:0}
 /* 채팅은 새로 들어온 말풍선만 톡 튀어나오게 */
 .ai-log>:not(:last-child){animation:none}
+/* 시트 단계가 바뀔 때: 시트는 제자리, 내용만 부드럽게 바뀌어요 */
+.sheet.kept{animation:none}
+.sheet.swap>*{animation:swIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes swIn{from{opacity:0;transform:translateX(14px)}}
+@media (prefers-reduced-motion:reduce){.sheet.swap>*{animation:none}}
+.scrim.kept{animation:none}
+/* v45: 물음표 버튼 정가운데, 키보드 모드, 모델 이름 */
+.ai-help{display:grid;place-items:center;padding:0;line-height:0}
+.ai-help svg{display:block}
+#ai{height:100%;height:100dvh}
+#ai.kb .ai-chips{display:none}
+#ai.kb .ai-in{padding-bottom:8px}
+#ai.kb .ai-head{padding-top:10px}
+.mdl-pre{font-weight:600;color:var(--muted);margin-right:1px}
+.mdl-tag{font-style:normal;font-size:.78rem;font-weight:700;color:var(--brand-text);letter-spacing:.01em}
+.ai-mdl .mdl-nm{letter-spacing:.02em}
+.ai-sep{display:flex;align-items:center;gap:10px;margin:4px 0;color:var(--muted);font-size:.76rem;font-weight:600}.ai-sep::before,.ai-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+/* 호출 후 자동 취소 카운트다운 */
+.t-cd{font-variant-numeric:tabular-nums;font-weight:900}
+.t-cd.hot{color:#FFE066}
+.textbtn.t-late{font-weight:800;text-decoration:underline}
+.late-note.cd{color:var(--muted);font-variant-numeric:tabular-nums}
+/* 운영자 앱 설명서 */
+.mn{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.mn>li{background:var(--bg);border-radius:18px;padding:14px 16px}
+.mn-h{display:flex;align-items:center;gap:10px}
+.mn-h h3{margin:0;font-size:1.02rem;font-weight:800}
+.mn-h h3 em{font-style:normal;margin-left:4px;padding:1px 7px;border-radius:7px;font-size:.72rem;background:var(--brand-soft);color:var(--brand-text);vertical-align:2px}
+.mn-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--brand-ink);font-weight:800;font-size:.85rem;display:grid;place-items:center}
+.mn p{margin:8px 0 0;font-size:.9rem;line-height:1.6;color:var(--ink)}
+.mn-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.mn-chip{padding:6px 11px;border-radius:10px;font-size:.8rem;font-weight:700;background:var(--surface);border:1px solid var(--line);white-space:nowrap}
+.mn-chip.on{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+.mn-ar{color:var(--muted);font-size:.8rem}
+.mn-demo{flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#F0B429 16%,var(--surface));border:1.5px solid #F0B429;font-size:.8rem;font-weight:700;color:#92400E}
+.mn-demo span:first-child{flex:1}
+:root[data-theme="dark"] .mn-demo{color:#F5C46B}
+.mn-rule{margin-top:12px;background:#191F28;color:#E5E8EB;border-radius:18px;padding:16px 18px}
+.mn-rule h3{margin:0 0 8px;color:#fff;font-size:1rem}
+.mn-rule ul{margin:0;padding-left:18px;font-size:.88rem;line-height:1.6;display:flex;flex-direction:column;gap:4px}
+.mn-rule b{color:#fff}
+.mn-rule p{margin:10px 0 0;font-size:.85rem;color:#B0B8C1}

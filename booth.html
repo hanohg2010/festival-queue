@@ -15,8 +15,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=44">
-<link rel="stylesheet" href="shared.css?v=44">
+<link rel="stylesheet" href="tossface.css?v=49">
+<link rel="stylesheet" href="shared.css?v=49">
 </head>
 <body>
 <div class="wrap">
@@ -28,7 +28,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="shared.js?v=44"></script>
+<script src="shared.js?v=49"></script>
 <script>
 (function(){
 'use strict';
@@ -39,6 +39,8 @@ const saveAuth = () => { try { if (S.auth){ localStorage.setItem('queue.auth', J
 const LATE_MIN = () => Math.max(1, +CFG.noshowMin || 5);
 const lateMin = t => Math.floor((Date.now() - (t.calledAt || Date.now())) / 60000);
 const isLate = t => !!t.calledAt && lateMin(t) >= LATE_MIN();
+const cdLeft = t => (t.calledAt || Date.now()) + LATE_MIN() * 60000 - Date.now();
+const cdTxt = t => { const l = cdLeft(t); if (l <= 0) return '⏰ ' + LATE_MIN() + '분이 지나 곧 자동 취소돼요'; const s2 = Math.ceil(l / 1000); return '⏱ ' + Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0') + ' 안에 안 오면 자동 취소'; };
 const moodTxt = (avg, n) => n ? Q.moodEmoji(avg) + ' ' + (Math.round(avg * 10) / 10) + ' (' + n + '개)' : '–';
 const revHtml = list => list.length ? '<div class="revs">' + list.slice(0, 5).map(r => '<p><b>' + Q.moodEmoji(r.mood) + '</b>' + esc(r.text) + ' <span style="color:var(--muted)">· ' + esc(r.name) + '</span></p>').join('') + '</div>' : '';
 const isMaster = () => !!S.auth && S.auth.role === 'master';
@@ -47,7 +49,7 @@ const curId = () => isMaster() ? S.pick : (S.auth && S.auth.boothId);
 /* ---------- 화면 ---------- */
 function paintHeader(){
   const p = Data.mode === 'firebase' ? (S.online ? ['live', 'LIVE'] : ['', '연결 끊김']) : ['demo', '데모'];
-  $('#hdr').innerHTML = '<div class="hdr-in"><div class="brand"><div><h1 aria-label="' + esc(CFG.appName) + ' 부스 운영">' + Q.MARK + Q.WORD + '<span class="h1sub">부스 운영</span></h1><p>' + esc(CFG.siteTitle) + '</p></div></div><div class="hdr-actions"><span class="pill ' + p[0] + '">' + p[1] + '</span>' +
+  $('#hdr').innerHTML = '<div class="hdr-in"><div class="brand"><div><h1 aria-label="' + esc(CFG.appName) + ' 부스 운영">' + Q.MARK + Q.WORD + '<span class="h1sub">부스 운영</span></h1><p>' + esc(CFG.siteTitle) + '</p></div></div><div class="hdr-actions"><span class="pill ' + p[0] + '">' + p[1] + '</span><button class="tvbtn" data-act="manual" aria-label="운영 설명서">설명서</button>' +
     (S.auth ? '<button class="tvbtn" data-act="logout">나가기</button>' : '') + '</div></div>';
 }
 function paintBanner(){
@@ -88,7 +90,7 @@ function panelHtml(){
     '<button class="btn lg block" data-act="callNext"' + (m.waiting.length ? '' : ' disabled') + '>' + (m.waiting.length ? '다음 팀 호출 (#' + m.waiting[0].no + ' ' + esc(m.waiting[0].name) + ')' : '대기 중인 팀이 없어요') + '</button>' +
     '<div class="btnrow"><button class="btn ghost sm" data-act="walkin">현장 접수</button><button class="btn ghost sm" data-act="editBooth">부스 설정</button><button class="btn ghost sm" data-act="qr">부스 QR</button></div>';
   if (m.called.length) h += '<div class="qlist"><p class="qh">호출한 팀</p>' + m.called.map(t =>
-    '<div class="qi called' + (isLate(t) ? ' late' : '') + '"><div class="t"><b>#' + t.no + '</b><span>' + esc(t.name) + ' ' + (t.size || 1) + '명' + (isLate(t) ? '<em class="late-note">⏰ ' + lateMin(t) + '분째 안 왔어요 · 미입장 처리할까요?</em>' : '') + '</span></div><div class="acts"><button class="btn sm" data-act="done" data-id="' + esc(t.id) + '">입장 완료</button><button class="btn ' + (isLate(t) ? 'danger' : 'ghost') + ' sm" data-act="noshow" data-id="' + esc(t.id) + '">미입장</button></div></div>').join('') + '</div>';
+    '<div class="qi called' + (isLate(t) ? ' late' : '') + '"><div class="t"><b>#' + t.no + '</b><span>' + esc(t.name) + ' ' + (t.size || 1) + '명' + '<em class="late-note' + (isLate(t) ? '' : ' cd') + '" data-bcd="' + esc(t.id) + '">' + cdTxt(t) + '</em>' + '</span></div><div class="acts"><button class="btn sm" data-act="done" data-id="' + esc(t.id) + '">입장 완료</button><button class="btn ' + (isLate(t) ? 'danger' : 'ghost') + ' sm" data-act="noshow" data-id="' + esc(t.id) + '">미입장</button></div></div>').join('') + '</div>';
   if (m.waiting.length) h += '<div class="qlist"><p class="qh">기다리는 팀</p>' + m.waiting.map(t =>
     '<div class="qi"><div class="t"><b>#' + t.no + '</b><span>' + esc(t.name) + ' ' + (t.size || 1) + '명</span>' + (t.walkin ? '<span class="tag">현장</span>' : '') + (t.postponed ? '<span class="tag">미룸</span>' : '') + '</div><div class="acts"><button class="btn ghost sm" data-act="call" data-id="' + esc(t.id) + '">호출</button><button class="btn ghost sm" data-act="noshow" data-id="' + esc(t.id) + '">빼기</button></div></div>').join('') + '</div>';
   { const pb = Q.stats([b], S.tickets.filter(t => t.boothId === b.id)).per[0];
@@ -109,7 +111,6 @@ function render(){
     }
   } else $('#view').innerHTML = panelHtml();
   if (S.sheet && S.sheet.type === 'edit' && S.sheet.id && !S.d[S.sheet.id]){ closeSheet(); }
-  lateCheck();
 }
 const lateSeen = {};
 function lateCheck(){
@@ -122,9 +123,45 @@ function lateCheck(){
   });
 }
 setInterval(() => { if (S.auth && S.loaded.b && S.loaded.t && !S.sheet) render(); }, 20000);
+/* 호출 후 N분이 지나도 안 오면(미루기도 안 하면) 자동으로 미입장 처리해요 */
+const AUTO_NS = {};
+setInterval(() => {
+  document.querySelectorAll('[data-bcd]').forEach(el => { const t = S.tickets.find(x => x.id === el.dataset.bcd); if (t && t.status === 'called'){ el.textContent = cdTxt(t); el.classList.toggle('cd', cdLeft(t) > 0); } });
+  const id = S.auth && curId(), m = id && S.d[id]; if (!m) return;
+  m.called.forEach(t => {
+    if (cdLeft(t) > 0 || AUTO_NS[t.id]) return;
+    AUTO_NS[t.id] = 1;
+    run(() => Data.updateTicket(t.id, {status:'noshow', doneAt:Date.now(), auto:true})).then(r => {
+      if (!r || !r.ok) delete AUTO_NS[t.id];
+    });
+  });
+}, 1000);
 
 /* ---------- 시트 ---------- */
 function closeSheet(){ S.sheet = null; $('#sheet').innerHTML = ''; document.body.classList.remove('lock'); }
+/* ---------- 운영 설명서 ---------- */
+const MN_MIN = () => Math.max(1, +CFG.noshowMin || 5);
+function manualHtml(){
+  const chip = (t, on) => '<span class="mn-chip' + (on ? ' on' : '') + '">' + t + '</span>';
+  const ar = '<span class="mn-ar">→</span>';
+  const steps = [
+    ['로그인하기', '<b>내 부스</b>를 고르고 총괄에게 받은 <b>부스 PIN</b>을 넣어요. 한 번 로그인하면 계속 유지돼요.', chip('부스 고르기') + chip('PIN 입력') + chip('들어가기', 1)],
+    ['손님 부르기 <em>제일 중요</em>', '자리가 나면 <b>다음 팀 호출</b>. 손님 폰이 울려요. 손님이 오면 <b>이름과 번호를 확인</b>하고 <b>입장 완료</b>를 눌러요.', chip('다음 팀 호출', 1) + ar + chip('이름 확인') + ar + chip('입장 완료', 1)],
+    ['안 오는 손님 · ' + MN_MIN() + '분 자동 취소', '호출하면 <b>' + MN_MIN() + '분 타이머</b>가 돌아가요. 손님이 <b>미루기</b>를 누르면 2팀 뒤로 가니 다음 팀을 불러요. ' + MN_MIN() + '분 안에 안 오면 <b>자동 취소</b>돼요. 손님이 오면 바로 <b>입장 완료</b>!', '<div class="mn-demo"><span>#4 김노와 · ⏱ 1:32 안에 안 오면 자동 취소</span>' + chip('입장 완료', 1) + '</div>'],
+    ['폰이 없는 손님', '<b>현장 접수</b>를 눌러 손님 이름(한글 실명)과 인원을 대신 적어요. 번호를 알려 주고, 차례가 되면 이름을 불러요.', chip('현장 접수') + chip('이름 · 인원') + chip('접수', 1)],
+    ['줄이 너무 길 때', '<b>부스 설정</b>에서 <b>대기 최대 팀 수</b>를 정하면 그만큼 찼을 때 접수가 저절로 닫혀요. 잠깐 받지 않으려면 <b>접수 중지</b>.', chip('부스 설정') + chip('대기 최대 15팀') + chip('접수 중지')],
+    ['쉬는 시간 · 끝날 때', '쉴 때는 <b>접수 중지</b>, 기다리던 팀을 다 받은 뒤 끝낼 때는 <b>종료</b>. 다시 열 때는 <b>운영 중</b>을 눌러요.', chip('운영 중', 1) + chip('접수 중지') + chip('종료')]
+  ];
+  return '<p class="sub" style="margin-top:0">이것만 알면 돼요. 언제든 위쪽 <b>설명서</b> 버튼으로 다시 볼 수 있어요.</p>' +
+    '<ol class="mn">' + steps.map((x, i) => '<li><div class="mn-h"><span class="mn-n">' + (i + 1) + '</span><h3>' + x[0] + '</h3></div><p>' + x[1] + '</p><div class="mn-chips">' + x[2] + '</div></li>').join('') + '</ol>' +
+    '<div class="mn-rule"><h3>꼭 지켜 주세요</h3><ul>' +
+      '<li><b>호출</b>과 <b>입장 완료</b>는 바로바로. 늦게 누르면 온 손님도 ' + MN_MIN() + '분 뒤 취소돼요.</li>' +
+      '<li>손님이 오면 <b>이름과 번호</b>를 꼭 확인해요.</li>' +
+      '<li>운영 폰은 <b>화면을 켜 두고 충전</b>해 두세요.</li>' +
+      '<li>폰을 다른 사람에게 줄 때는 <b>나가기</b>를 눌러요.</li></ul>' +
+      (CFG.contact ? '<p>문제가 생기면 총괄 담당에게: <b>' + esc(CFG.contact) + '</b></p>' : '<p>문제가 생기면 <b>총괄 담당</b>에게 알려 주세요.</p>') + '</div>' +
+    '<div class="btnrow" style="margin-top:14px"><button class="btn block" data-act="closeSheet">알겠어요</button></div>';
+}
 function openSheet(s){ S.sheet = s; paintSheet(); document.body.classList.add('lock'); }
 function paintSheet(){
   const s = S.sheet; if (!s) return;
@@ -200,10 +237,12 @@ function paintSheet(){
   } else if (s.type === 'qr'){
     const purl = Q.pageUrl('poster.html', '?booth=' + encodeURIComponent(s.id));
     body = head('부스 QR') + '<div class="qrbox" id="qrbox"><p class="hint">만드는 중…</p></div><div class="btnrow" style="justify-content:center"><a class="btn" href="' + esc(purl) + '" target="_blank" rel="noopener">A4 포스터 인쇄</a></div><p class="hint" style="text-align:center;margin-top:10px">부스 앞에 붙여 두면 방문자가 바로 줄을 설 수 있어요.</p>';
+  } else if (s.type === 'manual'){
+    body = head('부스 운영 설명서') + manualHtml();
   } else if (s.type === 'confirm'){
     body = head(esc(s.title)) + '<p class="sub">' + esc(s.text) + '</p><div class="btnrow" style="margin-top:16px"><button class="btn danger" data-act="confirmYes">' + esc(s.yes) + '</button><button class="btn ghost" data-act="closeSheet">돌아가기</button></div>';
   }
-  $('#sheet').innerHTML = '<div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true">' + body + '</div>';
+  Q.sheetPut($('#sheet'), '<div class="scrim" data-act="closeSheet"></div>', '', body, (S.sheet.type || '') + ':' + (S.sheet.step || 0));
   const f = $('#f-name') || $('#e-name') || $('#e-avg'); if (f && !f.value) setTimeout(() => f.focus(), 60);
   if (s.type === 'qr'){
     const url = Q.pageUrl('visitor.html', '?booth=' + encodeURIComponent(s.id));
@@ -219,6 +258,7 @@ async function run(fn){
 }
 const needPin = p => /^\d{4,12}$/.test(p);
 const H = {
+  manual(){ try { localStorage.setItem('queue.manualSeen', '1'); } catch(e){} openSheet({type:'manual'}); },
   async login(el){
     const id = $('#l-booth').value, pin = $('#l-pin').value.trim();
     if (!pin){ toast('PIN 번호를 입력해 주세요'); return; }
@@ -228,6 +268,8 @@ const H = {
     if (!r.v){ toast('이 부스는 PIN이 아직 없어요. 총괄에게 문의해 주세요'); return; }
     if (Q.hashPin(pin) !== r.v){ toast('PIN 번호가 맞지 않아요'); $('#l-pin').value = ''; return; }
     S.auth = {role:'booth', boothId:id}; saveAuth(); S.loginStale = true; render();
+    let seen = false; try { seen = !!localStorage.getItem('queue.manualSeen'); } catch(e){}
+    if (!seen) setTimeout(() => H.manual(), 400);
   },
   master(){
     const pin = $('#m-pin').value.trim();
@@ -374,14 +416,18 @@ document.addEventListener('keydown', e => {
 /* ---------- 데이터 ---------- */
 function noticeNew(){
   const id = curId(); if (!id) return;
-  const waiting = {};
-  S.tickets.forEach(t => { if (t.boothId === id && t.status === 'waiting') waiting[t.id] = t; });
+  const now = {};
+  S.tickets.forEach(t => { if (t.boothId === id) now[t.id] = t.status; });
   if (S.prevWaiting && S.prevWaiting.id === id){
-    Object.keys(waiting).forEach(k => {
-      if (!S.prevWaiting.map[k] && !waiting[k].walkin){ toast('새 대기 #' + waiting[k].no + ' ' + waiting[k].name); Q.beep([660, 880]); }
+    const was = S.prevWaiting.map;
+    S.tickets.forEach(t => {
+      if (t.boothId !== id) return;
+      if (!(t.id in was) && t.status === 'waiting' && !t.walkin){ toast('새 대기 #' + t.no + ' ' + t.name); Q.beep([660, 880]); }
+      else if (was[t.id] === 'called' && t.status === 'noshow' && t.auto){ toast('#' + t.no + ' ' + t.name + ' 님이 ' + LATE_MIN() + '분 안에 오지 않아 자동 취소됐어요'); Q.beep([520, 440]); }
+      else if (was[t.id] === 'called' && t.status === 'waiting' && t.postponed){ toast('#' + t.no + ' ' + t.name + ' 님이 차례를 미뤘어요. 다음 팀을 호출해 주세요'); Q.beep([520, 660]); }
     });
   }
-  S.prevWaiting = {id, map:waiting};
+  S.prevWaiting = {id, map:now};
 }
 async function start(){
   render();
