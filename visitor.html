@@ -70,22 +70,22 @@ function boardHtml(){
   const head = !open.length ? '지금 운영 중인 부스가 없어요'
     : instant.length ? '지금 바로 입장할 수 있는 부스가 ' + instant.length + '곳 있어요'
     : '지금은 모든 부스에 줄이 있어요';
-  const sub = !best ? '' : instant.length ? '운영 중인 부스는 모두 ' + open.length + '곳이에요' : '대기가 가장 짧은 곳은 ' + esc(best.b.name) + ' (약 ' + best.waitMin + '분)이에요';
+  const sub = !best ? '' : instant.length ? '' : '대기가 가장 짧은 곳은 ' + esc(best.b.name) + ' (약 ' + best.waitMin + '분)이에요';
   const list = S.filter === 'now' ? all.filter(m => isOpen(m) && m.waitMin === 0) : all;
   const EV = Q.eventInfo(S.event);
   let h = (EV.has ? '<p class="evpill">🎪 ' + esc(EV.label) + (EV.ddTxt ? ' <b>' + EV.ddTxt + '</b>' : '') + '</p>' : '') + '<section class="hero"><svg class="deco" viewBox="0 0 260 150" aria-hidden="true"><circle cx="205" cy="52" r="38" fill="#E23D4B" opacity=".85"/><rect x="108" y="14" width="46" height="46" rx="14" transform="rotate(18 131 37)" fill="#F2A100" opacity=".9"/><path d="M150 138 L186 84 L222 138 Z" fill="#0A7C99" opacity=".85"/><circle cx="92" cy="96" r="20" fill="none" stroke="#5B3DF5" stroke-width="9" opacity=".7"/><circle cx="238" cy="118" r="9" fill="#CF2F8E" opacity=".9"/><circle cx="66" cy="38" r="7" fill="#0E8A43" opacity=".85"/><path d="M20 124 q14 -22 28 0 t28 0" fill="none" stroke="#2457E6" stroke-width="7" stroke-linecap="round" opacity=".6"/></svg><h2 class="lead">' + head + '</h2>' + (sub ? '<p class="lead-sub">' + sub + '</p>' : '') +
     '<div class="hero-stats"><span><b>' + Q.rn(open.length, 'h:o') + '곳</b>운영 중</span><span><b>' + Q.rn(totalWait, 'h:w') + '팀</b>줄 서는 중</span><span><b>' + (open.length ? Q.rn(avg, 'h:a') + '분' : '–') + '</b>평균 대기</span></div></section>' +
-    '<div class="controls"><div class="filters">' +
+    '<div class="controls2"><div class="ctl-top"><b>부스 ' + all.length + '곳</b>' +
+    '<div class="seg" role="group" aria-label="보기 방식"><button data-act="view" data-v="list" aria-pressed="' + (S.view === 'list') + '">목록</button>' +
+    '<button data-act="view" data-v="map" aria-pressed="' + (S.view === 'map') + '">지도</button></div></div><div class="filters">' +
     '<button class="fchip" data-act="filter" data-v="all" aria-pressed="' + (S.filter !== 'now') + '">전체</button>' +
     '<button class="fchip" data-act="filter" data-v="now" aria-pressed="' + (S.filter === 'now') + '">바로 입장</button>' +
-    '<button class="fchip" data-act="sort" aria-pressed="' + (S.sort === 'wait') + '">대기 짧은 순</button></div>' +
-    '<div class="seg" role="group" aria-label="보기 방식"><button data-act="view" data-v="list" aria-pressed="' + (S.view === 'list') + '">목록</button>' +
-    '<button data-act="view" data-v="map" aria-pressed="' + (S.view === 'map') + '">지도</button></div></div>';
+    '<button class="fchip" data-act="sort" aria-pressed="' + (S.sort === 'wait') + '">대기 짧은 순</button></div></div>';
   if (S.view === 'list'){
-    h += list.length ? '<div class="rows tlist">' + list.map(m => {
+    h += list.length ? '<div class="bgrid">' + list.map(m => {
       const sig = m.waiting.length + '|' + m.waitMin;
       const bump = S.seen[m.b.id] !== undefined && S.seen[m.b.id] !== sig;
-      return rowHtml(m, myActive(m.b.id), {hot:m.b.id === hotId, best:m.b.id === fastId, bump});
+      return Q.cardHtml(m, myActive(m.b.id), {hot:m.b.id === hotId, best:m.b.id === fastId, bump});
     }).join('') + '</div>'
       : '<div class="empty"><h2>지금 바로 입장할 수 있는 부스가 없어요</h2><p>전체 보기에서 대기가 짧은 부스를 골라 보세요.</p></div>';
   } else {
@@ -104,7 +104,7 @@ function mineHtml(){
   const mine = myTickets().filter(t => S.d[t.boothId]);
   const active = mine.filter(t => t.status === 'waiting' || t.status === 'called').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   const past = mine.filter(t => !(t.status === 'waiting' || t.status === 'called')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6);
-  let h = '<div class="toggle"><span>호출 소리와 진동</span><button class="switch" role="switch" aria-label="호출 소리와 진동" aria-checked="' + S.sound + '" data-act="sound"><i></i></button></div>';
+  let h = active.length ? '<p class="keepon">📱 화면을 켜 두면 차례가 됐을 때 알려 드려요</p>' : '';
   if (!active.length && !past.length) return h + '<div class="empty"><h2>줄 서 있는 부스가 없어요</h2><p>대기현황에서 부스를 골라 줄을 서 보세요.</p><button class="btn" data-act="tab" data-v="board">대기현황 보기</button></div>';
   if (!active.length) h += '<div class="empty" style="padding:24px 0"><h2>지금 줄 서 있는 부스가 없어요</h2></div>';
   h += '<div class="tickets">' + active.map(t => {
@@ -129,7 +129,7 @@ function mineHtml(){
 }
 function paintHeader(){
   const p = Data.mode === 'firebase' ? (S.online ? ['live', 'LIVE'] : ['', '연결 끊김']) : ['demo', '데모'];
-  $('#hdr').innerHTML = '<div class="hdr-in"><div class="brand"><div><h1 aria-label="' + esc(CFG.appName) + '">' + Q.MARK + Q.WORD + '</h1><p>' + esc(CFG.siteTitle) + '</p></div></div><div class="hdr-actions">' + (getMe() ? '<button class="mechip" data-act="meEdit" aria-label="이름 바꾸기">' + esc(getMe()) + ' 님</button>' : '') + '<span class="pill ' + p[0] + '">' + p[1] + '</span></div></div>';
+  $('#hdr').innerHTML = '<div class="hdr-in"><div class="brand"><div><h1 aria-label="' + esc(CFG.appName) + '">' + Q.MARK + Q.WORD + '</h1></div></div><div class="hdr-actions">' + (getMe() ? '<button class="mechip" data-act="meEdit" aria-label="이름 바꾸기">' + esc(getMe()) + ' 님</button>' : '') + '<span class="pill ' + p[0] + '">' + p[1] + '</span></div></div>';
 }
 function paintBanner(){
   let h = '';

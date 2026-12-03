@@ -210,6 +210,56 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 .step:not(.on) h2{transform:translateX(-14px)}
 .final{will-change:transform}
 .tiles .rv:nth-child(odd){transition-delay:.05s}.tiles .rv:nth-child(even){transition-delay:.18s}
+
+
+/* 벤토 그리드 */
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(210px,auto);gap:16px;padding:72px 0 0}
+.bt{position:relative;background:var(--g0);border-radius:28px;padding:26px 26px 0;display:flex;flex-direction:column;overflow:hidden;transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.bt:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(25,31,40,.08)}
+.bt-a{grid-column:span 2;grid-row:span 2;background:var(--soft)}
+.bt-b,.bt-e,.bt-f{grid-column:span 2}
+.bt-k{margin:0;font-size:15px;font-weight:800;color:var(--b)}
+.bt h3{margin:6px 0 0;font-size:24px;font-weight:800;letter-spacing:-.03em}
+.bt-a h3{font-size:32px}
+.bt-s{margin:6px 0 0;font-size:16px;color:var(--g6)}
+.bt-vis{margin-top:auto;padding:20px 0 24px}
+.bt-list{display:grid;gap:10px}
+.bt-list .row{transition:transform .3s}
+.bt-a:hover .bt-list .row:nth-child(1){transform:translateX(6px)}
+.bt-noti{max-width:340px;animation:btn 3s ease-in-out infinite}
+@keyframes btn{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.bt-chat{display:grid;gap:8px;font-size:14px;font-weight:600}
+.bt-chat .me{justify-self:end;background:var(--b);color:#fff;padding:8px 12px;border-radius:14px 14px 4px 14px}
+.bt-chat .bot{justify-self:start;background:var(--card);padding:8px 12px;border-radius:4px 14px 14px 14px;max-width:95%}
+.bt-faces{display:flex;gap:8px}
+.bt-faces svg{width:40px;height:40px;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.bt-d:hover .bt-faces svg:first-child{transform:scale(1.25) translateY(-4px)}
+.bt-map{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.bt-map i{height:54px;border-radius:10px;background:var(--card);border:1.5px solid var(--g2)}
+.bt-map i.w{grid-column:span 1}
+.bt-map i.on{background:var(--b);border-color:var(--b);animation:pulse2 1.8s infinite}
+@keyframes pulse2{50%{box-shadow:0 0 0 8px rgba(49,130,246,.18)}}
+.bt-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bt-nums div{background:var(--card);border-radius:18px;padding:14px;text-align:center}
+.bt-nums b{display:block;font-size:34px;font-weight:800;color:var(--b);line-height:1.1}
+.bt-nums span{font-size:13px;font-weight:700;color:var(--g6)}
+@media (max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:56px}.bt-a{grid-row:span 1}.bt-a,.bt-b,.bt-e,.bt-f{grid-column:span 2}.bt h3,.bt-a h3{font-size:22px}.bt{padding:22px 20px 0}}
+
+/* 좌우 분할 히어로 (PC) */
+.hero-txt{position:relative;z-index:2}
+@media (min-width:960px){
+  .hero{text-align:left;padding:72px 0 40px}
+  .hero>.in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:40px;min-height:calc(100vh - 140px);max-height:760px}
+  .hero h1{font-size:clamp(56px,5.6vw,80px)}
+  .hero .sub{margin-left:0}
+  .hero .cta{justify-content:flex-start}
+  .hero .stage{margin:0;height:600px;max-width:none}
+  .hero .stage .blob{top:40px;width:560px;height:560px;margin-left:-280px}
+  .hero .phone{top:30px}
+  .hero .hnoti{margin-left:-290px;top:120px}
+  .hero .sun{right:6%;top:20px}
+  .hero .dot{left:8%;top:420px}
+}
 @media (max-width:900px){.story{grid-template-columns:minmax(0,1fr)}.stick{display:none}.step{min-height:0;opacity:1;padding:40px 0}.step .mini{display:flex;flex-direction:column;gap:12px;background:var(--panel);border-radius:28px;padding:24px;margin-top:28px;max-width:420px}.demo,.op{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:720px){.links{display:none}nav{justify-content:space-between}.hnoti{margin-left:-150px;top:-10px;width:300px}.stage{height:420px}section{padding:88px 0}.nums{grid-template-columns:minmax(0,1fr);padding-top:56px}.box{padding:26px}.tiles{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}h2 .wd{opacity:1;transform:none}.mq div{transform:none!important}*{animation:none!important;transition:none!important}.rv,h1 .w{opacity:1;transform:none}.snow{display:none}}
@@ -229,10 +279,10 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 
 <main>
 <div class="hero"><div class="in">
-<span class="pill"><i></i><span id="dday">12월 24일 동아리 부스전에서 만나요</span></span>
+<div class="hero-txt"><span class="pill"><i></i><span id="dday">12월 24일 동아리 부스전에서 만나요</span></span>
 <h1><span class="w">줄 서지 말고,</span><br><span class="w" style="animation-delay:.15s">놀다가 오세요</span></h1>
 <p class="sub">QR 찍고 이름만 적으면 줄서기 끝.<br>차례가 다가오면 Nowa가 먼저 알려 드려요.</p>
-<div class="cta"><a class="btn lg" href="https://hanohg2010.github.io/festival-queue/visitor.html">지금 줄 서기</a><a class="btn lg gray" href="#try">먼저 체험해 보기</a></div>
+<div class="cta"><a class="btn lg" href="https://hanohg2010.github.io/festival-queue/visitor.html">지금 줄 서기</a><a class="btn lg gray" href="#try">먼저 체험해 보기</a></div></div>
 <div class="stage" aria-hidden="true">
 <div class="blob"></div><div class="sun"></div><div class="dot"></div>
 <div class="phone">
@@ -245,10 +295,19 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 </div>
 </div></div>
 
-<div class="in"><div class="nums">
-<div class="rv s"><b data-to="0" data-u="개">0개</b><span>설치할 앱</span></div>
-<div class="rv s"><b data-to="0" data-u="번">0번</b><span>회원가입</span></div>
-<div class="rv s"><b data-to="1" data-u="번">1번</b><span>이름 적기, 처음 한 번만</span></div>
+<div class="in"><div class="bento">
+<div class="bt bt-a rv"><p class="bt-k">01</p><h3>실시간 대기현황</h3><p class="bt-s">모든 부스의 대기 시간을 한눈에</p>
+<div class="bt-vis bt-list"><div class="row"><span class="nm">보드게임 카페</span><span class="w ok">바로 입장</span></div><div class="row"><span class="nm">컴퓨터 동아리</span><span class="w mid">약 12분</span></div><div class="row"><span class="nm">과학 실험 부스</span><span class="w mid">약 15분</span></div><div class="row"><span class="nm">방탈출</span><span class="w hot">약 60분</span></div></div></div>
+<div class="bt bt-b rv"><p class="bt-k">02</p><h3>호출 알림</h3><p class="bt-s">차례가 되면 소리와 진동으로</p>
+<div class="bt-vis"><div class="nrow bt-noti"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><div class="nt">Nowa · 지금</div><div class="nb">김노와 님, 차례예요!</div></div></div></div></div>
+<div class="bt bt-c rv"><p class="bt-k">03</p><h3>Nowa AI</h3><p class="bt-s">어디 갈지 물어보세요</p>
+<div class="bt-vis bt-chat"><span class="me">지금 어디 가?</span><span class="bot">보드게임 카페가 바로 입장이에요</span></div></div>
+<div class="bt bt-d rv"><p class="bt-k">04</p><h3>한 줄 후기</h3><p class="bt-s">표정 하나로 끝</p>
+<div class="bt-vis bt-faces"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFC81E"/><circle cx="8.5" cy="10" r="1.4" fill="#191F28"/><circle cx="15.5" cy="10" r="1.4" fill="#191F28"/><path d="M8 15q4 4 8 0" fill="none" stroke="#191F28" stroke-width="1.6" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFD54A"/><circle cx="8.5" cy="10" r="1.4" fill="#191F28"/><circle cx="15.5" cy="10" r="1.4" fill="#191F28"/><path d="M8 15q4 3 8 0" fill="none" stroke="#191F28" stroke-width="1.6" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#E5E8EB"/><circle cx="8.5" cy="10" r="1.4" fill="#191F28"/><circle cx="15.5" cy="10" r="1.4" fill="#191F28"/><path d="M8 15h8" fill="none" stroke="#191F28" stroke-width="1.6" stroke-linecap="round"/></svg></div></div>
+<div class="bt bt-e rv"><p class="bt-k">05</p><h3>학교 지도</h3><p class="bt-s">층별로 부스 위치를 찾아요</p>
+<div class="bt-vis bt-map"><i></i><i class="on"></i><i></i><i></i><i class="w"></i><i></i></div></div>
+<div class="bt bt-f rv"><p class="bt-k">06</p><h3>설치도 가입도 없이</h3><p class="bt-s">QR 찍고 이름만 적으면 끝</p>
+<div class="bt-vis bt-nums"><div><b>0</b><span>앱 설치</span></div><div><b>0</b><span>회원가입</span></div><div><b>1</b><span>이름 적기</span></div></div></div>
 </div></div>
 
 <div class="mq" aria-hidden="true"><div class="a1" id="mq1">줄 서지 말고 <em>놀다가 오세요</em> · 줄 서지 말고 <em>놀다가 오세요</em> · 줄 서지 말고 <em>놀다가 오세요</em> ·</div><div class="a2" id="mq2">Nowa · QR 찍고 줄서기 끝 · Nowa · QR 찍고 줄서기 끝 · Nowa · QR 찍고 줄서기 끝 ·</div></div>

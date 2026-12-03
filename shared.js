@@ -120,7 +120,7 @@ function rowHtml(m, mine, o){
   const now = nowNo(m);
   const tags = (o.hot ? '<span class="chip hot">인기</span>' : '') + (o.best ? '<span class="chip fast">빨리 입장</span>' : '');
   const bump = o.bump ? ' bump' : '';
-  const sub = (b.loc ? esc(b.loc) + ' · ' : '') + (open ? (now ? '지금 #' + now + ' 입장' : '아직 호출 전') : lv.t);
+  const sub = b.loc ? esc(b.loc) : (open ? (now ? '지금 #' + now + ' 입장 중' : '') : lv.t);
   const right = !open ? '<span class="chip ' + lv.c + '">' + lv.t + '</span>'
     : mine ? '<span class="chip mine">내 번호 #' + mine.no + '</span><i>대기 ' + rn(m.waiting.length, 'w:' + b.id) + '팀</i>'
     : '<b class="lv' + bump + '">' + (m.waitMin === 0 ? '바로 입장' : '약 ' + rn(m.waitMin, 'eta:' + b.id) + '<small>분</small>') + '</b><i class="' + bump.trim() + '">대기 ' + rn(m.waiting.length, 'w:' + b.id) + '팀</i>';
@@ -128,6 +128,18 @@ function rowHtml(m, mine, o){
     '<span class="tile">' + ico(lk.icon) + '</span>' +
     '<span class="tr-main"><span class="tr-name">' + esc(b.name) + tags + '</span><span class="tr-sub">' + sub + '</span></span>' +
     '<span class="tr-right">' + right + '</span></button>';
+}
+/* 부스 카드 (4:3) */
+function cardHtml(m, mine, o){
+  o = o || {};
+  const b = m.b, lv = LV[m.level], lk = look(b), open = m.level !== 'closed' && m.level !== 'paused' && m.level !== 'capped';
+  const bump = o.bump ? ' bump' : '';
+  const badge = !open ? '<span class="bc-st off">' + lv.t + '</span>' : m.waitMin === 0 ? '<span class="bc-st ok">바로 입장</span>' : '<span class="bc-st ' + lv.c + '">' + lv.t + '</span>';
+  const tags = (o.hot ? '<span class="bc-tag hot">인기</span>' : '') + (o.best && m.waitMin > 0 ? '<span class="bc-tag fast">빨리 입장</span>' : '') + (mine ? '<span class="bc-tag mine">내 번호 #' + mine.no + '</span>' : '');
+  const wait = !open ? '<em class="off">' + lv.t + '</em>' : m.waitMin === 0 ? '<em class="ok' + bump + '">바로 입장</em>' : '<em class="' + lv.c + bump + '">약 ' + rn(m.waitMin, 'eta:' + b.id) + '분</em>';
+  return '<button class="bcard ' + lv.c + ' c' + lk.color + (mine ? ' is-mine' : '') + '" data-act="booth" data-id="' + esc(b.id) + '" aria-label="' + esc(b.name) + ', ' + (open ? (m.waitMin === 0 ? '바로 입장' : '약 ' + m.waitMin + '분') : lv.t) + ', 대기 ' + m.waiting.length + '팀">' +
+    '<span class="bc-top">' + badge + '<span class="bc-tags">' + tags + '</span><span class="bc-ico">' + ico(lk.icon) + '</span></span>' +
+    '<span class="bc-bot"><b class="bc-name">' + esc(b.name) + '</b><span class="bc-wait">' + wait + '<i>대기 ' + rn(m.waiting.length, 'w:' + b.id) + '팀</i></span></span></button>';
 }
 function pinHtml(m){
   const b = m.b, lv = LV[m.level], lk = look(b);
@@ -138,8 +150,7 @@ function liveInfoHtml(m){
   const lv = LV[m.level], now = nowNo(m);
   return '<div class="livebox"><div><b>' + rn(m.waiting.length, 'li:' + m.b.id) + '팀</b><span>지금 대기</span></div><div><b>' +
     (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.level === 'capped' ? '마감' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
-    '<div><b>' + (now ? '#' + now : '–') + '</b><span>지금 입장</span></div></div>' +
-    '<span class="chip ' + lv.c + '">' + lv.t + '</span>' +
+    '<div><b' + (now ? '' : ' class="dim"') + '>' + (now ? '#' + now : '호출 전') + '</b><span>지금 입장</span></div></div>' +
     (m.auto ? '<p class="autonote">⏱ 최근 ' + m.auto.n + '팀의 실제 이용 시간(평균 ' + m.auto.meas + '분)을 반영한 예상이에요.</p>' : '');
 }
 /* ===== 행사 통계 ===== */
@@ -518,7 +529,7 @@ function initXmas(){
 }
 const MARK = '<span class="mkw"><img class="markimg" src="mark.svg" alt="" width="30" height="23">' + (XMAS ? HAT : '') + '</span>';
 const WORD = '<svg class=\"wordmark\" aria-hidden=\"true\" viewBox=\"-30 -182 654 214\"><path d=\"M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"44\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
-g.Q = {eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
