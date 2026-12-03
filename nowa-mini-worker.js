@@ -4,7 +4,7 @@
 import { AutoTokenizer, AutoModelForCausalLM, TextStreamer, InterruptableStoppingCriteria }
   from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
-let tok = null, model = null, curId = null, busy = false;
+let tok = null, model = null, curId = null, busy = false, GEN = {};
 const stop = new InterruptableStoppingCriteria();
 
 function cleanText(t){
@@ -24,17 +24,21 @@ async function load(d){
     }
   };
   let device = d.webgpu ? 'webgpu' : 'wasm';
+  GEN = d.gen || {};
+  const DT = d.dtype || {webgpu: 'q4f16', wasm: 'q4'};
+  // 브라우저가 저장 공간을 마음대로 비우지 않게 부탁해요
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e){}
   try {
     tok = await AutoTokenizer.from_pretrained(d.repo, {progress_callback: cb});
     try {
-      model = await AutoModelForCausalLM.from_pretrained(d.repo, {dtype: device === 'webgpu' ? 'q4f16' : 'q4', device, progress_callback: cb});
+      model = await AutoModelForCausalLM.from_pretrained(d.repo, {dtype: DT[device], device, progress_callback: cb});
     } catch (e){
       if (device !== 'webgpu') throw e;
       device = 'wasm';                                 // 그래픽 가속이 안 되면 느린 방식으로 다시
       self.postMessage({type: 'note', msg: 'slow'});
-      model = await AutoModelForCausalLM.from_pretrained(d.repo, {dtype: 'q4', device, progress_callback: cb});
+      model = await AutoModelForCausalLM.from_pretrained(d.repo, {dtype: DT.wasm, device, progress_callback: cb});
     }
-    self.postMessage({type: 'warming'});
+    self.postMessage({type: 'warming'});            // 다 받았고, 이제 메모리에 올려요
     const w = tok('안녕');
     await model.generate({...w, max_new_tokens: 1});
     curId = d.key;
@@ -57,7 +61,7 @@ async function gen(d){
     });
     await model.generate({
       ...inputs, max_new_tokens: d.max || 140,
-      do_sample: true, temperature: 0.6, top_p: 0.9, repetition_penalty: 1.15,
+      do_sample: true, temperature: GEN.temperature || 0.6, top_p: GEN.top_p || 0.9, repetition_penalty: GEN.repetition_penalty || 1.15,
       streamer, stopping_criteria: stop
     });
     self.postMessage({type: 'done', id: d.id, text: cleanText(out)});
