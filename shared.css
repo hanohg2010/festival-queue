@@ -40,7 +40,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
-  font:400 16px/1.5 "Pretendard Variable",Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  font:400 16px/1.5 "Pretendard Variable",Pretendard,Tossface,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   letter-spacing:-.012em;word-break:keep-all}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
 body.lock{overflow:hidden}
@@ -1071,3 +1071,63 @@ body.enter .controls2{animation:rise .6s .08s var(--ease) both}
 .ai-ic li div{display:grid;gap:2px;min-width:0}
 .ai-ic li small{font-size:.78rem;color:var(--muted)}
 .ai-inote{margin:12px 2px 14px;font-size:.76rem;color:var(--muted);line-height:1.5}
+
+/* ===== AI 모델 고르기 (Nowa Core / Mini β / Plus β) ===== */
+.beta{display:inline-flex;align-items:center;margin-left:5px;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1.5;vertical-align:2px;background:linear-gradient(135deg,#FF7A59,#FF3D7F);color:#fff}
+.ai-mdl{display:inline-flex;align-items:center;gap:3px;margin-top:2px;padding:2px 8px 2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.ai-mdl .mdl-nm{color:var(--ink)}
+.ai-mdl .beta{margin-left:4px;font-size:9px}
+.ai-mdl-st:not(:empty){margin-left:5px;color:var(--brand-text);font-weight:700}
+.ai-mdl svg{margin-left:2px;opacity:.6}
+.mdl-pop{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,10,20,.0);transition:background .25s}
+.mdl-pop.on{background:rgba(10,10,20,.45)}
+.mdl-sh{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.mdl-pop.on .mdl-sh{transform:none}
+.mdl-hd{display:flex;align-items:center;justify-content:space-between}
+.mdl-hd h2{font-size:1.25rem;margin:0}
+.mdl-hd .x{width:36px;height:36px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer}
+.mdl-lead{margin:6px 0 14px;color:var(--muted);font-size:.88rem;line-height:1.5}
+.mdl-card{border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px;padding:2px;transition:border-color .2s,background .2s}
+.mdl-card.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand-soft) 40%,var(--surface))}
+.mdl-pick{display:flex;gap:12px;align-items:flex-start;width:100%;padding:13px 13px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mdl-rad{flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;border:2px solid var(--line);transition:.2s}
+.mdl-card.on .mdl-rad{border:6px solid var(--brand)}
+.mdl-tx{display:flex;flex-direction:column;gap:3px}
+.mdl-tx b{font-size:1.02rem}
+.mdl-tx small{color:var(--muted);font-size:.85rem;line-height:1.45}
+.mdl-tx em{font-style:normal;font-size:.78rem;color:var(--muted);opacity:.85}
+.mdl-st{display:block;padding:0 14px 12px 45px;font-size:.82rem;color:var(--muted)}
+.mdl-st.ok{color:#14A06B;font-weight:700}
+.mdl-st.bad{color:#E5484D;font-weight:700}
+.mdl-card>.btn{margin:0 0 12px 45px}
+.mdl-prog{height:6px;margin:0 14px 6px 45px;border-radius:9px;background:var(--line);overflow:hidden}
+.mdl-prog i{display:block;height:100%;border-radius:inherit;background:var(--brand);transition:width .3s}
+.mdl-warn{margin:0 12px 12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#FFB020 14%,var(--surface));font-size:.86rem;line-height:1.5}
+.mdl-warn ul{margin:6px 0 10px;padding-left:18px}
+.mdl-warn li{margin:2px 0}
+.mdl-btns{display:flex;gap:8px}
+.mdl-btns .btn{flex:1;padding:11px 14px}
+.mdl-foot{margin:12px 2px 0;color:var(--muted);font-size:.78rem;line-height:1.5}
+.ai-genm .ai-bb{border:1px solid color-mix(in srgb,var(--brand) 30%,transparent)}
+.ai-gfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ai-gfoot .mdl-nm{font-weight:800;color:var(--brand-text)}
+.ai-gfoot .beta{margin-right:auto}
+.ai-gfoot span:last-child:not(.beta){margin-left:auto}
+.ai-stop{margin-left:auto;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.ai-caret{display:inline-block;width:7px;height:1em;margin-left:2px;vertical-align:-2px;border-radius:2px;background:var(--brand);animation:aiBlink 1s steps(2) infinite}
+@keyframes aiBlink{50%{opacity:0}}
+.ai-think{color:var(--muted)}
+.ai-think i{display:inline-block;width:4px;height:4px;margin-left:3px;border-radius:50%;background:currentColor;animation:aiBlink 1.2s infinite}
+.ai-think i:nth-child(2){animation-delay:.2s}.ai-think i:nth-child(3){animation-delay:.4s}
+.ai-mnote{display:block;margin-top:6px;color:var(--muted);font-size:.8rem}
+@media (prefers-reduced-motion:reduce){.mdl-sh,.mdl-pop{transition:none}.ai-caret,.ai-think i{animation:none}}
+
+/* 데이터만 바뀐 다시 그리기에서는 등장 효과를 다시 재생하지 않아요 (아이콘이 튀거나 흔들리지 않게) */
+body.quiet .bcard,body.quiet .rows>*,body.quiet .tickets>*,body.quiet .hero,body.quiet .controls,body.quiet #nav button svg{animation:none!important}
+/* 이모지 아이콘은 글꼴이 바뀌어도 자리가 흔들리지 않게 고정 */
+.te{display:inline-block;min-width:1em;text-align:center;font-synthesis:none}
+.bc-ico .te{display:block;width:1.15em;height:1.1em;line-height:1.1}
+body.quiet .done-ico,body.quiet .done-no,body.quiet .stepbar i.fill::after{animation:none!important}
+body.quiet .check circle,body.quiet .check path{animation:none!important;stroke-dashoffset:0}
+/* 채팅은 새로 들어온 말풍선만 톡 튀어나오게 */
+.ai-log>:not(:last-child){animation:none}

@@ -12,10 +12,10 @@
 <meta name="apple-mobile-web-app-title" content="Nowa">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101014" media="(prefers-color-scheme: dark)">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/toss/tossface/dist/tossface.css">
-<link rel="stylesheet" href="shared.css">
+<link rel="preload" href="fonts/tossface/tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/pretendard/pretendard.css">
+<link rel="stylesheet" href="fonts/tossface/tossface.css">
+<link rel="stylesheet" href="shared.css?v=43">
 </head>
 <body>
 <div id="splash" class="sp2" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div><svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg><svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><p>줄 서지 말고, 놀다가 오세요</p></div></div>
@@ -30,7 +30,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="shared.js"></script>
+<script src="shared.js?v=43"></script>
 <script>
 (function(){
 'use strict';
@@ -144,17 +144,23 @@ function paintBanner(){
 }
 function paintNav(){
   const n = activeCount();
-  $('#nav').innerHTML = '<div class="in">' + [['board', '대기현황'], ['mine', '내 줄서기'], ['ai', 'Nowa AI'], ['guide', 'Nowa'], ['set', '설정']].map(i =>
+  const navH = '<div class="in">' + [['board', '대기현황'], ['mine', '내 줄서기'], ['ai', 'Nowa AI'], ['guide', 'Nowa'], ['set', '설정']].map(i =>
     '<button ' + (i[0] === 'ai' ? 'data-ai-open class="nav-ai"' : 'data-act="tab" data-v="' + i[0] + '"') + (S.tab === i[0] ? ' aria-current="page"' : '') + '>' + ICON[i[0]] + i[1] +
     (i[0] === 'mine' && n ? '<span class="badge' + (n !== S.badgeN ? ' pop' : '') + '">' + n + '</span>' : '') + '</button>').join('') + '</div>';
+  if (navH !== S.navHtml){ $('#nav').innerHTML = navH; S.navHtml = navH; }
   S.badgeN = n;
 }
 function skelHtml(){ return '<div class="skels" aria-label="불러오는 중"><div class="skel big"></div><div class="skel line"></div><div class="skel line"></div><div class="skel line"></div></div>'; }
 function render(){
   S.d = derive(S.booths, S.tickets);
+  // 탭을 바꾸거나 처음 열 때만 등장 효과를 보여 줘요 (데이터만 바뀌면 조용히 숫자만 바뀌게)
+  const ready = (S.loaded.b && S.loaded.t) || S.fatal, key = ready ? S.tab : 'skel', fresh = key !== S.viewKey;
+  S.viewKey = key; document.body.classList.toggle('quiet', !fresh);
   paintHeader(); paintBanner(); paintNav();
-  $('#view').innerHTML = (S.loaded.b && S.loaded.t) || S.fatal ? (S.tab === 'mine' ? mineHtml() : S.tab === 'guide' ? guideHtml() : S.tab === 'set' ? setHtml() : boardHtml()) : skelHtml();
-  Q.roll($('#view'), S.roll);
+  const vEl = $('#view'), vh = ready ? (S.tab === 'mine' ? mineHtml() : S.tab === 'guide' ? guideHtml() : S.tab === 'set' ? setHtml() : boardHtml()) : skelHtml();
+  const playing = S.tab === 'guide' && !fresh && vEl.querySelector('video') && !vEl.querySelector('video').paused;
+  if (vh !== S.viewHtml && !playing){ vEl.innerHTML = vh; S.viewHtml = vh; }
+  Q.roll(vEl, S.roll);
   if ((S.loaded.b && S.loaded.t) || S.fatal) hideSplash();
   if (S.loaded.b && S.loaded.t && !S.deepDone){
     if (!getMe()){ if (!S.sheet) openSheet({type:'login', first:true, name:''}); }
@@ -405,7 +411,8 @@ function setHtml(){
       setRow('화면은 켜 두세요', '화면이 꺼지면 알림을 못 받을 수 있어요', '') + '</div>' +
     '<p class="st-h">화면</p><div class="st-card">' + setRow('테마', '', '<div class="st-seg" role="group" aria-label="테마">' + THEMES.map(t => '<button data-act="setTheme" data-v="' + t[0] + '" aria-pressed="' + (th === t[0]) + '">' + t[1] + '</button>').join('') + '</div>') +
       setRow('지도 입체로 보기', '대기현황 지도를 3D로 보여 줘요', sw('setM3', Q.isM3(), '지도 입체로 보기')) + '</div>' +
-    '<p class="st-h">도움말</p><div class="st-card">' + setRow('튜토리얼 다시 보기', '', '<button class="btn ghost sm" data-act="onbAgain">보기</button>') + setRow('Nowa AI', '궁금한 걸 물어보세요', '<button class="btn ghost sm" data-ai-open>열기</button>') + '</div>' +
+    '<p class="st-h">도움말</p><div class="st-card">' + setRow('튜토리얼 다시 보기', '', '<button class="btn ghost sm" data-act="onbAgain">보기</button>') + setRow('Nowa AI', '궁금한 걸 물어보세요', '<button class="btn ghost sm" data-ai-open>열기</button>') +
+      setRow('AI 모델', '<span data-mdl-sub>' + mdlSub() + '</span>', '<button class="btn ghost sm" data-mdl-open>바꾸기</button>') + '</div>' +
     '<p class="st-h">이 폰의 정보</p><div class="st-card">' + setRow('저장된 정보 지우기', '이름과 설정을 지워요. 서 있는 줄은 그대로예요', S.wipe ? '<span class="st-two"><button class="btn sm danger" data-act="wipeYes">지우기</button><button class="btn ghost sm" data-act="wipeNo">취소</button></span>' : '<button class="btn ghost sm" data-act="wipeAsk">지우기</button>') + '</div>' +
     '<p class="st-foot">' + Q.MARK + '<br>Nowa · Ctrl+C 동아리가 만들었어요</p>' +
     '</section>';
@@ -461,13 +468,13 @@ async function aiWiki(term){
   try {
     const j = await fetchT('https://ko.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=2&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(term));
     const pg = j.query && j.query.pages ? Object.values(j.query.pages)[0] : null;
-    if (!pg || pg.missing !== undefined || !pg.extract) return {t:'"' + esc(term) + '"에 대한 설명을 찾지 못했어요. 다른 말로 물어봐 주세요.'};
+    if (!pg || pg.missing !== undefined || !pg.extract) return {t:'"' + esc(term) + '"에 대한 설명을 찾지 못했어요. 다른 말로 물어봐 주세요.', fb:true};
     let x = pg.extract.replace(/\s+/g, ' ').trim();
     if (/다음과 같은 뜻|여러 가지 뜻|다음을 가리킨다|동음이의/.test(x)) return {t:'"' + esc(term) + '"은(는) 뜻이 여러 가지예요. 조금 더 자세히 물어봐 주세요.'};
     if (Q.hasBad(x) || AI_WEIRD.some(w => aiNorm(x).indexOf(w) >= 0)) return {t:'그 내용은 여기서 보여 드리기 어려워요. 축제 이야기를 해 볼까요?'};
     if (x.length > 220) x = x.slice(0, 220) + '…';
     return {t:'<b>' + esc(pg.title) + '</b><br>' + esc(x), src:'위키백과', href:'https://ko.wikipedia.org/wiki/' + encodeURIComponent(pg.title)};
-  } catch(e){ return {t:'지금은 백과사전을 찾을 수 없어요. 인터넷 연결을 확인해 주세요.'}; }
+  } catch(e){ return {t:'지금은 백과사전을 찾을 수 없어요. 인터넷 연결을 확인해 주세요.', fb:true}; }
 }
 const AI_WEIRD = ['섹스','야한','19금','야동','성인물','몸매','가슴','엉덩','변태','죽여','살인','폭탄','총기','마약','대마','담배','전자담배','술마','소주','맥주','도박','토토','해킹','비번','비밀번호','주소알려','전화번호알려','집주소','번호따','신상','포르노','성관계','강간','자위'];
 /* --- 먼저 말 걸기 --- */
@@ -671,7 +678,7 @@ function aiAnswer(raw){
   if (aiHas(q, ['행사','축제','부스전','언제야','며칠','날짜','디데이','dday'])){ const E = Q.eventInfo(S.event); return E.has ? {t:'<b>' + esc(E.label) + '</b>' + (E.ddTxt ? ' (' + E.ddTxt + ')' : '') + '이에요. 운영 시간은 각 부스 안내를 확인해 주세요.'} : {t:'행사 정보가 아직 등록되지 않았어요. 운영진 안내를 확인해 주세요.'}; }
   // 사용법
   if (aiHas(q, ['테마','다크','어둡','글씨','튜토리얼'])) return {t:'<b>설정</b>에서 테마(밝게, 어둡게)를 바꾸고 튜토리얼을 다시 볼 수 있어요.', btn:[{l:'설정 열기', a:'set'}]};
-  if (aiHas(q, ['어떻게','방법','사용법','쓰는법','하는법','줄서는','줄서기','줄서려면'])) return {t:'1. 대기현황에서 부스를 골라요.<br>2. 인원을 고르고 <b>줄 서기</b>를 눌러요.<br>3. 화면을 켜 두고 구경하다가, 호출되면 부스로 가요.', btn:[{l:'대기현황 보기', a:'board'}]};
+  if (aiHas(q, ['사용법','쓰는법','하는법','줄서는','줄서기','줄서려면']) || (aiHas(q, ['어떻게','방법']) && (q.length <= 7 || aiHas(q, ['줄','앱','노와','nowa','써','쓰','사용','이용','번호표','기다','순서','참여'])))) return {t:'1. 대기현황에서 부스를 골라요.<br>2. 인원을 고르고 <b>줄 서기</b>를 눌러요.<br>3. 화면을 켜 두고 구경하다가, 호출되면 부스로 가요.', btn:[{l:'대기현황 보기', a:'board'}]};
   if (aiHas(q, ['취소','빼줘','안할래','그만','나갈래','줄빼'])) return {t:'<b>내 줄서기</b>에서 번호표의 <b>취소</b>를 누르면 돼요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
   if (aiHas(q, ['미루','늦을','늦어','못가','못갈','나중에','뒤로'])) return {t:'<b>내 줄서기</b>에서 <b>순서 미루기</b>를 누르면 몇 팀 뒤로 미룰 수 있어요. 한 번만 쓸 수 있어요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
   if (aiHas(q, ['알림','소리','진동','안울','안와','꺼지','화면'])) return {t:'알림은 <b>화면이 켜져 있을 때</b>만 와요. 줄 서 있는 동안 화면을 켜 두세요.<br><b>설정</b>에서 호출 소리와 진동을 켜고 끌 수 있어요.', btn:[{l:'설정 열기', a:'set'}]};
@@ -688,10 +695,12 @@ function aiAnswer(raw){
   const words = String(raw).split(/[\s,.!?~]+/).map(w => aiNorm(w).replace(/(하는|하고|이랑|랑|은|는|이|가|을|를|에|도|요|야)$/, '')).filter(w => w.length >= 2 && STOPW.indexOf(w) < 0);
   if (words.length){ const l = all.filter(m => { const txt = aiNorm((m.b.name || '') + ' ' + (m.b.desc || '')); return words.some(w => txt.indexOf(w) >= 0); });
     if (l.length) return {t:'"' + esc(words.join(' ')) + '" 관련 부스를 찾았어요.', list:l.slice(0, 4)}; }
-  return {t:pick(['음, 그건 제가 잘 모르는 질문이에요. 😅', '그건 아직 공부 중이라 잘 몰라요!', '좋은 질문인데, 저는 축제 정보를 제일 잘 알아요.']) + '<br>부스, 대기 시간, 줄서기라면 뭐든 도와드릴게요. "뭘 물어볼 수 있어?"라고 물어봐도 돼요.'};
+  return {t:pick(['음, 그건 제가 잘 모르는 질문이에요. 😅', '그건 아직 공부 중이라 잘 몰라요!', '좋은 질문인데, 저는 축제 정보를 제일 잘 알아요.']) + '<br>부스, 대기 시간, 줄서기라면 뭐든 도와드릴게요. "뭘 물어볼 수 있어?"라고 물어봐도 돼요.', fb:true};
 }
 function aiMsgHtml(m){
   if (m.me) return '<div class="ai-me">' + esc(m.t) + '</div>';
+  if (m.gen) return '<div class="ai-bot ai-genm" data-gen="' + m.gen + '"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div class="ai-bb"><p class="ai-gtxt">' + mdlTextHtml(m) + '</p>' +
+    '<p class="ai-src ai-gfoot">' + mdlTag(m.mk) + (m.live ? '<button class="ai-stop" data-ai-stop>멈추기</button>' : '<span>AI가 만든 답이라 틀릴 수 있어요</span>') + '</p></div></div>';
   return '<div class="ai-bot"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div class="ai-bb"><p>' + m.t + '</p>' +
     (m.list && m.list.length ? '<div class="ai-list">' + m.list.map(aiRow).join('') + '</div>' : '') +
     (m.btn ? '<div class="ai-acts">' + m.btn.map(b => '<button class="ai-act' + (b.main ? ' main' : '') + (b.warn ? ' warn' : '') + '" data-ai-go="' + esc(b.a) + '"' + (m.used ? ' disabled' : '') + '>' + b.l + '</button>').join('') + '</div>' : '') +
@@ -709,7 +718,7 @@ function aiOpen(){
   if (S.loaded.b && S.loaded.t){ const g = aiGreet(), last = AI.log[AI.log.length - 1]; if (!last || last.t !== g.t) AI.log.push(g); }
   else if (!AI.log.length) AI.log.push({t:'안녕하세요! <b>Nowa AI</b>예요.'});
   const el = document.createElement('div'); el.id = 'ai'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Nowa AI');
-  el.innerHTML = '<div class="ai-head"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div><b>Nowa AI</b><small>줄서기 도우미 · 실시간 대기 정보로 답해요</small></div><button class="ai-help" data-ai-help aria-label="사용법 보기">?</button><button class="x" data-ai-close aria-label="닫기">✕</button></div>' +
+  el.innerHTML = '<div class="ai-head"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div><b>Nowa AI</b><small><button class="ai-mdl" data-mdl-open aria-label="AI 모델 바꾸기">' + mdlTag() + '<span class="ai-mdl-st" data-mdl-st>' + mdlState() + '</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></small></div><button class="ai-help" data-ai-help aria-label="사용법 보기">?</button><button class="x" data-ai-close aria-label="닫기">✕</button></div>' +
     '<div class="ai-log" aria-live="polite"></div>' +
     '<div class="ai-chips">' + AI_CHIPS.map(c => '<button data-ai-q="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
     '<form class="ai-in">' + (SR ? '<button type="button" class="ai-mic" data-ai-mic aria-label="말로 물어보기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<input id="ai-text" maxlength="60" autocomplete="off" placeholder="Nowa AI에게 물어보기" aria-label="질문"><button class="btn" aria-label="보내기">보내기</button></form>';
@@ -718,6 +727,7 @@ function aiOpen(){
   aiPaint();
   let seen = false; try { seen = !!localStorage.getItem('nowa.aiIntro'); } catch(e){}
   if (!seen) aiIntro();
+  if (MDL.sel !== 'core' && MDL.st === 'idle') mdlStart(MDL.sel);
 }
 function aiIntro(){
   const el = $('#ai'); if (!el || el.querySelector('.ai-intro')) return;
@@ -727,6 +737,7 @@ function aiIntro(){
     ['🗺️', '코스도 짜 줘요', '"3곳 돌고 싶어" "무서운 거 있어?"']
   ];
   if (SR) tips.push(['🎤', '말로 물어봐도 돼요', '입력칸 옆 마이크를 누르고 말하세요']);
+  tips.push(['🧠', '모델을 고를 수 있어요', '위쪽 모델 이름을 누르면 Nowa Mini 같은 베타 모델을 써 볼 수 있어요']);
   const box = document.createElement('div'); box.className = 'ai-intro'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Nowa AI 사용법');
   box.innerHTML = '<div class="ai-ic"><span class="ai-av big" aria-hidden="true">' + Q.MARK + '</span><h2>Nowa AI 사용법</h2>' +
     '<ul>' + tips.map(t => '<li><span class="te" aria-hidden="true">' + t[0] + '</span><div><b>' + t[1] + '</b><small>' + esc(t[2]) + '</small></div></li>').join('') + '</ul>' +
@@ -770,15 +781,21 @@ function aiMic(){
   try { rec.start(); } catch(e){ end(); }
 }
 function aiAsk(text){
-  text = String(text || '').trim().slice(0, 60); if (!text || AI.busy) return;
+  text = String(text || '').trim().slice(0, 60); if (!text || AI.busy || AI.gen) return;
   AI.log.push({me:true, t:text}); AI.busy = true; aiPaint();
-  const t0 = Date.now(); let ans; try { ans = aiAnswer(text); } catch(e){ ans = {t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'}; }
+  const t0 = Date.now(); let ans; try { ans = mdlAsked(text) || aiAnswer(text); } catch(e){ ans = {t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'}; }
   Promise.resolve(ans).catch(() => ({t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'})).then(r => {
+    // 규칙이 모르는 질문 → 베타 모델이 준비됐으면 모델이 답해요
+    if (r && r.fb && MDL.sel !== 'core' && MDL.st === 'ready'){ AI.busy = false; mdlGen(text); return; }
+    if (r && r.fb && MDL.sel !== 'core' && (MDL.st === 'loading' || MDL.st === 'warming')) r = Object.assign({}, r, {t:r.t + '<br><small class="ai-mnote">' + mdlName(MDL.sel) + '를 준비하고 있어요 (' + MDL.pct + '%). 다 받으면 이런 질문도 답해 볼게요.</small>'});
     setTimeout(() => { AI.busy = false; AI.log.push(r); if (AI.log.length > 40) AI.log.splice(0, AI.log.length - 40); aiPaint(); }, Math.max(0, 450 + Math.random() * 350 - (Date.now() - t0)));
   });
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-ai-open]')) return aiOpen();
+  if (e.target.closest('.mdl-pop')) return mdlClick(e);
+  if (e.target.closest('[data-mdl-open]')) return mdlOpen();
+  if (e.target.closest('[data-ai-stop]')){ if (MDL.w) MDL.w.postMessage({type:'stop'}); return; }
   if (!$('#ai') || !e.target.closest('#ai')) return;
   if (e.target.closest('[data-ai-close]')) return aiClose();
   const q = e.target.closest('[data-ai-q]'); if (q) return aiAsk(q.dataset.aiQ);
@@ -788,12 +805,150 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-ai-introok]')){ try { localStorage.setItem('nowa.aiIntro', '1'); } catch(e2){} const b = $('.ai-intro'); if (b){ b.classList.add('out'); setTimeout(() => b.remove(), 250); } const i = $('#ai-text'); if (i) setTimeout(() => i.focus(), 260); return; }
   const go = e.target.closest('[data-ai-go]');
   if (go && go.dataset.aiGo.indexOf('do:') === 0){ const msg = AI.log.slice().reverse().find(x => x.btn && x.btn.some(b => b.a === go.dataset.aiGo)); if (msg) msg.used = true; aiDo(go.dataset.aiGo.slice(3)); return; }
+  if (go && go.dataset.aiGo === 'mdl') return mdlOpen();
   if (go){ const a = go.dataset.aiGo; aiClose();
     if (a.indexOf('booth:') === 0) setTimeout(() => H.booth({dataset:{id:a.slice(6)}}), 120);
     else setTimeout(() => H.tab({dataset:{v:a}}), 120); }
 });
 document.addEventListener('submit', e => { if (e.target.closest('.ai-in')){ e.preventDefault(); const i = $('#ai-text'); aiAsk(i.value); i.value = ''; } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ai')) aiClose(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('.mdl-pop')) return mdlClose(); if ($('#ai')) aiClose(); });
+
+/* ===== AI 모델 고르기 (Nowa Core · Nowa Mini β · Nowa Plus β) =====
+   Core = 정해 둔 규칙. Mini/Plus = 폰 브라우저 안에서 돌아가는 작은 AI (베타).
+   베타 모델은 규칙이 모르는 질문에만 답해요. 대기 시간·줄서기·안전 관련은 항상 규칙이 먼저예요. */
+const AI_MODELS = [
+  {k:'core', name:'Nowa Core', desc:'정해 둔 규칙과 실시간 대기 정보로 답해요. 받을 것 없이 바로 써요.', size:'0MB'},
+  {k:'mini', name:'Nowa Mini', beta:true, repo:'onnx-community/Qwen3-0.6B-ONNX', desc:'폰 안에서 돌아가는 작은 AI예요. 규칙이 모르는 질문에 직접 문장을 만들어 답해요.', size:'약 0.5GB'},
+  {k:'plus', name:'Nowa Plus', beta:true, heavy:true, repo:'onnx-community/Qwen3-1.7B-ONNX', desc:'Mini보다 말을 잘하지만 무거워요. 노트북이나 최신 폰에서 써 주세요.', size:'약 1.3GB'}
+];
+const MDL_KEY = 'nowa.model';
+const MDL = {sel:'core', st:'idle', pct:0, loaded:0, total:0, w:null, dev:null, err:'', slow:false, ask:null, hist:[], n:0};
+try { const v = localStorage.getItem(MDL_KEY); if (AI_MODELS.some(m => m.k === v)) MDL.sel = v; } catch(e){}
+const mdlGet = k => AI_MODELS.find(m => m.k === k) || AI_MODELS[0];
+const mdlName = k => mdlGet(k).name;
+const mdlTag = k => { const m = mdlGet(k || MDL.sel); return '<span class="mdl-nm">' + m.name + '</span>' + (m.beta ? '<span class="beta">BETA</span>' : ''); };
+const mbTxt = b => b >= 1e9 ? (b / 1e9).toFixed(1) + 'GB' : Math.round(b / 1e6) + 'MB';
+function mdlState(){
+  if (MDL.sel === 'core') return '';
+  if (MDL.st === 'loading') return '받는 중 ' + MDL.pct + '%';
+  if (MDL.st === 'warming') return '준비 중…';
+  if (MDL.st === 'error') return '오류';
+  if (MDL.st === 'ready') return MDL.slow ? '느린 모드' : '';
+  return '대기 중';
+}
+function mdlSub(){
+  const m = mdlGet(MDL.sel);
+  if (MDL.sel === 'core') return 'Nowa Core · 규칙 기반';
+  return m.name + ' (베타) · ' + ({loading:'받는 중 ' + MDL.pct + '%', warming:'준비 중', ready:'준비 완료', error:'불러오지 못했어요', idle:'Nowa AI를 열면 준비해요'})[MDL.st];
+}
+function mdlSave(k){ MDL.sel = k; try { localStorage.setItem(MDL_KEY, k); } catch(e){} }
+function mdlStop(){ if (MDL.w){ try { MDL.w.terminate(); } catch(e){} } MDL.w = null; MDL.st = 'idle'; MDL.pct = 0; MDL.ask = null; AI.gen = null; MDL.hist = []; }
+function mdlStart(k){
+  const m = mdlGet(k); mdlStop(); if (!m.beta) { mdlPaint(); return; }
+  if (!window.Worker){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
+  let w; try { w = new Worker('nowa-mini-worker.js?v=43', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
+  MDL.w = w; MDL.st = 'loading'; MDL.pct = 0; MDL.loaded = 0; MDL.total = 0; MDL.err = ''; MDL.slow = !navigator.gpu; MDL.hist = [];
+  w.onmessage = e => mdlMsg(e.data || {}, w);
+  w.onerror = () => { if (MDL.w !== w) return; MDL.st = 'error'; MDL.err = '모델 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; mdlPaint(); };
+  w.postMessage({type:'load', key:k, repo:m.repo, webgpu:!!navigator.gpu});
+  mdlPaint();
+}
+function mdlMsg(d, w){
+  if (MDL.w !== w) return;
+  if (d.type === 'progress'){ MDL.loaded = d.loaded; MDL.total = d.total; const p = d.total ? Math.min(99, Math.floor(d.loaded / d.total * 100)) : 0; if (p !== MDL.pct){ MDL.pct = p; mdlPaint(); } return; }
+  if (d.type === 'note' && d.msg === 'slow'){ MDL.slow = true; return; }
+  if (d.type === 'warming'){ MDL.st = 'warming'; MDL.pct = 100; mdlPaint(); return; }
+  if (d.type === 'ready'){ MDL.st = 'ready'; MDL.dev = d.device; MDL.slow = d.device !== 'webgpu'; mdlPaint(); toast(mdlName(MDL.sel) + ' 준비 완료!'); return; }
+  if (d.type === 'error'){ MDL.st = 'error'; MDL.err = /memory|allocat|OOM/i.test(d.msg) ? '이 기기는 메모리가 부족해요. Nowa Mini나 Nowa Core를 써 주세요.' : '모델을 불러오지 못했어요. 와이파이에서 다시 시도해 주세요.'; mdlPaint(); return; }
+  if (d.type === 'tok' && MDL.ask && MDL.ask.gen === d.id){ MDL.ask.raw = d.text; const el = document.querySelector('[data-gen="' + d.id + '"] .ai-gtxt'); if (el){ el.innerHTML = mdlTextHtml(MDL.ask); const log = $('.ai-log'); if (log) log.scrollTop = log.scrollHeight; } return; }
+  if (d.type === 'done' && MDL.ask && MDL.ask.gen === d.id){
+    const m = MDL.ask; m.live = false; m.raw = mdlSafe(d.text, m.q); MDL.ask = null; AI.gen = null;
+    MDL.hist.push({role:'user', content:m.q}, {role:'assistant', content:m.raw}); if (MDL.hist.length > 4) MDL.hist.splice(0, MDL.hist.length - 4);
+    aiPaint();
+  }
+}
+// 모델이 만든 글 다듬기 + 이상한 내용 거르기
+function mdlSafe(t, q){
+  t = String(t || '').replace(/\s+$/, '').replace(/\n{3,}/g, '\n\n');
+  if (t.length > 360) t = t.slice(0, 360).replace(/[^.!?。…\n]*$/, '') || t.slice(0, 360);
+  const n = aiNorm(t);
+  if (!t.trim()) return '음, 그건 대답하기 어려워요. 축제에 대해 물어봐 주세요!';
+  if (AI_WEIRD.some(w => n.indexOf(w) >= 0) || Q.hasBad(t)) return '그 내용은 대답하기 어려워요. 축제 이야기를 해 볼까요?';
+  return t;
+}
+function mdlTextHtml(m){
+  const t = m.raw || '';
+  if (!t) return '<span class="ai-think">생각하는 중<i></i><i></i><i></i></span>';
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + (m.live ? '<span class="ai-caret"></span>' : '');
+}
+function mdlSys(){
+  const E = Q.eventInfo(S.event);
+  const list = orderedBooths(S.d, 'base').slice(0, 16).map(m => '- ' + m.b.name + (m.b.loc ? ' (' + m.b.loc + ')' : '') + ': ' + aiWait(m).replace(/<[^>]+>/g, '') + (m.b.desc ? ' / ' + String(m.b.desc).slice(0, 40) : '')).join('\n');
+  return '너는 학교 축제 줄서기 앱 "Nowa"의 도우미 "Nowa AI"야. 지금은 ' + mdlName(MDL.sel) + ' 모델로 이 폰 안에서 돌아가고 있어.\n' +
+    '규칙:\n- 한국어 존댓말로 1~3문장, 짧고 친근하게 답해.\n- 부스 대기 시간·위치는 아래 [부스 정보]에 있는 것만 말해. 없으면 "대기현황에서 확인해 주세요"라고 해. 숫자를 지어내지 마.\n' +
+    '- 어른용, 위험한 일, 남을 해치는 일, 개인정보, 숙제 대신 써 주기는 정중히 거절해.\n- 모르면 모른다고 말해.\n' +
+    '[행사] ' + (E.has ? E.label : '정보 없음') + '\n[부스 정보]\n' + (list || '- 아직 없음');
+}
+function mdlGen(q){
+  if (!MDL.w || MDL.st !== 'ready') return;
+  const id = 'g' + (++MDL.n), m = {gen:id, mk:MDL.sel, q, raw:'', live:true};
+  MDL.ask = m; AI.gen = id; AI.log.push(m); if (AI.log.length > 40) AI.log.splice(0, AI.log.length - 40); aiPaint();
+  MDL.w.postMessage({type:'gen', id, max:MDL.sel === 'plus' ? 180 : 140, messages:[{role:'system', content:mdlSys()}].concat(MDL.hist, [{role:'user', content:q}])});
+}
+// "너 무슨 모델이야?" 같은 질문
+function mdlAsked(text){
+  const q = aiNorm(text);
+  if (!(aiHas(q, ['모델','버전']) && aiHas(q, ['무슨','뭐','어떤','몇','알려','뭔']))) return null;
+  const m = mdlGet(MDL.sel);
+  return {t:'지금은 <b>' + m.name + '</b>' + (m.beta ? ' (베타)' : '') + ' 모델로 답하고 있어요. ' + (m.beta ? '이 폰 안에서 직접 돌아가는 작은 AI예요.' : '정해 둔 규칙과 실시간 대기 정보로 답해요.') + '<br>위쪽 모델 이름을 누르면 바꿀 수 있어요.', btn:[{l:'모델 바꾸기', a:'mdl'}]};
+}
+function mdlPaint(){
+  document.querySelectorAll('[data-mdl-st]').forEach(el => { el.textContent = mdlState(); });
+  document.querySelectorAll('.ai-mdl').forEach(el => { const st = el.querySelector('[data-mdl-st]'); el.innerHTML = mdlTag() + '<span class="ai-mdl-st" data-mdl-st>' + mdlState() + '</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'; });
+  document.querySelectorAll('[data-mdl-sub]').forEach(el => { el.textContent = mdlSub(); });
+  const pop = $('.mdl-pop .mdl-sh'); if (pop) pop.innerHTML = mdlSheetHtml();
+}
+let MDL_ASK = null; // 베타 받기 확인 중인 모델
+function mdlCardHtml(m){
+  const on = MDL.sel === m.k, ask = MDL_ASK === m.k;
+  let st = '';
+  if (on && m.beta){
+    if (MDL.st === 'loading') st = '<div class="mdl-prog"><i style="width:' + MDL.pct + '%"></i></div><small class="mdl-st">받는 중 ' + MDL.pct + '%' + (MDL.total ? ' · ' + mbTxt(MDL.loaded) + ' / ' + mbTxt(MDL.total) : '') + '</small>';
+    else if (MDL.st === 'warming') st = '<div class="mdl-prog"><i style="width:100%"></i></div><small class="mdl-st">폰에 올리는 중… 잠깐만요</small>';
+    else if (MDL.st === 'ready') st = '<small class="mdl-st ok">✓ 준비 완료' + (MDL.slow ? ' · 이 폰에서는 답이 느릴 수 있어요' : '') + '</small>';
+    else if (MDL.st === 'error') st = '<small class="mdl-st bad">' + esc(MDL.err) + '</small><button class="btn ghost sm" data-mdl-retry>다시 시도</button>';
+    else st = '<small class="mdl-st">Nowa AI를 열면 준비를 시작해요</small>';
+  }
+  return '<div class="mdl-card' + (on ? ' on' : '') + '">' +
+    '<button class="mdl-pick" data-mdl-pick="' + m.k + '" aria-pressed="' + on + '"><span class="mdl-rad" aria-hidden="true"></span><span class="mdl-tx"><b>' + m.name + (m.beta ? '<span class="beta">BETA</span>' : '') + '</b><small>' + m.desc + '</small><em>' + m.size + (m.beta ? ' · 처음 한 번 받아요' : ' · 기본') + '</em></span></button>' +
+    (ask ? '<div class="mdl-warn"><b>⚠️ 베타 모델이에요</b><ul><li>답이 틀리거나 어색할 수 있어요.</li><li><b>' + m.size + '</b>를 받아요. 꼭 <b>와이파이</b>에서 받아 주세요.</li>' + (m.heavy ? '<li>메모리를 많이 써서 오래된 폰에서는 꺼질 수 있어요.</li>' : '') + (!navigator.gpu ? '<li>이 브라우저는 그래픽 가속이 없어서 답이 느릴 거예요.</li>' : '') + '<li>대기 시간·줄서기는 지금처럼 규칙이 정확하게 답해요.</li></ul><div class="mdl-btns"><button class="btn" data-mdl-go="' + m.k + '">받고 쓰기</button><button class="btn ghost" data-mdl-no>취소</button></div></div>' : '') +
+    st + '</div>';
+}
+function mdlSheetHtml(){
+  return '<div class="mdl-hd"><h2>AI 모델</h2><button class="x" data-mdl-close aria-label="닫기">✕</button></div>' +
+    '<p class="mdl-lead">Nowa AI가 어떤 모델로 답할지 골라요. <span class="beta">BETA</span>는 새로 추가된 시험용 모델이에요.</p>' +
+    AI_MODELS.map(mdlCardHtml).join('') +
+    '<p class="mdl-foot">베타 모델은 이 폰 안에서만 돌아가서 질문이 밖으로 나가지 않아요. 받은 파일은 브라우저에 저장돼서 다음부터는 빨리 열려요.</p>';
+}
+function mdlOpen(){
+  if ($('.mdl-pop')) return; MDL_ASK = null;
+  const el = document.createElement('div'); el.className = 'mdl-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'AI 모델 고르기');
+  el.innerHTML = '<div class="mdl-sh">' + mdlSheetHtml() + '</div>';
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+}
+function mdlClose(){ const el = $('.mdl-pop'); if (!el) return; el.classList.remove('on'); setTimeout(() => el.remove(), 250); }
+function mdlClick(e){
+  const t = e.target;
+  if (t.classList.contains('mdl-pop') || t.closest('[data-mdl-close]')) return mdlClose();
+  const p = t.closest('[data-mdl-pick]');
+  if (p){ const k = p.dataset.mdlPick, m = mdlGet(k);
+    if (k === MDL.sel){ MDL_ASK = null; mdlPaint(); return; }
+    if (!m.beta){ mdlSave(k); mdlStop(); MDL_ASK = null; mdlPaint(); toast('Nowa Core로 바꿨어요'); return; }
+    MDL_ASK = k; mdlPaint(); return; }
+  if (t.closest('[data-mdl-no]')){ MDL_ASK = null; mdlPaint(); return; }
+  const g = t.closest('[data-mdl-go]'); if (g){ const k = g.dataset.mdlGo; MDL_ASK = null; mdlSave(k); mdlStart(k); return; }
+  if (t.closest('[data-mdl-retry]')){ mdlStart(MDL.sel); return; }
+}
 
 /* ===== 처음 한 번 튜토리얼 ===== */
 const OB_KEY = 'nowa.onb';

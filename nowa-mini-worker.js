@@ -1,0 +1,75 @@
+/* Nowa Mini / Plus (베타) — 폰 브라우저 안에서 작은 AI 모델을 돌리는 워커
+   - 모델 파일은 처음 한 번 Hugging Face에서 받고, 그다음부터는 브라우저 저장소(캐시)에서 불러와요.
+   - 화면이 멈추지 않도록 이 파일은 따로(워커) 돌아가요. */
+import { AutoTokenizer, AutoModelForCausalLM, TextStreamer, InterruptableStoppingCriteria }
+  from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+
+let tok = null, model = null, curId = null, busy = false;
+const stop = new InterruptableStoppingCriteria();
+
+function cleanText(t){
+  return String(t || '')
+    .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')   // 생각 과정은 숨겨요
+    .replace(/<\/?think>/g, '')
+    .replace(/^\s+/, '');
+}
+
+async function load(d){
+  const files = {};
+  const cb = p => {
+    if (p.status === 'progress' && p.file){
+      files[p.file] = {l: p.loaded || 0, t: p.total || 0};
+      let l = 0, t = 0; for (const k in files){ l += files[k].l; t += files[k].t; }
+      self.postMessage({type: 'progress', loaded: l, total: t});
+    }
+  };
+  let device = d.webgpu ? 'webgpu' : 'wasm';
+  try {
+    tok = await AutoTokenizer.from_pretrained(d.repo, {progress_callback: cb});
+    try {
+      model = await AutoModelForCausalLM.from_pretrained(d.repo, {dtype: device === 'webgpu' ? 'q4f16' : 'q4', device, progress_callback: cb});
+    } catch (e){
+      if (device !== 'webgpu') throw e;
+      device = 'wasm';                                 // 그래픽 가속이 안 되면 느린 방식으로 다시
+      self.postMessage({type: 'note', msg: 'slow'});
+      model = await AutoModelForCausalLM.from_pretrained(d.repo, {dtype: 'q4', device, progress_callback: cb});
+    }
+    self.postMessage({type: 'warming'});
+    const w = tok('안녕');
+    await model.generate({...w, max_new_tokens: 1});
+    curId = d.key;
+    self.postMessage({type: 'ready', key: d.key, device});
+  } catch (e){
+    tok = null; model = null; curId = null;
+    self.postMessage({type: 'error', msg: String((e && e.message) || e).slice(0, 200)});
+  }
+}
+
+async function gen(d){
+  if (!model || busy) return self.postMessage({type: 'done', id: d.id, text: '', err: 'notready'});
+  busy = true; stop.reset();
+  let out = '';
+  try {
+    const inputs = tok.apply_chat_template(d.messages, {add_generation_prompt: true, return_dict: true, enable_thinking: false});
+    const streamer = new TextStreamer(tok, {
+      skip_prompt: true, skip_special_tokens: true,
+      callback_function: t => { out += t; self.postMessage({type: 'tok', id: d.id, text: cleanText(out)}); }
+    });
+    await model.generate({
+      ...inputs, max_new_tokens: d.max || 140,
+      do_sample: true, temperature: 0.6, top_p: 0.9, repetition_penalty: 1.15,
+      streamer, stopping_criteria: stop
+    });
+    self.postMessage({type: 'done', id: d.id, text: cleanText(out)});
+  } catch (e){
+    self.postMessage({type: 'done', id: d.id, text: cleanText(out), err: String((e && e.message) || e).slice(0, 200)});
+  }
+  busy = false;
+}
+
+self.onmessage = e => {
+  const d = e.data || {};
+  if (d.type === 'load') load(d);
+  else if (d.type === 'gen') gen(d);
+  else if (d.type === 'stop') stop.interrupt();
+};
