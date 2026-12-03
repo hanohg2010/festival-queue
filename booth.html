@@ -180,6 +180,7 @@ function paintSheet(){
     body = head('🎪 행사 설정') + '<p class="sub">손님 앱, TV 보드, 소개 홈페이지에 나오는 행사 이름과 날짜예요.</p>' +
       '<div class="field"><label for="ev-name">행사 이름 (30자까지)</label><input id="ev-name" maxlength="30" autocomplete="off" value="' + esc(E.name) + '" placeholder="예: 동아리 부스전"></div>' +
       '<div class="field"><label for="ev-date">날짜</label><input id="ev-date" type="date" value="' + esc(E.date) + '"></div>' +
+      '<div class="field"><label for="ev-place">날씨 지역 (Nowa AI 날씨 답변용)</label><input id="ev-place" maxlength="20" autocomplete="off" value="' + esc((S.event && S.event.place) || '') + '" placeholder="예: 전남 장흥"></div>' +
       '<p class="hint">미리보기: <b id="ev-prev">' + esc(E.label || '아직 없어요') + '</b></p>' +
       '<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="eventSave">저장</button></div>';
   } else if (s.type === 'reset'){
@@ -314,7 +315,8 @@ const H = {
   async eventSave(){
     const name = $('#ev-name').value.trim().slice(0, 30), date = $('#ev-date').value || '';
     if (!name && !date){ toast('행사 이름이나 날짜를 적어 주세요'); return; }
-    const r = await run(() => Data.setEvent({name:name || '축제', date, updatedAt:Date.now()}));
+    const place = ($('#ev-place') ? $('#ev-place').value.trim().slice(0, 20) : '');
+    const r = await run(() => Data.setEvent({name:name || '축제', date, place, updatedAt:Date.now()}));
     if (r.ok){ closeSheet(); toast('행사 정보를 저장했어요'); }
   },
   resetOpen(){ openSheet({type:'reset', csv:false, booths:false, word:''}); },

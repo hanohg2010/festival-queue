@@ -413,72 +413,289 @@ function setHtml(){
 
 /* ===== Nowa AI (규칙 기반 줄서기 도우미) ===== */
 const isOpen = m => m.level !== 'closed' && m.level !== 'paused' && m.level !== 'capped';
-const AI = {open:false, log:[], busy:false};
-const AI_CHIPS = ['지금 어디 가면 좋아?', '바로 입장할 수 있는 곳', '내 차례 언제야?', '부스 전체 보여 줘', '줄 서는 방법', '알림이 안 와요'];
+const AI = {open:false, log:[], busy:false, ctx:null, seen:{}, geo:null};
+const AI_CHIPS = ['지금 어디 가면 좋아?', '3곳 돌고 싶어', '무서운 거 있어?', '오늘 날씨 어때?', '내 차례 언제야?', '뭘 물어볼 수 있어?'];
 const AI_STOP = ['부스','동아리','체험','카페','가게','교실','반','실'];
 const aiNorm = t => String(t || '').toLowerCase().replace(/[\s.,!?~·'"()\-_]/g, '');
 const aiHas = (q, ws) => ws.some(w => q.indexOf(w) >= 0);
 function aiOpenList(){ return orderedBooths(S.d, 'base').filter(m => isOpen(m)); }
 function aiWait(m){ return m.level === 'closed' ? '운영 종료' : m.level === 'paused' ? '접수 중지' : m.level === 'capped' ? '접수 마감' : m.waitMin === 0 ? '바로 입장' : '약 ' + m.waitMin + '분 (대기 ' + m.waiting.length + '팀)'; }
 function aiRow(m){ return '<button class="ai-bt" data-ai-booth="' + esc(m.b.id) + '"><span><b>' + esc(m.b.name) + '</b>' + (m.b.loc ? '<small>' + esc(m.b.loc) + '</small>' : '') + '</span><em class="' + (m.waitMin === 0 && isOpen(m) ? 'ok' : '') + '">' + aiWait(m) + '</em></button>'; }
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+/* --- 오타 이해 (자모 단위 비교) --- */
+const J_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', J_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', J_JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+function jamo(str){ let o = ''; for (const ch of String(str)){ const c = ch.charCodeAt(0) - 0xAC00; if (c >= 0 && c < 11172){ o += J_CHO[Math.floor(c / 588)] + J_JUNG[Math.floor((c % 588) / 28)] + (c % 28 ? J_JONG[c % 28] : ''); } else o += ch; } return o; }
+function lev(a, b){ const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let prev = Array.from({length:n + 1}, (_, j) => j); for (let i = 1; i <= m; i++){ const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+function fuzzyIn(q, w){
+  if (!w || w.length < 3) return false;
+  const jw = jamo(w), lim = Math.max(1, Math.floor(jw.length / 6));
+  for (let L = w.length - 1; L <= w.length + 1; L++) for (let i = 0; i + L <= q.length; i++) if (lev(jamo(q.substr(i, L)), jw) <= lim) return true;
+  return false;
+}
+function topicsOf(m){ const txt = aiNorm((m.b.name || '') + ' ' + (m.b.desc || '')); return AI_TOPICS.map((x, i) => x.w.some(w => txt.indexOf(aiNorm(w)) >= 0) ? i : -1).filter(i => i >= 0); }
+/* --- 날씨 (Open-Meteo, 키 없음) --- */
+const WMO = c => c === 0 ? ['☀️','맑음'] : c <= 2 ? ['🌤️','구름 조금'] : c === 3 ? ['☁️','흐림'] : c <= 48 ? ['🌫️','안개'] : c <= 57 ? ['🌦️','이슬비'] : c <= 67 ? ['🌧️','비'] : c <= 77 ? ['🌨️','눈'] : c <= 82 ? ['🌧️','소나기'] : c <= 86 ? ['🌨️','눈발'] : ['⛈️','천둥 번개'];
+const REGION = {'서울':'서울','부산':'부산','대구':'대구','인천':'인천','광주':'광주','대전':'대전','울산':'울산','세종':'세종','경기':'경기','강원':'강원','충북':'충청북','충남':'충청남','전북':'전','전남':'전라남','경북':'경상북','경남':'경상남','제주':'제주'};
+function fetchT(url, ms){ const c = window.AbortController ? new AbortController() : null; const t = setTimeout(() => c && c.abort(), ms || 6000); return fetch(url, c ? {signal:c.signal} : {}).then(r => { clearTimeout(t); if (!r.ok) throw new Error('http'); return r.json(); }); }
+async function aiWeather(q){
+  const place = String((S.event && S.event.place) || CFG.weatherPlace || '').trim();
+  if (!place) return {t:'날씨를 볼 지역이 아직 설정되지 않았어요. (운영진: 총괄 모드 → 행사 설정 → 날씨 지역)'};
+  try {
+    if (!AI.geo || AI.geo.place !== place){
+      const parts = place.split(/\s+/), hint = parts.length > 1 ? REGION[parts[0].slice(0, 2)] || parts[0] : null;
+      const name = parts[parts.length - 1].replace(/(특별시|광역시|시|군|구|읍|면|동)$/, '') || parts[parts.length - 1];
+      const g = await fetchT('https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&format=json&name=' + encodeURIComponent(name));
+      const rs = (g.results || []).filter(r => r.country_code === 'KR'); const r0 = (hint && rs.find(r => String(r.admin1 || '').indexOf(hint) === 0)) || rs[0];
+      if (!r0) return {t:'"' + esc(place) + '" 지역을 찾지 못했어요. 운영진에게 날씨 지역을 확인해 달라고 해 주세요.'};
+      AI.geo = {place, lat:r0.latitude, lon:r0.longitude, label:r0.name};
+    }
+    const w = await fetchT('https://api.open-meteo.com/v1/forecast?latitude=' + AI.geo.lat + '&longitude=' + AI.geo.lon + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=2');
+    const tmr = /내일/.test(q), d = w.daily, i = tmr ? 1 : 0, c = WMO(d.weather_code[i]), pp = d.precipitation_probability_max[i];
+    let t = (tmr ? '내일 ' : '지금 ') + '<b>' + esc(AI.geo.label) + '</b> 날씨는 ' + c[0] + ' <b>' + c[1] + '</b>' + (tmr ? ((((c[1].charCodeAt(c[1].length - 1) - 0xAC00) % 28) ? '이에요' : '예요')) : ', <b>' + Math.round(w.current.temperature_2m) + '°C</b>예요') + '.<br>' + (tmr ? '내일' : '오늘') + ' 최고 ' + Math.round(d.temperature_2m_max[i]) + '° / 최저 ' + Math.round(d.temperature_2m_min[i]) + '°, 비 올 확률 ' + (pp == null ? '–' : pp + '%') + '.';
+    if (pp >= 50) t += '<br>☂️ 우산을 챙기세요!'; else if (d.temperature_2m_min[i] < 0) t += '<br>🧣 많이 추워요. 따뜻하게 입고 오세요!';
+    return {t, src:'Open-Meteo'};
+  } catch(e){ return {t:'지금은 날씨 정보를 불러올 수 없어요. 인터넷 연결을 확인해 주세요.'}; }
+}
+/* --- 위키백과 요약 --- */
+async function aiWiki(term){
+  try {
+    const j = await fetchT('https://ko.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=2&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(term));
+    const pg = j.query && j.query.pages ? Object.values(j.query.pages)[0] : null;
+    if (!pg || pg.missing !== undefined || !pg.extract) return {t:'"' + esc(term) + '"에 대한 설명을 찾지 못했어요. 다른 말로 물어봐 주세요.'};
+    let x = pg.extract.replace(/\s+/g, ' ').trim();
+    if (/다음과 같은 뜻|여러 가지 뜻|다음을 가리킨다|동음이의/.test(x)) return {t:'"' + esc(term) + '"은(는) 뜻이 여러 가지예요. 조금 더 자세히 물어봐 주세요.'};
+    if (Q.hasBad(x) || AI_WEIRD.some(w => aiNorm(x).indexOf(w) >= 0)) return {t:'그 내용은 여기서 보여 드리기 어려워요. 축제 이야기를 해 볼까요?'};
+    if (x.length > 220) x = x.slice(0, 220) + '…';
+    return {t:'<b>' + esc(pg.title) + '</b><br>' + esc(x), src:'위키백과', href:'https://ko.wikipedia.org/wiki/' + encodeURIComponent(pg.title)};
+  } catch(e){ return {t:'지금은 백과사전을 찾을 수 없어요. 인터넷 연결을 확인해 주세요.'}; }
+}
+const AI_WEIRD = ['섹스','야한','19금','야동','성인물','몸매','가슴','엉덩','변태','죽여','살인','폭탄','총기','마약','대마','담배','전자담배','술마','소주','맥주','도박','토토','해킹','비번','비밀번호','주소알려','전화번호알려','집주소','번호따','신상','포르노','성관계','강간','자위'];
+/* --- 먼저 말 걸기 --- */
+function aiGreet(){
+  const me = getMe(), act = myTickets().filter(t => (t.status === 'waiting' || t.status === 'called') && S.d[t.boothId]);
+  const called = act.find(t => t.status === 'called');
+  if (called) return {t:'🔔 <b>' + esc(S.d[called.boothId].b.name) + '</b> 차례예요! 지금 부스로 가 주세요. (#' + called.no + ')', btn:[{l:'내 번호표 보기', a:'mine'}]};
+  const soon = act.map(t => { const m = S.d[t.boothId]; return {t, m, i:m.waiting.findIndex(x => x.id === t.id)}; }).filter(x => x.i >= 0).sort((a, b) => a.i - b.i)[0];
+  let drop = null;
+  orderedBooths(S.d, 'base').forEach(m => { const was = AI.seen[m.b.id]; if (isOpen(m) && was != null && was - m.waitMin >= 10 && (!drop || was - m.waitMin > drop.d)) drop = {m, d:was - m.waitMin, was}; AI.seen[m.b.id] = m.waitMin; });
+  if (soon && soon.i <= 1) return {t:'⏰ 곧 <b>' + esc(soon.m.b.name) + '</b> 차례예요. 앞에 ' + soon.i + '팀 남았어요. 화면을 켜 두세요!'};
+  if (drop) return {t:'📉 <b>' + esc(drop.m.b.name) + '</b> 대기가 ' + drop.was + '분에서 ' + drop.m.waitMin + '분으로 줄었어요. 지금 가면 좋아요!', btn:[{l:'이 부스 보기', a:'booth:' + drop.m.b.id}]};
+  if (soon) return {t:(me ? me + ' 님, ' : '') + '<b>' + esc(soon.m.b.name) + '</b>에서 앞에 ' + soon.i + '팀 남았어요. 그동안 뭐 할까요?'};
+  return {t:(me ? me + ' 님, ' : '') + '안녕하세요! <b>Nowa AI</b>예요.<br>"방탈출 줄 서 줘"처럼 시키면 대신 해 드려요.'};
+}
+
+const AI_TOPICS = [
+  {k:['무서','공포','귀신','호러','스릴','오싹','깜짝'], w:['공포','귀신','호러','방탈출','미스터리','스릴','어둠']},
+  {k:['먹을','먹고','배고','간식','음식','맛있','음료','마실','디저트','달달'], w:['먹','간식','음식','떡볶이','과자','음료','쿠키','디저트','팝콘','핫도그','솜사탕']},
+  {k:['게임','놀이','놀거','오락','승부','대결','시합'], w:['게임','보드','오락','퀴즈','대결','한 판','한판','다트','사격','미니게임']},
+  {k:['사진','포토','셀카','인생샷','네컷'], w:['사진','포토','네컷','셀카','촬영','프레임']},
+  {k:['과학','실험','신기'], w:['과학','실험','슬라임','정전기','화학','물리']},
+  {k:['컴퓨터','코딩','프로그래밍','개발','반도체','it','ai'], w:['컴퓨터','코딩','프로그래밍','반도체','시뮬레이터','로봇','ai','앱']},
+  {k:['음악','노래','공연','춤','댄스','밴드'], w:['음악','노래','공연','댄스','밴드','버스킹','무대']},
+  {k:['만들','체험','공예','그리','꾸미'], w:['만들기','체험','공예','그리기','꾸미기','키링','팔찌','슬라임']},
+  {k:['퀴즈','문제','두뇌','머리'], w:['퀴즈','문제','두뇌','방탈출','추리']},
+  {k:['친구','같이','커플','둘이','여럿'], w:['친구','같이','한 판','팀','함께']}
+];
+const AI_ALIAS = {'보겜':'보드게임','방탈':'방탈출','컴동':'컴퓨터','과실':'과학 실험','과학부스':'과학'};
 function aiFindBooths(q){
   const all = orderedBooths(S.d, 'base');
+  let qq = q; Object.keys(AI_ALIAS).forEach(k => { if (qq.indexOf(k) >= 0) qq += aiNorm(AI_ALIAS[k]); });
   return all.filter(m => {
-    const n = aiNorm(m.b.name); if (n && q.indexOf(n) >= 0) return true;
-    return String(m.b.name).split(/[\s()·,+]+/).map(aiNorm).filter(w => w.length >= 2 && AI_STOP.indexOf(w) < 0).some(w => q.indexOf(w) >= 0);
+    const n = aiNorm(m.b.name); if (n && qq.indexOf(n) >= 0) return true;
+    return String(m.b.name).split(/[\s()·,+]+/).map(aiNorm).filter(w => w.length >= 2 && AI_STOP.indexOf(w) < 0).some(w => qq.indexOf(w) >= 0 || (w.length >= 3 && qq.indexOf(w.slice(0, 2)) >= 0 && w.slice(0, 2) !== '부스') || fuzzyIn(qq, w));
   });
+}
+function aiTopic(q){
+  const t = AI_TOPICS.filter(x => x.k.some(k => q.indexOf(k) >= 0)); if (!t.length) return null;
+  const ws = [].concat(...t.map(x => x.w)).map(aiNorm);
+  const l = orderedBooths(S.d, 'base').filter(m => { const txt = aiNorm((m.b.name || '') + ' ' + (m.b.desc || '')); return ws.some(w => txt.indexOf(w) >= 0); });
+  return {list:l.sort((a, b) => (isOpen(b) - isOpen(a)) || a.waitMin - b.waitMin)};
+}
+function aiBoothInfo(m, act){
+  const b = m.b, mine = act.find(t => t.boothId === b.id);
+  let t = '<b>' + esc(b.name) + '</b>' + (b.desc ? '<br>' + esc(b.desc) : '') + '<br>' + (b.loc ? '위치는 <b>' + esc(b.loc) + '</b>이고, ' : '') + '지금은 <b>' + aiWait(m) + '</b>이에요.';
+  if (mine) t += '<br>이미 이 부스에 줄 서 있어요. 번호는 #' + mine.no + '이에요.';
+  return {t, btn:[{l:mine ? '내 번호표 보기' : '이 부스 보기', a:mine ? 'mine' : 'booth:' + b.id}]};
 }
 function aiAnswer(raw){
   const q = aiNorm(raw);
   if (!q) return {t:'궁금한 걸 적어 주세요.'};
   if (Q.hasBad(raw)) return {t:'고운 말로 물어봐 주시면 도와드릴게요.'};
+  if (aiHas(q, ['죽고싶','자살','자해','살기싫','사라지고싶'])) return {t:'많이 힘든 마음이 드는 것 같아요. 혼자 견디지 말고 가까운 선생님, 친구, 가족에게 꼭 이야기해 주세요.<br>지금 바로 이야기할 사람이 필요하면 <b>109</b>(자살예방 상담전화)에 전화할 수 있어요.'};
+  if (aiHas(q, AI_WEIRD)) return {t:'그런 질문에는 답할 수 없어요. 축제와 관련된 걸 물어봐 주세요!', off:true};
   if (!(S.loaded.b && S.loaded.t)) return {t:'아직 대기 정보를 불러오는 중이에요. 잠시 뒤에 다시 물어봐 주세요.'};
   const me = getMe(), act = myTickets().filter(t => (t.status === 'waiting' || t.status === 'called') && S.d[t.boothId]);
-  const named = aiFindBooths(q);
-  // 부스 이름이 들어간 질문
-  if (named.length && !aiHas(q, ['추천','어디가','갈까'])){
-    const m = named[0], b = m.b, mine = act.find(t => t.boothId === b.id);
-    let t = '<b>' + esc(b.name) + '</b>' + (b.desc ? '<br>' + esc(b.desc) : '') + '<br>' + (b.loc ? '위치는 <b>' + esc(b.loc) + '</b>이고, ' : '') + '지금은 <b>' + aiWait(m) + '</b>이에요.';
-    if (mine) t += '<br>이미 이 부스에 줄 서 있어요. 번호는 #' + mine.no + '이에요.';
-    return {t, list:named.slice(1, 3), btn:[{l:mine ? '내 번호표 보기' : '이 부스 보기', a:mine ? 'mine' : 'booth:' + b.id}]};
+  const all = orderedBooths(S.d, 'base'), openL = aiOpenList();
+  let named = aiFindBooths(q);
+  // 앞 대화의 부스 가리키기
+  if (!named.length && aiHas(q, ['거기','그곳','그부스','거긴','거기는','그데','그거']) && AI.ctx && S.d[AI.ctx]) named = [S.d[AI.ctx]];
+  const visited = myTickets().filter(t => t.status === 'done').map(t => t.boothId);
+  const liked = myTickets().filter(t => t.status === 'done' && +t.mood >= 4 && S.d[t.boothId]).map(t => S.d[t.boothId]);
+  const sizeM = (q.match(/(\d)명/) || [])[1];
+  // --- 행동: 줄 서기 ---
+  if (aiHas(q, ['줄서줘','줄세워','줄서기해','줄설래','줄서고싶','줄서줄래','줄서자','예약해','대기걸어','대기해줘','줄좀서','넣어줘'])){
+    const m = named[0];
+    if (!m) return {t:'어느 부스에 줄 설까요? 부스 이름을 같이 말해 주세요. 예: "방탈출 2명 줄 서 줘"', list:openL.slice(0, 4)};
+    AI.ctx = m.b.id;
+    if (!isOpen(m)) return {t:'<b>' + esc(m.b.name) + '</b>은(는) 지금 ' + aiWait(m) + '이라 줄을 설 수 없어요.'};
+    const mine = act.find(t => t.boothId === m.b.id); if (mine) return {t:'이미 <b>' + esc(m.b.name) + '</b>에 줄 서 있어요. 번호는 #' + mine.no + '이에요.', btn:[{l:'내 번호표 보기', a:'mine'}]};
+    if (act.length >= CFG.maxActivePerVisitor) return {t:'한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요. 다른 줄을 하나 취소하면 설 수 있어요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
+    const sz = Math.min(8, Math.max(1, +sizeM || 1));
+    return {t:'<b>' + esc(m.b.name) + '</b>에 <b>' + sz + '명</b>으로 줄 설까요?<br>지금 ' + aiWait(m) + '이에요.' + (sizeM ? '' : '<br><small>인원이 다르면 "3명"처럼 같이 말해 주세요.</small>'), btn:[{l:'네, 줄 서기', a:'do:join:' + m.b.id + ':' + sz, main:true}, {l:'아니요', a:'do:no'}]};
   }
-  if (aiHas(q, ['안녕','하이','hello','hi','반가','ㅎㅇ'])) return {t:(me ? me + ' 님, ' : '') + '안녕하세요! Nowa AI예요. 부스 대기 시간, 내 차례, 줄 서는 방법을 물어봐 주세요.'};
-  if (aiHas(q, ['고마','감사','땡큐','thank','ㄱㅅ'])) return {t:'천만에요! 축제 재밌게 즐기세요.'};
-  if (aiHas(q, ['누구','너는','넌뭐','너뭐','이름이뭐','정체'])) return {t:'저는 <b>Nowa AI</b>예요. 축제 부스 줄서기를 도와드려요. 대기 시간, 내 차례, 부스 위치, 앱 쓰는 법을 물어볼 수 있어요.'};
-  if (aiHas(q, ['내차례','내순서','몇번째','몇팀','언제들어','언제입장','내번호','얼마나남','얼마나기다','내줄'])){
+  // --- 행동: 취소 ---
+  if (aiHas(q, ['취소해','취소할래','취소하고','빼줘','줄빼','그만설래','안설래'])){
+    const t = named.length ? act.find(x => x.boothId === named[0].b.id) : act.length === 1 ? act[0] : null;
+    if (!act.length) return {t:'지금 줄 서 있는 곳이 없어요.'};
+    if (!t) return {t:'어느 줄을 취소할까요? 부스 이름을 같이 말해 주세요.', list:act.map(x => S.d[x.boothId])};
+    return {t:'<b>' + esc(S.d[t.boothId].b.name) + '</b> 줄서기(#' + t.no + ')를 취소할까요? 다시 서면 맨 뒤로 가요.', btn:[{l:'취소하기', a:'do:cancel:' + t.id, main:true, warn:true}, {l:'아니요', a:'do:no'}]};
+  }
+  // --- 행동: 미루기 ---
+  if (aiHas(q, ['미뤄','미룰래','늦을것','늦을거','뒤로미','나중에갈'])){
+    const ws = act.filter(x => x.status === 'waiting');
+    const t = named.length ? ws.find(x => x.boothId === named[0].b.id) : ws.length === 1 ? ws[0] : null;
+    if (!ws.length) return {t:'미룰 수 있는 줄이 없어요. 기다리는 중인 줄만 미룰 수 있어요.'};
+    if (!t) return {t:'어느 줄을 미룰까요? 부스 이름을 같이 말해 주세요.', list:ws.map(x => S.d[x.boothId])};
+    if (t.postponed) return {t:'이 줄은 이미 한 번 미뤘어요. 미루기는 한 번만 할 수 있어요.'};
+    return {t:'<b>' + esc(S.d[t.boothId].b.name) + '</b> 순서를 뒤로 미룰까요?', btn:[{l:'미루기 화면 열기', a:'do:postpone:' + t.id, main:true}, {l:'아니요', a:'do:no'}]};
+  }
+  // --- 행동: 설정 ---
+  if (aiHas(q, ['알림꺼','소리꺼','진동꺼','알림끄','소리끄','무음'])){ if (S.sound) H.sound(); return {t:'🔕 호출 소리와 진동을 껐어요. 화면 알림은 그대로 와요.'}; }
+  if (aiHas(q, ['알림켜','소리켜','진동켜','알림다시'])){ if (!S.sound) H.sound(); return {t:'🔔 호출 소리와 진동을 켰어요.'}; }
+  if (aiHas(q, ['다크모드켜','다크로','어둡게','다크모드로','검은화면'])){ try { localStorage.setItem('nowa.theme', 'dark'); } catch(e){} themeApply('dark'); return {t:'🌙 어두운 테마로 바꿨어요.'}; }
+  if (aiHas(q, ['밝게','라이트모드','다크모드꺼','하얀화면'])){ try { localStorage.setItem('nowa.theme', 'light'); } catch(e){} themeApply('light'); return {t:'☀️ 밝은 테마로 바꿨어요.'}; }
+  // --- 동선 짜기 ---
+  if (aiHas(q, ['코스','동선','돌고싶','순서짜','어디부터','투어','곳돌','군데돌','다돌'])){
+    const n = Math.min(5, Math.max(2, +((q.match(/(\d)(곳|군데|개)/) || [])[1]) || 3));
+    const pool = openL.filter(m => !act.some(t => t.boothId === m.b.id) && visited.indexOf(m.b.id) < 0).sort((a, b) => a.waitMin - b.waitMin).slice(0, n);
+    if (!pool.length) return {t:'지금 새로 갈 수 있는 부스가 없어요.'};
+    const long = pool.slice().sort((a, b) => b.waitMin - a.waitMin)[0], rest = pool.filter(m => m !== long);
+    let t = '이렇게 돌면 기다리는 시간을 아낄 수 있어요.<br>';
+    if (long.waitMin > 0){ t += '<b>1.</b> 먼저 <b>' + esc(long.b.name) + '</b>에 줄 서 두기 (' + aiWait(long) + ')<br>'; rest.forEach((m, i) => { t += '<b>' + (i + 2) + '.</b> 그동안 <b>' + esc(m.b.name) + '</b> 구경 (' + aiWait(m) + ')<br>'; }); t += '<b>' + (rest.length + 2) + '.</b> 호출되면 <b>' + esc(long.b.name) + '</b>로!'; }
+    else { pool.forEach((m, i) => { t += '<b>' + (i + 1) + '.</b> <b>' + esc(m.b.name) + '</b> (' + aiWait(m) + (m.b.loc ? ', ' + esc(m.b.loc) : '') + ')<br>'; }); }
+    AI.ctx = long.b.id;
+    return {t, btn:long.waitMin > 0 && act.length < CFG.maxActivePerVisitor ? [{l:esc(long.b.name) + '에 줄 서기', a:'do:join:' + long.b.id + ':' + Math.max(1, +sizeM || 1), main:true}] : null};
+  }
+  // --- 날씨 ---
+  if (aiHas(q, ['날씨','비와','비올','비오','눈와','눈올','추워','추운','더워','기온','우산','몇도'])) return aiWeather(raw);
+  // --- 뜻 묻기 (위키백과) ---
+  { const wm = String(raw).trim().match(/^(.{1,20}?)\s*(이란|란|이|가|은|는)?\s*(뭐야|뭔가요|뭐예요|뭔데|뭐지|뭐임|누구야|누구예요|누구지|누구임|무슨\s*뜻|뜻이\s*뭐|에\s*대해\s*알려)/);
+    if (wm && !named.length){ const term = wm[1].replace(/[?!.~]/g, '').trim();
+      if (term && term.length <= 20 && !aiHas(aiNorm(term), ['너','넌','니가','노와','nowa','이거','그거','저거','거기','여기','내차례','내번호'])){
+        return aiWiki(term).then(r => { const tp = aiTopic(q); if (tp && tp.list.length) { r.list = tp.list.slice(0, 2); r.t += '<br><br>관련 부스도 있어요 👇'; } return r; });
+      } } }
+  const nmin = (q.match(/(\d+)분/) || [])[1];
+  // 두 부스 비교
+  if (named.length >= 2 && aiHas(q, ['뭐가','어디가','어느','비교','중에','랑','이랑','하고','vs'])){
+    const [a, b] = named, fa = isOpen(a) ? a.waitMin : 999, fb = isOpen(b) ? b.waitMin : 999;
+    AI.ctx = (fa <= fb ? a : b).b.id;
+    return {t:(fa === fb ? '두 곳 모두 비슷해요.' : '<b>' + esc((fa < fb ? a : b).b.name) + '</b> 쪽이 더 빨리 들어갈 수 있어요.'), list:[a, b]};
+  }
+  // 위치만 묻기
+  if (named.length && aiHas(q, ['어디','위치','몇층','어딨','찾아','가는길'])){
+    const m = named[0]; AI.ctx = m.b.id;
+    return {t:m.b.loc ? '<b>' + esc(m.b.name) + '</b>은(는) <b>' + esc(m.b.loc) + '</b>에 있어요.' : '<b>' + esc(m.b.name) + '</b>의 위치는 아직 등록되지 않았어요. 지도에서 확인해 보세요.', btn:[{l:'이 부스 보기', a:'booth:' + m.b.id}]};
+  }
+  // 대기 시간만 묻기
+  if (named.length && aiHas(q, ['몇분','얼마','대기','기다','오래','줄길','사람많'])){
+    const m = named[0]; AI.ctx = m.b.id;
+    return {t:'<b>' + esc(m.b.name) + '</b>은(는) 지금 <b>' + aiWait(m) + '</b>이에요.' + (isOpen(m) && m.waitMin > 20 ? '<br>줄 서 두고 다른 부스를 구경하다 오는 걸 추천해요.' : ''), btn:[{l:'이 부스 보기', a:'booth:' + m.b.id}]};
+  }
+  if (named.length && !aiHas(q, ['추천','어디가','갈까'])){ AI.ctx = named[0].b.id; const r = aiBoothInfo(named[0], act); if (named.length > 1) r.list = named.slice(1, 3); return r; }
+  // 인사·잡담
+  if (aiHas(q, ['안녕','하이','hello','hi','반가','ㅎㅇ','헬로'])) return {t:pick([(me ? me + ' 님, ' : '') + '안녕하세요! Nowa AI예요. 오늘 어디부터 가 볼까요?', '반가워요! 대기 시간, 내 차례, 부스 추천 뭐든 물어봐 주세요.', (me ? me + ' 님 ' : '') + '어서 오세요! 줄은 제가 기다릴게요. 무엇을 도와드릴까요?'])};
+  if (aiHas(q, ['고마','감사','땡큐','thank','ㄱㅅ','고맙'])) return {t:pick(['천만에요! 축제 재밌게 즐기세요.', '도움이 됐다니 다행이에요!', '언제든 또 물어봐 주세요.'])};
+  if (aiHas(q, ['잘했','똑똑','최고','짱이','귀여','좋아해','사랑해'])) return {t:pick(['헤헤, 고마워요! 줄서기는 저한테 맡기세요.', '칭찬 고마워요! 더 열심히 기다려 드릴게요.'])};
+  if (aiHas(q, ['심심','지루','할거없','뭐하지','뭐할까','놀고싶'])){
+    const l = openL.filter(m => !act.some(t => t.boothId === m.b.id)).sort((a, b) => a.waitMin - b.waitMin);
+    return l.length ? {t:pick(['심심할 땐 바로 들어갈 수 있는 곳부터!', '그럼 이 부스들 어때요? 대기가 짧은 순서예요.']), list:l.slice(0, 3)} : {t:'지금은 줄을 받는 부스가 없어요. 조금 뒤에 다시 물어봐 주세요.'};
+  }
+  if (aiHas(q, ['너누구','넌누구','누구세요','너는뭐','넌뭐','너뭐','이름이뭐','정체','뭐할수','뭘할수','무엇을할','기능','물어볼','물어봐도','뭐물어','도움말','help','사용가능'])) return {t:'저는 <b>Nowa AI</b>예요. 이런 걸 물어볼 수 있어요.<br>· "지금 어디 가면 좋아?", "10분 안에 들어갈 곳"<br>· "방탈출 어디야?", "보드게임이랑 방탈출 중에 뭐가 빨라?"<br>· "무서운 거 있어?", "먹을 거 있어?", "2층에 뭐 있어?"<br>· "내 차례 언제야?", "줄 몇 개 섰어?"<br>· <b>시키기</b>: "방탈출 2명 줄 서 줘", "보드게임 취소해 줘", "알림 꺼 줘"<br>· "3곳 돌고 싶어", "오늘 날씨 어때?", "반도체가 뭐야?"<br>· 🎤 마이크 버튼으로 말로 물어봐도 돼요'};
+  // 생활 질문
+  if (aiHas(q, ['몇시','시간알려','지금시간','현재시간'])){ const d = new Date(); return {t:'지금은 <b>' + d.getHours() + '시 ' + d.getMinutes() + '분</b>이에요.'}; }
+  if (aiHas(q, ['오늘며칠','오늘날짜','무슨요일','오늘몇일','몇월며칠'])){ const d = new Date(); return {t:'오늘은 <b>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'[d.getDay()] + '요일</b>이에요.'}; }
+  { const cm = String(raw).replace(/[x×]/g, '*').replace(/÷/g, '/').match(/^\s*([\d\s+\-*/().]+?)\s*(=|은|는|이|가)?\s*(얼마|몇|\?|$)/);
+    if (cm && /\d\s*[+\-*/]\s*\d/.test(cm[1]) && cm[1].length <= 40){ try { const v = Function('"use strict";return (' + cm[1] + ')')(); if (isFinite(v)) return {t:esc(cm[1].trim()) + ' = <b>' + (Math.round(v * 1000) / 1000) + '</b>'}; } catch(e){} } }
+  if (aiHas(q, ['주사위'])) return {t:'🎲 주사위를 굴렸어요… <b>' + (1 + Math.floor(Math.random() * 6)) + '</b>!'};
+  if (aiHas(q, ['동전','앞뒤'])) return {t:'🪙 동전을 던졌어요… <b>' + pick(['앞면', '뒷면']) + '</b>!'};
+  if (aiHas(q, ['가위바위보'])){ const me2 = ['가위','바위','보'].find(x => q.indexOf(x) >= 0 && q.replace('가위바위보', '').indexOf(x) >= 0), ai = pick(['가위', '바위', '보']);
+    if (!me2) return {t:'좋아요! "가위", "바위", "보" 중에 하나를 같이 적어 주세요. 예: 가위바위보 가위'};
+    const win = {가위:'보', 바위:'가위', 보:'바위'}; return {t:'저는 <b>' + ai + '</b>! ' + (me2 === ai ? '비겼어요 🤝' : win[me2] === ai ? '제가 졌어요 😭' : '제가 이겼어요 😎')}; }
+  if (aiHas(q, ['아무거나','아무데나','랜덤','골라줘','정해줘','뽑아줘'])){ const l = openL.filter(m => !act.some(t => t.boothId === m.b.id)); if (!l.length) return {t:'지금 줄을 받는 부스가 없어요.'}; const m = pick(l); AI.ctx = m.b.id; return {t:'두구두구… 🥁 <b>' + esc(m.b.name) + '</b>로 가 보세요! 지금 ' + aiWait(m) + '이에요.', btn:[{l:'이 부스 보기', a:'booth:' + m.b.id}]}; }
+  if (aiHas(q, ['퀴즈','넌센스','수수께끼','문제내','심심풀이'])){ const z = pick([['왕이 넘어지면?', '킹콩'], ['세상에서 가장 뜨거운 과일은?', '천도복숭아'], ['바나나가 웃으면?', '바나나킥'], ['오리가 얼면?', '언덕'], ['소가 웃는 소리는?', '우하하'], ['세상에서 가장 쉬운 숫자는?', '190000 (십구만)']]); return {t:'🤔 ' + z[0] + '<br><span class="ai-spoil">정답: ' + z[1] + '</span>'}; }
+  if (aiHas(q, ['운세','오늘의운','행운'])){ const l = openL; return {t:'🔮 오늘의 축제 운세: ' + pick(['기다림 없이 들어가는 행운이 따라요!', '친구와 함께하면 두 배로 즐거운 날!', '새로운 부스에서 뜻밖의 재미를 찾아요.', '줄은 짧고 추억은 길게!']) + (l.length ? '<br>행운의 부스는 <b>' + esc(pick(l).b.name) + '</b>!' : '')}; }
+  if (aiHas(q, ['힘들','피곤','지쳐','우울','슬퍼','속상'])) return {t:pick(['오늘 많이 돌아다녔나 봐요. 잠깐 쉬면서 물 한 잔 마셔요!', '수고 많았어요! 기다리는 건 제가 할 테니 잠깐 쉬어도 돼요.']) + ' 줄은 Nowa가 대신 서 드릴게요. 🙂'};
+  if (aiHas(q, ['배고파','배고프','출출'])){ const tp2 = aiTopic('먹을'); return tp2 && tp2.list.length ? {t:'배고플 땐 여기! 🍢', list:tp2.list.slice(0, 3)} : {t:'먹거리 부스는 아직 없는 것 같아요. 축제 끝나고 맛있는 거 먹어요!'}; }
+  if (aiHas(q, ['날씨','비와','눈와','추워','더워'])) return {t:'날씨는 제가 알 수 없어요. 🙏 대신 부스는 모두 실내라 걱정 없어요!'};
+  // 내 줄
+  if (aiHas(q, ['몇개섰','몇군데','몇곳섰','줄몇개','내가선','어디어디'])) return act.length ? {t:'지금 <b>' + act.length + '곳</b>에 줄 서 있어요. (최대 ' + CFG.maxActivePerVisitor + '곳)', list:act.map(t => S.d[t.boothId])} : {t:'지금 줄 서 있는 곳이 없어요.', btn:[{l:'대기현황 보기', a:'board'}]};
+  if (aiHas(q, ['내차례','내순서','몇번째','몇팀','언제들어','언제입장','내번호','얼마나남','얼마나기다','내줄','언제불러','언제불려'])){
     if (!act.length) return {t:'지금 줄 서 있는 부스가 없어요. 부스를 골라 줄을 서 보세요.', btn:[{l:'대기현황 보기', a:'board'}]};
     return {t:act.map(t => { const m = S.d[t.boothId]; if (t.status === 'called') return '<b>' + esc(m.b.name) + '</b> #' + t.no + ': <b>지금 차례예요! 부스로 와 주세요.</b>';
       const i = m.waiting.findIndex(x => x.id === t.id); return '<b>' + esc(m.b.name) + '</b> #' + t.no + ': 앞에 <b>' + Math.max(0, i) + '팀</b>, 약 <b>' + est(m, i) + '분</b> 남았어요.'; }).join('<br>'), btn:[{l:'내 줄서기 보기', a:'mine'}]};
   }
-  if (aiHas(q, ['바로','대기없','안기다','기다리지않','지금입장','빈곳','한가'])){
-    const l = aiOpenList().filter(m => m.waitMin === 0);
-    return l.length ? {t:'지금 <b>바로 입장</b>할 수 있는 곳이에요.', list:l.slice(0, 4)} : {t:'지금은 바로 입장할 수 있는 곳이 없어요. 대기가 가장 짧은 곳을 알려 드릴게요.', list:aiOpenList().sort((a, b) => a.waitMin - b.waitMin).slice(0, 3)};
+  // 시간 조건
+  if (nmin && aiHas(q, ['안에','이내','이하','안쪽','내로','전에'])){
+    const l = openL.filter(m => m.waitMin <= +nmin).sort((a, b) => a.waitMin - b.waitMin);
+    return l.length ? {t:nmin + '분 안에 들어갈 수 있는 곳이에요.', list:l.slice(0, 5)} : {t:'지금 ' + nmin + '분 안에 들어갈 수 있는 곳은 없어요. 가장 짧은 곳을 알려 드릴게요.', list:openL.sort((a, b) => a.waitMin - b.waitMin).slice(0, 2)};
   }
-  if (aiHas(q, ['추천','어디가','어디갈','갈까','뭐하지','뭐할까','심심','재밌는','놀곳','가볼만','어디로'])){
-    const l = aiOpenList().filter(m => !act.some(t => t.boothId === m.b.id)).sort((a, b) => a.waitMin - b.waitMin);
-    return l.length ? {t:'기다림이 짧은 순서로 골라 봤어요. 줄 서 두고 다른 곳을 구경해도 돼요.', list:l.slice(0, 3)} : {t:'지금 줄을 받는 부스가 없어요. 조금 뒤에 다시 확인해 주세요.'};
+  // 층
+  const fm = q.match(/([1-4])층/);
+  if (fm && aiHas(q, ['뭐있','어떤','무슨','부스','있어','있나'])){
+    const l = all.filter(m => (m.b.fl || '2f') === fm[1] + 'f' || String(m.b.loc || '').indexOf(fm[1] + '층') >= 0);
+    return l.length ? {t:fm[1] + '층에 있는 부스예요.', list:l.slice(0, 6)} : {t:fm[1] + '층에는 등록된 부스가 없어요.'};
   }
-  if (aiHas(q, ['전체','모든부스','부스목록','목록','리스트','다보여','무슨부스','어떤부스','부스뭐'])){
-    const l = orderedBooths(S.d, 'base'); return l.length ? {t:'지금 등록된 부스 ' + l.length + '곳이에요.', list:l.slice(0, 8)} : {t:'아직 등록된 부스가 없어요.'};
+  // 주제로 찾기
+  const tp = aiTopic(q);
+  if (tp) return tp.list.length ? {t:pick(['이런 부스가 있어요!', '찾아봤어요. 대기가 짧은 순서예요.', '여기 어때요?']), list:tp.list.slice(0, 4)} : {t:'그런 부스는 찾지 못했어요. 전체 목록에서 골라 볼까요?', btn:[{l:'대기현황 보기', a:'board'}]};
+  // 순위
+  if (aiHas(q, ['인기','사람많은','제일붐','핫한','유명','줄제일','가장긴'])){
+    const l = all.slice().sort((a, b) => b.waiting.length - a.waiting.length).filter(m => m.waiting.length);
+    return l.length ? {t:'지금 줄이 가장 긴 곳이에요. 인기가 많아요!', list:l.slice(0, 3)} : {t:'지금은 줄 선 사람이 거의 없어요. 어디든 바로 갈 수 있어요!'};
   }
-  if (aiHas(q, ['어떻게','방법','사용법','쓰는법','하는법','줄서는','줄서기'])) return {t:'1. 대기현황에서 부스를 골라요.<br>2. 인원을 고르고 <b>줄 서기</b>를 눌러요.<br>3. 화면을 켜 두고 구경하다가, 호출되면 부스로 가요.', btn:[{l:'대기현황 보기', a:'board'}]};
+  if (aiHas(q, ['바로','대기없','안기다','기다리지않','지금입장','빈곳','한가','사람적','줄짧','안붐','빨리'])){
+    const l = openL.filter(m => m.waitMin === 0);
+    return l.length ? {t:'지금 <b>바로 입장</b>할 수 있는 곳이에요.', list:l.slice(0, 4)} : {t:'지금은 바로 입장할 수 있는 곳이 없어요. 대기가 가장 짧은 곳을 알려 드릴게요.', list:openL.sort((a, b) => a.waitMin - b.waitMin).slice(0, 3)};
+  }
+  if (aiHas(q, ['추천','어디가','어디갈','갈까','재밌는','놀곳','가볼만','어디로','뭐가좋','골라'])){
+    const likeT = [].concat(...liked.map(topicsOf));
+    const l = openL.filter(m => !act.some(t => t.boothId === m.b.id) && visited.indexOf(m.b.id) < 0)
+      .map(m => ({m, s:m.waitMin - (topicsOf(m).some(i => likeT.indexOf(i) >= 0) ? 30 : 0)})).sort((a, b) => a.s - b.s).map(x => x.m);
+    if (!l.length) return {t:visited.length ? '와, 거의 다 둘러봤네요! 새로 갈 곳이 없어요. 🎉' : '지금 줄을 받는 부스가 없어요. 조금 뒤에 다시 확인해 주세요.'};
+    let t = visited.length ? '다녀온 ' + visited.length + '곳은 빼고 골랐어요.' : '기다림이 짧은 순서로 골라 봤어요.';
+    if (likeT.length && topicsOf(l[0]).some(i => likeT.indexOf(i) >= 0)) t += '<br>좋아했던 <b>' + esc(liked[0].b.name) + '</b>와 비슷한 곳을 먼저 넣었어요.';
+    return {t, list:l.slice(0, 3)};
+  }
+  if (aiHas(q, ['전체','모든부스','부스목록','목록','리스트','다보여','무슨부스','어떤부스','부스뭐','몇개야','몇곳이야','부스몇'])) return all.length ? {t:'지금 등록된 부스 ' + all.length + '곳이에요. (운영 중 ' + openL.length + '곳)', list:all.slice(0, 8)} : {t:'아직 등록된 부스가 없어요.'};
+  // 행사 정보
+  if (aiHas(q, ['행사','축제','부스전','언제야','며칠','날짜','디데이','dday'])){ const E = Q.eventInfo(S.event); return E.has ? {t:'<b>' + esc(E.label) + '</b>' + (E.ddTxt ? ' (' + E.ddTxt + ')' : '') + '이에요. 운영 시간은 각 부스 안내를 확인해 주세요.'} : {t:'행사 정보가 아직 등록되지 않았어요. 운영진 안내를 확인해 주세요.'}; }
+  // 사용법
+  if (aiHas(q, ['테마','다크','어둡','글씨','튜토리얼'])) return {t:'<b>설정</b>에서 테마(밝게, 어둡게)를 바꾸고 튜토리얼을 다시 볼 수 있어요.', btn:[{l:'설정 열기', a:'set'}]};
+  if (aiHas(q, ['어떻게','방법','사용법','쓰는법','하는법','줄서는','줄서기','줄서려면'])) return {t:'1. 대기현황에서 부스를 골라요.<br>2. 인원을 고르고 <b>줄 서기</b>를 눌러요.<br>3. 화면을 켜 두고 구경하다가, 호출되면 부스로 가요.', btn:[{l:'대기현황 보기', a:'board'}]};
   if (aiHas(q, ['취소','빼줘','안할래','그만','나갈래','줄빼'])) return {t:'<b>내 줄서기</b>에서 번호표의 <b>취소</b>를 누르면 돼요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
   if (aiHas(q, ['미루','늦을','늦어','못가','못갈','나중에','뒤로'])) return {t:'<b>내 줄서기</b>에서 <b>순서 미루기</b>를 누르면 몇 팀 뒤로 미룰 수 있어요. 한 번만 쓸 수 있어요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
-  if (aiHas(q, ['알림','소리','진동','안울','안와','꺼지','화면'])) return {t:'알림은 <b>화면이 켜져 있을 때</b>만 와요. 줄 서 있는 동안 화면을 켜 두세요.<br><b>내 줄서기</b> 맨 위에서 호출 소리와 진동을 켜고 끌 수 있어요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
-  if (aiHas(q, ['이름바','이름변경','이름수정','이름틀','개명'])) return {t:'화면 위쪽의 <b>내 이름 칩</b>을 누르면 이름을 바꿀 수 있어요.'};
-  if (aiHas(q, ['여러','동시','두개','두곳','여러곳','몇곳'])) return {t:'네, 한 번에 <b>' + CFG.maxActivePerVisitor + '곳</b>까지 줄 설 수 있어요.'};
+  if (aiHas(q, ['알림','소리','진동','안울','안와','꺼지','화면'])) return {t:'알림은 <b>화면이 켜져 있을 때</b>만 와요. 줄 서 있는 동안 화면을 켜 두세요.<br><b>설정</b>에서 호출 소리와 진동을 켜고 끌 수 있어요.', btn:[{l:'설정 열기', a:'set'}]};
+  if (aiHas(q, ['이름바','이름변경','이름수정','이름틀','개명','이름을바'])) return {t:'<b>설정</b> 탭이나 위쪽의 내 이름을 누르면 이름을 바꿀 수 있어요.', btn:[{l:'설정 열기', a:'set'}]};
+  if (aiHas(q, ['여러','동시','두개','두곳','여러곳','몇곳까지','몇개까지'])) return {t:'네, 한 번에 <b>' + CFG.maxActivePerVisitor + '곳</b>까지 줄 설 수 있어요.'};
   if (aiHas(q, ['후기','리뷰','평가','별점'])) return {t:'입장을 마치면 표정 하나와 한 줄 후기를 남길 수 있어요. 후기는 부스 운영자에게만 전달돼요.'};
   if (aiHas(q, ['지도','위치','어디있','어딨','찾아가','몇층'])) return {t:'대기현황에서 <b>지도</b>를 누르면 부스 위치를 볼 수 있어요. 부스 이름을 같이 물어보면 위치를 바로 알려 드릴게요.', btn:[{l:'대기현황 보기', a:'board'}]};
-  if (aiHas(q, ['인원','몇명','몇사람','혼자','친구랑','같이'])) return {t:'줄 설 때 인원을 고를 수 있어요. 친구와 함께라면 한 명만 줄 서면 돼요.'};
-  if (aiHas(q, ['노와','nowa','앱','이거뭐'])) return {t:'<b>Nowa</b>는 줄 대신 폰이 기다려 주는 축제 줄서기 앱이에요. QR 찍고 이름만 적으면 줄서기 끝, 차례가 되면 알려 드려요.'};
-  if (aiHas(q, ['호출','불렀','불려'])) return {t:'호출되면 소리와 진동이 울리고 번호표가 파랗게 바뀌어요. 그때 부스로 가서 이름을 말하면 돼요. 호출 후 오래 안 가면 미입장으로 처리될 수 있어요.'};
-  return {t:'미안해요, 저는 <b>Nowa 줄서기</b>에 관한 것만 답할 수 있어요.<br>부스 대기 시간, 내 차례, 부스 위치, 앱 쓰는 법을 물어봐 주세요.', off:true};
+  if (aiHas(q, ['인원','몇명','몇사람','혼자','친구랑'])) return {t:'줄 설 때 인원을 고를 수 있어요. 친구와 함께라면 한 명만 줄 서면 돼요.'};
+  if (aiHas(q, ['노와','nowa','앱','이거뭐','무슨앱'])) return {t:'<b>Nowa</b>는 줄 대신 폰이 기다려 주는 축제 줄서기 앱이에요. QR 찍고 이름만 적으면 줄서기 끝, 차례가 되면 알려 드려요.', btn:[{l:'Nowa 알아보기', a:'guide'}]};
+  if (aiHas(q, ['호출','불렀','불려','차례되면'])) return {t:'호출되면 소리와 진동이 울리고 번호표가 파랗게 바뀌어요. 그때 부스로 가서 이름을 말하면 돼요. 호출 후 오래 안 가면 미입장으로 처리될 수 있어요.'};
+  if (aiHas(q, ['개인정보','내정보','이름저장','지워'])) return {t:'이름은 줄서기 호출에만 써요. <b>설정 → 저장된 정보 지우기</b>로 이 폰의 정보를 지울 수 있어요.', btn:[{l:'설정 열기', a:'set'}]};
+  // 부스 설명에서 낱말 찾기
+  const STOPW = ['하는','곳','있어','있나','어디','뭐','거','좀','해줘','알려','부스','어때','같은','하고','싶어','데'];
+  const words = String(raw).split(/[\s,.!?~]+/).map(w => aiNorm(w).replace(/(하는|하고|이랑|랑|은|는|이|가|을|를|에|도|요|야)$/, '')).filter(w => w.length >= 2 && STOPW.indexOf(w) < 0);
+  if (words.length){ const l = all.filter(m => { const txt = aiNorm((m.b.name || '') + ' ' + (m.b.desc || '')); return words.some(w => txt.indexOf(w) >= 0); });
+    if (l.length) return {t:'"' + esc(words.join(' ')) + '" 관련 부스를 찾았어요.', list:l.slice(0, 4)}; }
+  return {t:pick(['음, 그건 제가 잘 모르는 질문이에요. 😅', '그건 아직 공부 중이라 잘 몰라요!', '좋은 질문인데, 저는 축제 정보를 제일 잘 알아요.']) + '<br>부스, 대기 시간, 줄서기라면 뭐든 도와드릴게요. "뭘 물어볼 수 있어?"라고 물어봐도 돼요.'};
 }
 function aiMsgHtml(m){
   if (m.me) return '<div class="ai-me">' + esc(m.t) + '</div>';
   return '<div class="ai-bot"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div class="ai-bb"><p>' + m.t + '</p>' +
     (m.list && m.list.length ? '<div class="ai-list">' + m.list.map(aiRow).join('') + '</div>' : '') +
-    (m.btn ? '<div class="ai-acts">' + m.btn.map(b => '<button class="ai-act" data-ai-go="' + esc(b.a) + '">' + esc(b.l) + '</button>').join('') + '</div>' : '') + '</div></div>';
+    (m.btn ? '<div class="ai-acts">' + m.btn.map(b => '<button class="ai-act' + (b.main ? ' main' : '') + (b.warn ? ' warn' : '') + '" data-ai-go="' + esc(b.a) + '"' + (m.used ? ' disabled' : '') + '>' + b.l + '</button>').join('') + '</div>' : '') +
+    (m.src ? '<p class="ai-src">출처: ' + (m.href ? '<a href="' + esc(m.href) + '" target="_blank" rel="noopener">' + esc(m.src) + '</a>' : esc(m.src)) + '</p>' : '') + '</div></div>';
 }
 function aiPaint(){
   const el = $('#ai'); if (!el) return;
@@ -489,21 +706,76 @@ function aiPaint(){
 function aiOpen(){
   if ($('#ai')) return;
   AI.open = true;
-  if (!AI.log.length) AI.log.push({t:(getMe() ? getMe() + ' 님, ' : '') + '안녕하세요! <b>Nowa AI</b>예요.<br>부스 대기 시간, 내 차례, 부스 위치를 물어봐 주세요.'});
+  if (S.loaded.b && S.loaded.t){ const g = aiGreet(), last = AI.log[AI.log.length - 1]; if (!last || last.t !== g.t) AI.log.push(g); }
+  else if (!AI.log.length) AI.log.push({t:'안녕하세요! <b>Nowa AI</b>예요.'});
   const el = document.createElement('div'); el.id = 'ai'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Nowa AI');
-  el.innerHTML = '<div class="ai-head"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div><b>Nowa AI</b><small>줄서기 도우미 · 실시간 대기 정보로 답해요</small></div><button class="x" data-ai-close aria-label="닫기">✕</button></div>' +
+  el.innerHTML = '<div class="ai-head"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div><b>Nowa AI</b><small>줄서기 도우미 · 실시간 대기 정보로 답해요</small></div><button class="ai-help" data-ai-help aria-label="사용법 보기">?</button><button class="x" data-ai-close aria-label="닫기">✕</button></div>' +
     '<div class="ai-log" aria-live="polite"></div>' +
     '<div class="ai-chips">' + AI_CHIPS.map(c => '<button data-ai-q="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
-    '<form class="ai-in"><input id="ai-text" maxlength="60" autocomplete="off" placeholder="Nowa AI에게 물어보기" aria-label="질문"><button class="btn" aria-label="보내기">보내기</button></form>';
+    '<form class="ai-in">' + (SR ? '<button type="button" class="ai-mic" data-ai-mic aria-label="말로 물어보기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') + '<input id="ai-text" maxlength="60" autocomplete="off" placeholder="Nowa AI에게 물어보기" aria-label="질문"><button class="btn" aria-label="보내기">보내기</button></form>';
   document.body.appendChild(el); document.body.classList.add('lock');
   requestAnimationFrame(() => el.classList.add('on'));
   aiPaint();
+  let seen = false; try { seen = !!localStorage.getItem('nowa.aiIntro'); } catch(e){}
+  if (!seen) aiIntro();
+}
+function aiIntro(){
+  const el = $('#ai'); if (!el || el.querySelector('.ai-intro')) return;
+  const tips = [
+    ['💬', '궁금한 걸 물어보세요', '"지금 어디 가면 좋아?" "방탈출 몇 분이야?"'],
+    ['✋', '시키면 대신 해 줘요', '"방탈출 2명 줄 서 줘" "알림 꺼 줘"'],
+    ['🗺️', '코스도 짜 줘요', '"3곳 돌고 싶어" "무서운 거 있어?"']
+  ];
+  if (SR) tips.push(['🎤', '말로 물어봐도 돼요', '입력칸 옆 마이크를 누르고 말하세요']);
+  const box = document.createElement('div'); box.className = 'ai-intro'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Nowa AI 사용법');
+  box.innerHTML = '<div class="ai-ic"><span class="ai-av big" aria-hidden="true">' + Q.MARK + '</span><h2>Nowa AI 사용법</h2>' +
+    '<ul>' + tips.map(t => '<li><span class="te" aria-hidden="true">' + t[0] + '</span><div><b>' + t[1] + '</b><small>' + esc(t[2]) + '</small></div></li>').join('') + '</ul>' +
+    '<p class="ai-inote">정해 둔 규칙과 실시간 대기 정보로 답하는 도우미예요. 축제와 관계없는 질문은 잘 모를 수 있어요.</p>' +
+    '<button class="btn lg block" data-ai-introok>시작하기</button></div>';
+  el.appendChild(box);
 }
 function aiClose(){ const el = $('#ai'); if (!el) return; AI.open = false; el.classList.remove('on'); document.body.classList.remove('lock'); setTimeout(() => el.remove(), 300); }
+async function aiDo(cmd){
+  const [k, id, sz] = cmd.split(':'), say = r => { AI.log.push(r); aiPaint(); };
+  if (k === 'no'){ say({t:'알겠어요. 다른 게 필요하면 말해 주세요!'}); return; }
+  if (k === 'join'){
+    const m = S.d[id], name = getMe(); if (!m){ say({t:'그 부스를 찾을 수 없어요.'}); return; }
+    if (!name){ say({t:'먼저 이름을 정해야 줄을 설 수 있어요.', btn:[{l:'이름 정하기', a:'set'}]}); return; }
+    if (!isOpen(m) || m.b.status !== 'open'){ say({t:'방금 접수가 닫혔어요. 다른 부스를 골라 볼까요?'}); return; }
+    if (myActive(m.b.id)){ say({t:'이미 이 부스에 줄 서 있어요.'}); return; }
+    if (activeCount() >= CFG.maxActivePerVisitor){ say({t:'한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요.'}); return; }
+    AI.busy = true; aiPaint();
+    const r = await run(() => Data.addTicket(m.b.id, {name, size:+sz || 1, clientId:CID, walkin:false, ahead0:m.waiting.length}));
+    AI.busy = false;
+    if (!r.ok){ say({t:'줄 서기에 실패했어요. 잠시 뒤에 다시 해 주세요.'}); return; }
+    Q.confetti(30); say({t:'🎉 <b>' + esc(m.b.name) + '</b>에 줄 섰어요! 번호는 <b>#' + r.v.no + '</b>이에요.<br>화면을 켜 두면 차례가 됐을 때 알려 드려요.', btn:[{l:'내 번호표 보기', a:'mine'}]}); render(); return;
+  }
+  if (k === 'cancel'){
+    const t = S.tickets.find(x => x.id === id); if (!t){ say({t:'그 줄을 찾을 수 없어요.'}); return; }
+    const r = await run(() => Data.updateTicket(id, {status:'cancelled'}));
+    say(r.ok ? {t:'<b>' + esc((S.d[t.boothId] || {b:{name:''}}).b.name) + '</b> 줄서기를 취소했어요.'} : {t:'취소에 실패했어요. 내 줄서기에서 다시 해 주세요.'}); return;
+  }
+  if (k === 'postpone'){ aiClose(); setTimeout(() => { S.tab = 'mine'; render(); H.postponeAsk({dataset:{id}}); }, 150); }
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function aiMic(){
+  const b = $('.ai-mic'); if (!SR || !b) return;
+  if (AI.rec){ try { AI.rec.stop(); } catch(e){} return; }
+  const rec = new SR(); AI.rec = rec; rec.lang = 'ko-KR'; rec.interimResults = true; rec.maxAlternatives = 1;
+  const inp = $('#ai-text'); b.classList.add('on'); if (inp) inp.placeholder = '듣고 있어요… 말해 보세요';
+  rec.onresult = e => { const r = e.results[e.results.length - 1], txt = r[0].transcript; if (inp) inp.value = txt; if (r.isFinal){ aiAsk(txt); if (inp) inp.value = ''; } };
+  const end = () => { AI.rec = null; b.classList.remove('on'); if (inp) inp.placeholder = 'Nowa AI에게 물어보기'; };
+  rec.onerror = e => { end(); if (e.error === 'not-allowed') toast('마이크 사용을 허용해 주세요'); };
+  rec.onend = end;
+  try { rec.start(); } catch(e){ end(); }
+}
 function aiAsk(text){
   text = String(text || '').trim().slice(0, 60); if (!text || AI.busy) return;
   AI.log.push({me:true, t:text}); AI.busy = true; aiPaint();
-  setTimeout(() => { AI.busy = false; AI.log.push(aiAnswer(text)); if (AI.log.length > 40) AI.log.splice(0, AI.log.length - 40); aiPaint(); }, 450 + Math.random() * 350);
+  const t0 = Date.now(); let ans; try { ans = aiAnswer(text); } catch(e){ ans = {t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'}; }
+  Promise.resolve(ans).catch(() => ({t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'})).then(r => {
+    setTimeout(() => { AI.busy = false; AI.log.push(r); if (AI.log.length > 40) AI.log.splice(0, AI.log.length - 40); aiPaint(); }, Math.max(0, 450 + Math.random() * 350 - (Date.now() - t0)));
+  });
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-ai-open]')) return aiOpen();
@@ -511,7 +783,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-ai-close]')) return aiClose();
   const q = e.target.closest('[data-ai-q]'); if (q) return aiAsk(q.dataset.aiQ);
   const bt = e.target.closest('[data-ai-booth]'); if (bt){ aiClose(); setTimeout(() => H.booth({dataset:{id:bt.dataset.aiBooth}}), 120); return; }
+  if (e.target.closest('[data-ai-mic]')) return aiMic();
+  if (e.target.closest('[data-ai-help]')) return aiIntro();
+  if (e.target.closest('[data-ai-introok]')){ try { localStorage.setItem('nowa.aiIntro', '1'); } catch(e2){} const b = $('.ai-intro'); if (b){ b.classList.add('out'); setTimeout(() => b.remove(), 250); } const i = $('#ai-text'); if (i) setTimeout(() => i.focus(), 260); return; }
   const go = e.target.closest('[data-ai-go]');
+  if (go && go.dataset.aiGo.indexOf('do:') === 0){ const msg = AI.log.slice().reverse().find(x => x.btn && x.btn.some(b => b.a === go.dataset.aiGo)); if (msg) msg.used = true; aiDo(go.dataset.aiGo.slice(3)); return; }
   if (go){ const a = go.dataset.aiGo; aiClose();
     if (a.indexOf('booth:') === 0) setTimeout(() => H.booth({dataset:{id:a.slice(6)}}), 120);
     else setTimeout(() => H.tab({dataset:{v:a}}), 120); }

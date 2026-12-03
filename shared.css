@@ -1045,3 +1045,29 @@ body.enter .controls2{animation:rise .6s .08s var(--ease) both}
 .bcard.off{opacity:.6}.bcard.off .bc-top{filter:grayscale(1)}
 .bc-wait em.bump{animation:bump .6s var(--spring,ease)}
 @media (prefers-reduced-motion:reduce){.bcard{animation:none}}
+.ai-spoil{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:8px;background:var(--line);color:transparent;cursor:pointer;transition:color .2s}
+.ai-spoil:hover,.ai-spoil:active{color:inherit}
+
+.ai-act.main{background:var(--brand);color:#fff}
+.ai-act.warn{background:#E5484D;color:#fff}
+.ai-act:disabled{opacity:.4;pointer-events:none}
+.ai-src{margin:8px 0 0;font-size:.72rem;color:var(--muted)}
+.ai-src a{color:inherit}
+.ai-bb small{color:var(--muted)}
+.ai-mic{flex:none;width:48px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--brand-text);display:grid;place-items:center;cursor:pointer}
+.ai-mic.on{background:#E5484D;color:#fff;border-color:transparent;animation:micP 1.2s infinite}
+@keyframes micP{50%{box-shadow:0 0 0 8px rgba(229,72,77,.2)}}
+.ai-help{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--muted);font:inherit;font-weight:800;cursor:pointer;margin-right:4px}
+.ai-intro{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:aiFade .25s ease}
+.ai-intro.out{opacity:0;transition:opacity .25s}
+@keyframes aiFade{from{opacity:0}}
+.ai-ic{width:100%;max-width:380px;background:var(--surface);border-radius:28px;padding:26px 22px 20px;box-shadow:0 20px 50px rgba(25,31,40,.18);text-align:center;animation:aiPop .4s cubic-bezier(.34,1.56,.64,1)}
+.ai-av.big{width:56px;height:56px;border-radius:18px;margin:0 auto}
+.ai-av.big .markimg{width:36px}
+.ai-ic h2{margin:12px 0 14px;font-size:1.25rem}
+.ai-ic ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left}
+.ai-ic li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--bg)}
+.ai-ic li .te{font-size:1.4rem;flex:none}
+.ai-ic li div{display:grid;gap:2px;min-width:0}
+.ai-ic li small{font-size:.78rem;color:var(--muted)}
+.ai-inote{margin:12px 2px 14px;font-size:.76rem;color:var(--muted);line-height:1.5}
