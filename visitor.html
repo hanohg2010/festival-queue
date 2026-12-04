@@ -20,6 +20,29 @@
     } catch(e){}
   }
   window.__nowaErr = show;
+  /* 점검 모드: 주소 끝에 ?debug=1 → 누른 곳과 상태를 화면 아래에 보여 줘요 (화면을 막지 않아요) */
+  if (/[?&]debug=1/.test(location.search)){
+    var lines = [], box = null, n = 0;
+    var desc = function(el){ if (!el || !el.tagName) return String(el); if (el.closest) el = el.closest('button,a,[data-act],input,label') || el; var d = el.tagName.toLowerCase() + (el.id ? '#' + el.id : ''); var c = (typeof el.className === 'string' ? el.className : '').trim().split(/\s+/).slice(0, 2).join('.'); if (c) d += '.' + c; if (el.dataset && (el.dataset.act || el.dataset.v)) d += '[' + (el.dataset.act || '') + (el.dataset.v ? ':' + el.dataset.v : '') + ']'; return d; };
+    var log = function(m){ lines.push((++n) + ' ' + m); if (lines.length > 9) lines.shift(); paint(); };
+    var paint = function(){
+      if (!document.body) return;
+      if (!box){ box = document.createElement('pre'); box.id = 'dbgbox'; box.style.cssText = 'position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:2147483646;margin:0;background:rgba(0,0,0,.78);color:#7CFC9A;font:11px/1.35 ui-monospace,Menlo,monospace;padding:8px;border-radius:10px;white-space:pre-wrap;word-break:break-all;pointer-events:none;max-height:42vh;overflow:hidden'; document.body.appendChild(box); }
+      var st = 'v' + (document.querySelector('script[src*="shared.js"]') || {src:''}).src.split('v=')[1] + ' · Q:' + (!!window.Q) + ' · sheetPut:' + !!(window.Q && window.Q.sheetPut) + ' · ' + innerWidth + 'x' + innerHeight + ' · ' + (navigator.standalone ? '앱' : '브라우저');
+      box.textContent = '[점검 모드] ' + st + '\n' + lines.join('\n');
+    };
+    document.addEventListener('DOMContentLoaded', function(){ paint(); log('로딩 끝'); });
+    window.addEventListener('load', function(){ log('전체 로딩 끝'); });
+    ['touchstart', 'pointerdown', 'click'].forEach(function(ev){
+      document.addEventListener(ev, function(e){
+        var t = e.target, x = e.clientX, y = e.clientY;
+        if (ev === 'touchstart' && e.touches && e.touches[0]){ x = e.touches[0].clientX; y = e.touches[0].clientY; }
+        var top = (x != null) ? document.elementFromPoint(x, y) : null;
+        log(ev + ' → ' + desc(t) + (top && top !== t ? ' | 맨위:' + desc(top) : '') + (e.defaultPrevented ? ' (막힘)' : ''));
+      }, true);
+    });
+    setInterval(paint, 1000);
+  }
   window.addEventListener('error', function(e){ if (!e.message) return; show(e.message + ' @' + String(e.filename || '').split('/').pop().split('?')[0] + ':' + e.lineno); });
   window.addEventListener('unhandledrejection', function(e){ var r = e.reason; show('P: ' + ((r && r.message) || r)); });
   /* 안전장치 ②: 다 끝난 시작 화면이나 튜토리얼 막이 남아서 화면을 덮으면 치워요 */
@@ -60,8 +83,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=51">
-<link rel="stylesheet" href="shared.css?v=51">
+<link rel="stylesheet" href="tossface.css?v=52">
+<link rel="stylesheet" href="shared.css?v=52">
 </head>
 <body>
 <div id="splash" class="sp2" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div><svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg><svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><p>줄 서지 말고, 놀다가 오세요</p></div></div>
@@ -77,7 +100,17 @@
 
 <script>/* 안전장치: 어떤 오류가 나도 시작 화면에 갇히지 않게 */setTimeout(function(){var e=document.getElementById("splash");if(e&&!e.dataset.out){e.style.transition="opacity .4s";e.style.opacity="0";setTimeout(function(){e.remove()},450)}},7000);</script>
 <script src="config.js"></script>
-<script src="shared.js?v=51"></script>
+<script src="shared.js?v=52"></script>
+<script>
+/* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
+(function(){
+  var want = '52';
+  if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
+  var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
+  if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
+  else if (window.__nowaErr) window.__nowaErr('파일 버전이 맞지 않아요 (필요 ' + want + ', 지금 ' + (window.Q && window.Q.VER) + '). 파일을 모두 올렸는지 확인해 주세요.');
+})();
+</script>
 <script>
 (function(){
 'use strict';
@@ -960,10 +993,10 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
    베타 모델은 규칙이 모르는 질문에만 답해요. 대기 시간·줄서기·안전 관련은 항상 규칙이 먼저예요. */
 const AI_MODELS = [
   {k:'core', name:'Lumen', tag:'빠르고 정확한 기본 모델', desc:'정해 둔 규칙과 실시간 대기 정보로 바로 답해요. 받을 것이 없어요.', size:'0MB'},
-  {k:'mini', name:'Halo', beta:true, tag:'폰 안에서 생각하는 작은 AI', repo:'onnx-community/Qwen3-0.6B-ONNX', desc:'Lumen이 모르는 질문에 직접 문장을 만들어 답해요.', size:'약 0.5GB',
+  {k:'mini', name:'Halo', beta:true, tag:'폰 안에서 생각하는 작은 AI', repo:'onnx-community/Qwen3-0.6B-ONNX', desc:'Lumen이 모르는 질문에 직접 문장을 만들어 답해요.', size:'약 0.5GB', bytes:5.6e8,
     // 아이폰·아이패드 사파리는 큰 그래픽 메모리를 쓰면 페이지를 강제로 꺼서, 더 가벼운 모델(LFM2.5 350M, 한국어 지원)로 바꿔요
-    ios:{repo:'onnx-community/LFM2.5-350M-ONNX', size:'약 0.3GB', gen:{temperature:0.3, top_p:0.9, repetition_penalty:1.05}, note:'아이폰용 가벼운 버전'}},
-  {k:'plus', name:'Zenith', beta:true, heavy:true, tag:'가장 똑똑한 Nowa AI', repo:'onnx-community/Qwen3-1.7B-ONNX', desc:'Halo보다 말을 잘하지만 무거워요. 노트북이나 최신 폰에서 써 주세요.', size:'약 1.3GB', noIOS:true}
+    ios:{repo:'onnx-community/LFM2.5-350M-ONNX', size:'약 0.3GB', bytes:3.2e8, gen:{temperature:0.3, top_p:0.9, repetition_penalty:1.05}, note:'아이폰용 가벼운 버전'}},
+  {k:'plus', name:'Zenith', beta:true, heavy:true, tag:'가장 똑똑한 Nowa AI', repo:'onnx-community/Qwen3-1.7B-ONNX', desc:'Halo보다 말을 잘하지만 무거워요. 노트북이나 최신 폰에서 써 주세요.', size:'약 1.3GB', bytes:1.35e9, noIOS:true}
 ];
 const MDL_KEY = 'nowa.model';
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1020,7 +1053,7 @@ function mdlStart(k){
   if (IS_IOS && m.noIOS){ MDL.st = 'error'; MDL.err = '아이폰·아이패드에서는 메모리 한도 때문에 Zenith를 쓸 수 없어요. Halo를 써 주세요.'; mdlPaint(); return; }
   if (IS_IOS) mdlCleanIOS();
   if (!window.Worker){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
-  let w; try { w = new Worker('nowa-mini-worker.js?v=51', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
+  let w; try { w = new Worker('nowa-mini-worker.js?v=52', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
   MDL.w = w; MDL.st = 'loading'; MDL.pct = 0; MDL.loaded = 0; MDL.total = 0; MDL.err = ''; MDL.slow = !navigator.gpu; MDL.hist = [];
   w.onmessage = e => mdlMsg(e.data || {}, w);
   w.onerror = () => { if (MDL.w !== w) return; if (MDL.ask){ const m = MDL.ask; MDL.ask = null; AI.gen = null; m.live = false; m.raw = m.raw || '앗, 답을 만들다가 멈췄어요. 다시 물어봐 주세요.'; aiPaint(); } MDL.st = 'error'; MDL.err = '모델 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; mdlPaint(); };
@@ -1037,7 +1070,13 @@ function mdlStart(k){
 }
 function mdlMsg(d, w){
   if (MDL.w !== w) return;
-  if (d.type === 'progress'){ MDL.loaded = d.loaded; MDL.total = d.total; const p = d.total ? Math.min(99, Math.floor(d.loaded / d.total * 100)) : 0; if (p !== MDL.pct){ MDL.pct = p; mdlPaint(); } return; }
+  if (d.type === 'progress'){
+    // 작은 파일부터 받다가 큰 모델 파일이 나타나면 전체 크기가 커져서 %가 뒤로 가 보여요.
+    // 예상 크기를 기준으로 계산하고, %는 절대 줄어들지 않게 해요.
+    const m = mdlRun(mdlGet(MDL.sel)), exp = m.bytes || 5e8;
+    MDL.loaded = d.loaded; MDL.total = Math.max(d.total || 0, exp);
+    const p = Math.min(99, Math.floor(d.loaded / MDL.total * 100));
+    if (p > MDL.pct){ MDL.pct = p; mdlPaint(); } return; }
   if (d.type === 'note' && d.msg === 'slow'){ MDL.slow = true; return; }
   if (d.type === 'warming'){ MDL.st = 'warming'; MDL.pct = 100; mdlBootSet({k:MDL.sel, at:Date.now(), phase:'warming'}); mdlPaint(); return; }
   if (d.type === 'ready'){ mdlBootSet(null); MDL.fromCache = true; MDL.st = 'ready'; MDL.dev = d.device; MDL.slow = d.device !== 'webgpu'; mdlPaint(); toast(mdlName(MDL.sel) + ' 준비 완료!'); return; }

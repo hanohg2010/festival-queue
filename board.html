@@ -15,14 +15,24 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=51">
-<link rel="stylesheet" href="shared.css?v=51">
+<link rel="stylesheet" href="tossface.css?v=52">
+<link rel="stylesheet" href="shared.css?v=52">
 <style>#tv{display:block}body::before{display:none}</style>
 </head>
 <body>
 <div id="tv" aria-label="전광판"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=51"></script>
+<script src="shared.js?v=52"></script>
+<script>
+/* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
+(function(){
+  var want = '52';
+  if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
+  var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
+  if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
+  else if (window.__nowaErr) window.__nowaErr('파일 버전이 맞지 않아요 (필요 ' + want + ', 지금 ' + (window.Q && window.Q.VER) + '). 파일을 모두 올렸는지 확인해 주세요.');
+})();
+</script>
 <script>
 (function(){
 'use strict';
