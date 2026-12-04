@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nowa – QR 포스터 인쇄</title>
+<title>Nowa by Ctrl+C – QR 포스터 인쇄</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
@@ -14,8 +14,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=55">
-<link rel="stylesheet" href="shared.css?v=55">
+<link rel="stylesheet" href="tossface.css?v=58">
+<link rel="stylesheet" href="shared.css?v=58">
 <style>
 @page{size:A4 portrait;margin:0}
 html,body{background:#E9E9F2}
@@ -63,7 +63,7 @@ body::before{display:none}
 <main class="pages" id="pages"><div class="empty"><p>불러오는 중…</p></div></main>
 
 <script src="config.js"></script>
-<script src="shared.js?v=55"></script>
+<script src="shared.js?v=58"></script>
 <script>
 (function(){
 'use strict';
@@ -85,7 +85,7 @@ function pageHtml(o){
     (o.desc ? '<p class="desc">' + esc(o.desc) + '</p>' : '') + '</div>' +
     '<div class="qrwrap"><div class="qr" data-url="' + esc(o.url) + '"></div><p class="scan">QR을 찍고 줄을 서세요</p></div>' +
     '<ol class="steps"><li><b>1</b>폰 카메라로<br>QR 찍기</li><li><b>2</b>이름을 적고<br>줄서기</li><li><b>3</b>호출되면<br>입장하기</li></ol>' +
-    '<div class="foot"><span>' + (o.loc ? '위치 ' + esc(o.loc) : '로그인 없이 바로 쓸 수 있어요') + '</span><span>' + esc(o.url.replace(/^https?:\/\//, '')) + '</span></div></section>';
+    '<div class="foot"><span>' + (o.loc ? '위치 ' + esc(o.loc) : '로그인 없이 바로 쓸 수 있어요') + '</span><span>' + esc(o.url.replace(/^https?:\/\//, '')) + '<br>Nowa by Ctrl+C · made in JHHS</span></div></section>';
 }
 function boothPage(b){
   const lk = Q.look(b);

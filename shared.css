@@ -1209,3 +1209,23 @@ body.quiet .check circle,body.quiet .check path{animation:none!important;stroke-
 .ai-gfoot .mdl-logo{margin-right:6px;vertical-align:-3px}
 .mdl-ver{font-weight:600;opacity:.6;font-variant-numeric:tabular-nums;margin-left:1px}
 .ai-mdl svg.mdl-logo{opacity:1;margin-left:0}
+/* v55 Nowa AI 전용 로고 */
+.ai-av{background:none;overflow:hidden}
+.ai-av .ai-mark{width:100%;height:100%;display:block;border-radius:inherit;box-shadow:0 2px 6px rgba(70,90,255,.25)}
+/* v56 AI가 지금 하는 일 */
+.ai-working{display:flex;align-items:center;gap:10px;padding:12px 16px;color:var(--muted);font-size:.92rem}
+.ai-working .ai-step{animation:aiStepIn .25s ease}
+.ai-working .ai-dots{display:flex;gap:4px;padding:0}
+.ai-working .ai-dots i{width:5px;height:5px}
+@keyframes aiStepIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.ai-trace{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 0 0;font-size:.74rem;color:var(--muted)}
+.ai-trace span{white-space:nowrap}
+.mdl-new{display:block;margin-top:4px;color:var(--accent,#3182f6);font-weight:600}
+/* v58 Nowa by Ctrl+C */
+.hby{display:inline-block;margin-left:2px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--muted);vertical-align:2px;white-space:nowrap;opacity:.9}
+.tvlogo .hby{font-size:.42em;vertical-align:.25em}
+.ob-by{margin-top:-14px;color:rgba(255,255,255,.9);font-weight:800;font-size:16px;letter-spacing:.04em;opacity:0;animation:obCredit .5s ease .95s forwards}
+.ob-credit{position:absolute;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom,0px));z-index:3;text-align:center;color:rgba(255,255,255,.82);font-size:13px;font-weight:600;letter-spacing:.06em;opacity:0;animation:obCredit .6s ease 1.1s forwards}
+.ob-credit b{color:#fff;font-weight:800}
+@keyframes obCredit{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ob-by,.ob-credit{animation:none;opacity:1}}

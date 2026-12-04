@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nowa – 부스 운영</title>
+<title>Nowa by Ctrl+C – 부스 운영</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-booth-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-booth-192.png">
@@ -15,8 +15,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=55">
-<link rel="stylesheet" href="shared.css?v=55">
+<link rel="stylesheet" href="tossface.css?v=58">
+<link rel="stylesheet" href="shared.css?v=58">
 </head>
 <body>
 <div class="wrap">
@@ -28,11 +28,11 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="shared.js?v=55"></script>
+<script src="shared.js?v=58"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '55';
+  var want = '58';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -59,7 +59,7 @@ const curId = () => isMaster() ? S.pick : (S.auth && S.auth.boothId);
 /* ---------- 화면 ---------- */
 function paintHeader(){
   const p = Data.mode === 'firebase' ? (S.online ? ['live', 'LIVE'] : ['', '연결 끊김']) : ['demo', '데모'];
-  $('#hdr').innerHTML = '<div class="hdr-in"><div class="brand"><div><h1 aria-label="' + esc(CFG.appName) + ' 부스 운영">' + Q.MARK + Q.WORD + '<span class="h1sub">부스 운영</span></h1><p>' + esc(CFG.siteTitle) + '</p></div></div><div class="hdr-actions"><span class="pill ' + p[0] + '">' + p[1] + '</span><button class="tvbtn" data-act="manual" aria-label="운영 설명서">설명서</button>' +
+  $('#hdr').innerHTML = '<div class="hdr-in"><div class="brand"><div><h1 aria-label="' + esc(CFG.appName) + ' 부스 운영">' + Q.MARK + Q.WORD + Q.BY + '<span class="h1sub">부스 운영</span></h1><p>' + esc(CFG.siteTitle) + '</p></div></div><div class="hdr-actions"><span class="pill ' + p[0] + '">' + p[1] + '</span><button class="tvbtn" data-act="manual" aria-label="운영 설명서">설명서</button>' +
     (S.auth ? '<button class="tvbtn" data-act="logout">나가기</button>' : '') + '</div></div>';
 }
 function paintBanner(){
