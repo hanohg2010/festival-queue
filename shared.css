@@ -1191,3 +1191,21 @@ body.quiet .check circle,body.quiet .check path{animation:none!important;stroke-
 .bcard{aspect-ratio:auto}
 .bc-top{flex:none;aspect-ratio:16/10;min-height:76px}
 .bc-bot{flex:none}
+/* v54: 시트 안 항목이 눌려서 줄서기 버튼에 덮이지 않게 (아이폰 사파리) */
+.sheet>*{flex-shrink:0}
+.sheet>.sheet-foot{margin-top:auto;position:sticky;bottom:0;z-index:2}
+#live-info{padding-bottom:6px}
+#live-info .livebox{margin-bottom:0}
+.livebox>div{min-height:0;overflow:visible}
+/* v54: 버튼 영역이 홈 바 여백만큼 위로 밀려 올라가 위 내용을 덮던 문제 — 음수 아래 여백을 없애고, 홈 바 여백은 시트 자체가 갖게 */
+.sheet>.sheet-foot{margin:auto -20px 0;padding:14px 20px 4px;background:var(--surface)}
+.sheet>.sheet-foot::after{content:none}
+.sheet{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+
+/* v55 모델 로고·버전 */
+.mdl-logo{flex:none;display:inline-block;vertical-align:middle;border-radius:28%;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mdl-pick .mdl-logo{margin:2px 2px 0 0;align-self:flex-start}
+.ai-mdl .mdl-logo{margin-right:6px;vertical-align:-4px}
+.ai-gfoot .mdl-logo{margin-right:6px;vertical-align:-3px}
+.mdl-ver{font-weight:600;opacity:.6;font-variant-numeric:tabular-nums;margin-left:1px}
+.ai-mdl svg.mdl-logo{opacity:1;margin-left:0}

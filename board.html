@@ -15,18 +15,18 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=53">
-<link rel="stylesheet" href="shared.css?v=53">
+<link rel="stylesheet" href="tossface.css?v=55">
+<link rel="stylesheet" href="shared.css?v=55">
 <style>#tv{display:block}body::before{display:none}</style>
 </head>
 <body>
 <div id="tv" aria-label="전광판"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=53"></script>
+<script src="shared.js?v=55"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '53';
+  var want = '55';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }

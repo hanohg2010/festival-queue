@@ -61,7 +61,7 @@ async function gen(d){
     });
     await model.generate({
       ...inputs, max_new_tokens: d.max || 140,
-      do_sample: true, temperature: GEN.temperature || 0.6, top_p: GEN.top_p || 0.9, repetition_penalty: GEN.repetition_penalty || 1.15,
+      do_sample: true, temperature: GEN.temperature || 0.35, top_p: GEN.top_p || 0.9, repetition_penalty: GEN.repetition_penalty || 1.15,
       streamer, stopping_criteria: stop
     });
     self.postMessage({type: 'done', id: d.id, text: cleanText(out)});

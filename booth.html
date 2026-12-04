@@ -15,8 +15,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=53">
-<link rel="stylesheet" href="shared.css?v=53">
+<link rel="stylesheet" href="tossface.css?v=55">
+<link rel="stylesheet" href="shared.css?v=55">
 </head>
 <body>
 <div class="wrap">
@@ -28,11 +28,11 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="shared.js?v=53"></script>
+<script src="shared.js?v=55"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '53';
+  var want = '55';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -229,6 +229,8 @@ function paintSheet(){
       '<div class="field"><label for="ev-name">행사 이름 (30자까지)</label><input id="ev-name" maxlength="30" autocomplete="off" value="' + esc(E.name) + '" placeholder="예: 동아리 부스전"></div>' +
       '<div class="field"><label for="ev-date">날짜</label><input id="ev-date" type="date" value="' + esc(E.date) + '"></div>' +
       '<div class="field"><label for="ev-place">날씨 지역 (Nowa AI 날씨 답변용)</label><input id="ev-place" maxlength="20" autocomplete="off" value="' + esc((S.event && S.event.place) || '') + '" placeholder="예: 전남 장흥"></div>' +
+      '<p class="sub" style="margin-top:14px"><b>Nowa AI 안내 정보</b> (선택) · 손님이 물어보면 Nowa AI가 이대로 알려 줘요.</p>' +
+      ['hours:운영 시간:예: 10:00 ~ 15:00', 'hq:운영 본부·분실물 위치:예: 본관 1층 교무실 앞', 'restroom:화장실 위치:예: 각 층 계단 옆', 'info:공연·이벤트 안내:예: 14시 강당 밴드 공연'].map(x => { const [k, l, ph] = x.split(':'); return '<div class="field"><label for="ev-' + k + '">' + l + '</label><input id="ev-' + k + '" maxlength="60" autocomplete="off" value="' + esc((S.event && S.event[k]) || '') + '" placeholder="' + ph + '"></div>'; }).join('') +
       '<p class="hint">미리보기: <b id="ev-prev">' + esc(E.label || '아직 없어요') + '</b></p>' +
       '<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="eventSave">저장</button></div>';
   } else if (s.type === 'reset'){
@@ -369,7 +371,8 @@ const H = {
     const name = $('#ev-name').value.trim().slice(0, 30), date = $('#ev-date').value || '';
     if (!name && !date){ toast('행사 이름이나 날짜를 적어 주세요'); return; }
     const place = ($('#ev-place') ? $('#ev-place').value.trim().slice(0, 20) : '');
-    const r = await run(() => Data.setEvent({name:name || '축제', date, place, updatedAt:Date.now()}));
+    const more = {}; ['hours', 'hq', 'restroom', 'info'].forEach(k => { const el = $('#ev-' + k); if (el) more[k] = el.value.trim().slice(0, 60); });
+    const r = await run(() => Data.setEvent(Object.assign({name:name || '축제', date, place, updatedAt:Date.now()}, more)));
     if (r.ok){ closeSheet(); toast('행사 정보를 저장했어요'); }
   },
   resetOpen(){ openSheet({type:'reset', csv:false, booths:false, word:''}); },

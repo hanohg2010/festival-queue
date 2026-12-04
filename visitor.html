@@ -83,8 +83,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=53">
-<link rel="stylesheet" href="shared.css?v=53">
+<link rel="stylesheet" href="tossface.css?v=55">
+<link rel="stylesheet" href="shared.css?v=55">
 </head>
 <body>
 <div id="splash" class="sp2" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div><svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg><svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><p>줄 서지 말고, 놀다가 오세요</p></div></div>
@@ -100,11 +100,11 @@
 
 <script>/* 안전장치: 어떤 오류가 나도 시작 화면에 갇히지 않게 */setTimeout(function(){var e=document.getElementById("splash");if(e&&!e.dataset.out){e.style.transition="opacity .4s";e.style.opacity="0";setTimeout(function(){e.remove()},450)}},7000);</script>
 <script src="config.js"></script>
-<script src="shared.js?v=53"></script>
+<script src="shared.js?v=55"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '53';
+  var want = '55';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -655,6 +655,126 @@ function aiBoothInfo(m, act){
   if (mine) t += '<br>이미 이 부스에 줄 서 있어요. 번호는 #' + mine.no + '이에요.';
   return {t, btn:[{l:mine ? '내 번호표 보기' : '이 부스 보기', a:mine ? 'mine' : 'booth:' + b.id}]};
 }
+/* ===== Lumen 보강 규칙 (v55) =====
+   축제 날 실제로 나올 질문 143개로 측정해서, 못 알아듣거나 엉뚱하게 답하던 유형을 채웠어요. */
+const AI_JOKES = [
+  '🤣 세상에서 가장 빠른 닭은? 후다닥!',
+  '😆 바나나가 웃으면? 바나나킥!',
+  '🙃 줄을 제일 잘 서는 동물은? 줄무늬 얼룩말… 은 아니고 Nowa 쓰는 사람!',
+  '😂 왕이 넘어지면? 킹콩!',
+  '🤭 소금의 유통기한은? 천일염이라 천 일!',
+  '😄 세상에서 가장 가난한 왕은? 최저임금!'
+];
+const aiPick = a => a[Math.floor(Math.random() * a.length)];
+function aiExtra(q, raw, ctx){
+  const {named, act, openL, all} = ctx, EV = S.event || {}, m0 = named[0];
+  const hqTxt = EV.hq ? '<b>' + esc(EV.hq) + '</b>' : '가까운 선생님이나 운영진';
+  // 작은 대화
+  if (/^(ㅎ+|ㅋ+|하하+|헤헤|히히|ㅇㅋ|ㅇㅇ|오케이|ok|okay|응|웅|그래|좋아|알겠어|알았어)$/.test(q)) return {t:aiPick(['😄', '좋아요! 또 궁금한 거 있으면 물어봐 주세요.', '👍'])};
+  if (aiHas(q, ['바보','멍청','못알아','이상해','답답'])) return {t:'앗, 미안해요! 더 똑똑해지도록 공부할게요. 대신 대기 시간이랑 줄서기는 정확하게 알려 드려요. 💪'};
+  if (aiHas(q, ['결혼','사귀자','사귈래','여친','남친','연애'])) return {t:'마음만 고맙게 받을게요 😊 대신 축제 데이트 코스는 짜 드릴 수 있어요! "3곳 돌고 싶어"라고 말해 보세요.'};
+  if (aiHas(q, ['욕해','욕좀','욕해봐'])) return {t:'고운 말만 쓰는 Nowa AI예요 🙂'};
+  if (aiHas(q, ['농담','웃긴','재밌는얘기','재밌는이야기','개그','아재'])) return {t:aiPick(AI_JOKES)};
+  if (aiHas(q, ['숙제','과제','문제풀','레포트','보고서','에세이','독후감','수행평가'])) return {t:'숙제는 스스로 해야 실력이 늘어요! 📚 간단한 계산은 "12*3"처럼 물어보면 바로 알려 드릴게요.'};
+  // 길 잃음·보호자 (안전 먼저)
+  if (aiHas(q, ['길잃','길을잃','엄마찾','아빠찾','엄마어디','아빠어디','보호자','미아','친구를잃','친구잃어'])) return {t:'걱정 마세요. 그 자리에서 움직이지 말고 ' + hqTxt + '에게 바로 말해 주세요. 주변 어른에게 도움을 요청해도 돼요.'};
+  // 화장실
+  if (aiHas(q, ['화장실'])){
+    if (aiHas(q, ['가도돼','다녀와','갔다와','갔다올','가도되'])) return {t:'다녀와도 돼요! 줄은 그대로 유지돼요. 다만 호출되면 <b>' + NOSHOW_MIN + '분 안에</b> 부스로 와야 해요. 오래 걸릴 것 같으면 "순서 미뤄 줘"라고 말해 주세요.'};
+    return {t:EV.restroom ? '화장실은 <b>' + esc(EV.restroom) + '</b>에 있어요.' : '화장실 위치는 아직 등록되지 않았어요. 가까운 선생님이나 운영진에게 물어봐 주세요.'};
+  }
+  // 운영 본부·분실물·출구·매점·물·충전
+  if (aiHas(q, ['매점','물어디','물사','물파','목말','음료','마실'] ) && !aiHas(q, ['분실물'])){
+    const food = openL.filter(m => aiHas(aiNorm(m.b.name + ' ' + (m.b.desc || '')), ['음료','물','주스','카페','떡볶이','분식','먹','간식','음식']));
+    return food.length ? {t:'먹을 것·마실 것은 이 부스에 있어요 👇' + (EV.hq ? '<br>다른 건 운영 본부(<b>' + esc(EV.hq) + '</b>)에 물어봐 주세요.' : ''), list:food.slice(0, 3)} : {t:'음료를 파는 부스는 아직 없어요. ' + hqTxt + '에게 물어봐 주세요.'};
+  }
+  if (aiHas(q, ['분실물','잃어버','두고왔','본부','안내데스크','운영진어디','선생님어디','선생님계','출구','충전기','충전'])){
+    const food = [];
+    return {t:(EV.hq ? '운영 본부는 <b>' + esc(EV.hq) + '</b>에 있어요. 분실물, 길 안내, 충전 같은 도움은 그곳에 물어봐 주세요.' : '그건 ' + hqTxt + '에게 물어봐 주세요. 운영 본부 위치는 아직 등록되지 않았어요.') + (food.length ? '<br>먹을 것·마실 것은 이 부스도 있어요 👇' : ''), list:food.slice(0, 3)};
+  }
+  // 공연·포토존·이벤트·경품
+  if (aiHas(q, ['공연','무대','포토존','사진찍','이벤트','경품','행사일정','프로그램'])){
+    const nt = S.notice && S.notice.text ? '<br>📢 지금 공지: ' + esc(S.notice.text) : '';
+    return {t:(EV.info ? esc(EV.info) : '부스 말고 다른 행사 안내는 아직 등록되지 않았어요. 운영진 공지를 기다려 주세요!') + nt};
+  }
+  // 운영 시간
+  if (aiHas(q, ['몇시까지','몇시부터','언제끝','언제까지','운영시간','언제열','몇시에열','몇시에시작','언제시작','끝나'])){
+    const E = Q.eventInfo(S.event);
+    return {t:(EV.hours ? '운영 시간은 <b>' + esc(EV.hours) + '</b>예요.' : '운영 시간은 아직 등록되지 않았어요. 부스마다 다를 수 있어요.') + (E.has ? '<br>행사: ' + esc(E.label) : '')};
+  }
+  // 나이·누구나
+  if (aiHas(q, ['몇살','애들도','어린이','초등학생','부모님','어른도','누구나','외부인','다른학교','아무나'])) return {t:'누구나 줄 설 수 있어요! 이름(실명)만 적으면 돼요. 폰이 없으면 부스에서 현장 접수도 돼요.'};
+  // 가격
+  if ((aiHas(q, ['얼마','가격','돈내','무료','유료','공짜','비용','몇원'])) && !aiHas(q, ['얼마나','얼마남','얼마동안'])){
+    const pm = m0 && /\d[\d,]*\s*원/.test(m0.b.desc || '') ? (m0.b.desc.match(/\d[\d,]*\s*원/) || [])[0] : '';
+    if (m0){ AI.ctx = m0.b.id; return {t:pm ? '<b>' + esc(m0.b.name) + '</b> 안내에 <b>' + esc(pm) + '</b>이라고 적혀 있어요.' : '<b>' + esc(m0.b.name) + '</b> 가격 정보는 앱에 없어요. 부스에서 확인해 주세요. 지금 ' + aiWait(m0) + '이에요.', btn:[{l:'이 부스 보기', a:'booth:' + m0.b.id}]}; }
+    return {t:'Nowa 줄서기는 무료예요! 부스마다 체험비가 있을 수 있으니 부스에서 확인해 주세요.'};
+  }
+  // QR·번호표·폰 끄기·만족도·만든 사람·운영자
+  if (aiHas(q, ['qr','큐알'])) return {t:'부스 앞 포스터의 <b>QR</b>을 폰 카메라로 찍으면 그 부스 줄서기 화면이 바로 열려요. 앱에서 부스를 눌러도 똑같이 줄 설 수 있어요.'};
+  if (aiHas(q, ['번호표어디','번호표볼','번호어디','내번호어디','번호표확인'])) return {t:'아래 메뉴의 <b>내 줄서기</b>에서 번호표를 볼 수 있어요.', btn:[{l:'내 줄서기 보기', a:'mine'}]};
+  if (aiHas(q, ['폰꺼','폰끄','화면끄','잠금','앱꺼','앱끄','나가도','꺼도돼','꺼도되'])) return {t:'줄은 그대로 유지돼요! 다만 <b>화면이 꺼져 있으면 호출 알림이 안 올 수 있어요.</b> 줄 서 있는 동안은 화면을 켜 두세요. 호출되고 ' + NOSHOW_MIN + '분이 지나면 자동으로 취소돼요.'};
+  if (aiHas(q, ['만족도','별점','평가어디','평점남'])) return {t:'입장을 마치면 <b>내 줄서기</b>에서 표정 하나와 한 줄 후기를 남길 수 있어요. 후기는 부스 운영자에게만 전달돼요.'};
+  if (aiHas(q, ['누가만들','만든사람','누가개발','개발자','제작자','누가만듦'])) return {t:'Nowa는 <b>Ctrl+C 동아리</b>가 만들었어요! 🙌'};
+  if (aiHas(q, ['운영자','부스하고','부스열','부스운영','부스신청','부스만들'])) return {t:'부스 운영은 <b>운영자 앱</b>에서 해요. 총괄 담당에게 부스 PIN을 받아 로그인하면 돼요.'};
+  // 몇 곳까지 / 정원
+  if (aiHas(q, ['몇군데','몇곳까지','여러곳','여러군데','몇개까지','동시에여러'])) return {t:'한 번에 <b>' + CFG.maxActivePerVisitor + '곳</b>까지 줄 설 수 있어요.'};
+  if (m0 && aiHas(q, ['몇명','몇팀','한번에','최대','정원','몇명이서','몇명까지'])){
+    AI.ctx = m0.b.id; const cap = +m0.b.capacity || 0;
+    return {t:'<b>' + esc(m0.b.name) + '</b>은(는) ' + (cap ? '한 번에 <b>' + cap + '팀</b>씩 들어가요.' : '한 번에 들어가는 팀 수가 정해져 있지 않아요.') + ' 줄 설 때 인원(최대 8명)을 고를 수 있어요. 지금 ' + aiWait(m0) + '이에요.', btn:[{l:'이 부스 보기', a:'booth:' + m0.b.id}]};
+  }
+  // 이 부스 어때·맛·후기
+  if (m0 && aiHas(q, ['맛있','재밌','재미있','어때','후기','평점','무서','맵기','매워'])){
+    AI.ctx = m0.b.id;
+    const rv = S.tickets.filter(t => t.boothId === m0.b.id && +t.mood > 0), avg = rv.length ? rv.reduce((a, t) => a + +t.mood, 0) / rv.length : 0;
+    const said = rv.length ? '다녀간 ' + rv.length + '팀의 만족도는 <b>' + avg.toFixed(1) + ' / 5</b>예요 ' + Q.moodEmoji(Math.round(avg)) + '.' : '아직 후기가 없어요. 첫 후기를 남겨 주세요!';
+    return {t:'<b>' + esc(m0.b.name) + '</b>' + (m0.b.desc ? ': ' + esc(m0.b.desc) : '') + '<br>' + said + '<br>지금 ' + aiWait(m0) + '이에요.', btn:[{l:'이 부스 보기', a:'booth:' + m0.b.id}]};
+  }
+  // 줄 짧은 곳 (인기 순과 헷갈리지 않게 먼저)
+  if (!m0 && aiHas(q, ['짧은','안기다','덜기다','빨리들어','빨리입장','한가','사람없','사람적','대기0','0팀','줄없','바로들어','바로입장','금방들어'])){
+    const L = openL.slice().sort((a, b) => a.waitMin - b.waitMin || a.waiting.length - b.waiting.length).slice(0, 3);
+    if (!L.length) return {t:'지금 줄을 받는 부스가 없어요.'};
+    return {t:L[0].waitMin === 0 ? '지금 <b>바로 입장</b>할 수 있는 곳부터 보여 드릴게요!' : '지금 기다림이 가장 짧은 곳이에요.', list:L};
+  }
+  // 교실·장소 이름으로 찾기 ("어학실 어디야")
+  if (!m0 && aiHas(q, ['어디','위치','몇층','어딨'])){
+    const key = q.replace(/(어디야|어디에|어디있어|어디있|어디|위치|몇층이야|몇층|어딨어|어딨|가는길|알려줘|은|는|이|가)+$/g, '');
+    if (key.length >= 2){ const hit = all.filter(m => m.b.loc && aiNorm(m.b.loc).indexOf(key) >= 0); if (hit.length) return {t:'<b>' + esc(hit[0].b.loc) + '</b>에는 이 부스가 있어요.', list:hit}; }
+  }
+  // 열린 곳 / 닫힌 곳
+  if (aiHas(q, ['닫은','닫힌','종료된','접수중지','중지된','마감된','쉬는부스','안하는'])){
+    const off = all.filter(m => !isOpen(m));
+    return off.length ? {t:'지금 줄을 받지 않는 곳이에요.', list:off} : {t:'지금은 모든 부스가 줄을 받고 있어요! 🎉'};
+  }
+  if (aiHas(q, ['열린부스','열린곳','운영중인','열려있','하고있는부스'])) return {t:'지금 줄을 받는 부스 ' + openL.length + '곳이에요.', list:openL};
+  // 시간이 별로 없을 때 (N분밖에/만)
+  const tm = q.match(/(\d+)분(밖에|만|정도|이내|안쪽)/);
+  if (tm){
+    const n = +tm[1], L = openL.filter(m => m.waitMin <= n).sort((a, b) => a.waitMin - b.waitMin);
+    return L.length ? {t:n + '분 안에 들어갈 수 있는 곳이에요.', list:L.slice(0, 4)} : {t:'지금은 ' + n + '분 안에 들어갈 수 있는 곳이 없어요. 줄을 서 두고 기다리는 동안 구경해 보세요!', list:openL.slice(0, 2)};
+  }
+  // 앞에 몇 팀
+  if (aiHas(q, ['앞에몇','몇명남','몇팀남','몇번남','남은팀','남은사람'])){
+    if (!act.length) return {t:'지금 줄 서 있는 곳이 없어요. 부스마다 기다리는 팀 수는 대기현황에서 볼 수 있어요.', btn:[{l:'대기현황 보기', a:'board'}]};
+    return null; // 아래의 '내 차례' 답으로
+  }
+  // 이름 있는 부스 취소인데 그 부스에 줄이 없을 때
+  if (m0 && aiHas(q, ['취소']) && act.some(t => t.boothId === m0.b.id)){ const t = act.find(x => x.boothId === m0.b.id); return {t:'<b>' + esc(m0.b.name) + '</b> 줄서기(#' + t.no + ')를 취소할까요? 다시 서면 맨 뒤로 가요.', btn:[{l:'취소하기', a:'do:cancel:' + t.id, main:true, warn:true}, {l:'아니요', a:'do:no'}]}; }
+  if (m0 && aiHas(q, ['취소']) && !act.some(t => t.boothId === m0.b.id)) return {t:'<b>' + esc(m0.b.name) + '</b>에는 줄 서 있지 않아요.' + (act.length ? ' 지금 줄 서 있는 곳은 아래와 같아요.' : ''), list:act.map(t => S.d[t.boothId]).filter(Boolean)};
+  // "다크모드"만 말했을 때
+  if (/^(다크모드|다크|어두운모드|야간모드)$/.test(q)){ try { localStorage.setItem('nowa.theme', 'dark'); } catch(e){} themeApply('dark'); return {t:'🌙 어두운 테마로 바꿨어요.'}; }
+  return null;
+}
+/* 조사 다듬기: "떡볶이 가게은(는)" → "떡볶이 가게는" */
+function aiJosa(html){
+  return String(html || '').replace(/([가-힣A-Za-z0-9)+]+)((?:<\/b>)?)(은\(는\)|이\(가\)|을\(를\)|과\(와\)|와\(과\)|으로\(로\))/g, (all, w, tag, j) => {
+    const c = w.charCodeAt(w.length - 1); let bat;
+    if (c >= 0xAC00 && c <= 0xD7A3) bat = (c - 0xAC00) % 28; else bat = /[013678lmnr]$/i.test(w) ? 1 : 0;
+    const pick = {'은(는)':['는','은'], '이(가)':['가','이'], '을(를)':['를','을'], '과(와)':['와','과'], '와(과)':['와','과'], '으로(로)':['로', bat === 8 ? '로' : '으로']}[j];
+    return w + tag + (bat ? pick[1] : pick[0]);
+  });
+}
+
 function aiAnswer(raw){
   const q = aiNorm(raw);
   if (!q) return {t:'궁금한 걸 적어 주세요.'};
@@ -703,6 +823,7 @@ function aiAnswer(raw){
   if (aiHas(q, ['알림켜','소리켜','진동켜','알림다시'])){ if (!S.sound) H.sound(); return {t:'🔔 호출 소리와 진동을 켰어요.'}; }
   if (aiHas(q, ['다크모드켜','다크로','어둡게','다크모드로','검은화면'])){ try { localStorage.setItem('nowa.theme', 'dark'); } catch(e){} themeApply('dark'); return {t:'🌙 어두운 테마로 바꿨어요.'}; }
   if (aiHas(q, ['밝게','라이트모드','다크모드꺼','하얀화면'])){ try { localStorage.setItem('nowa.theme', 'light'); } catch(e){} themeApply('light'); return {t:'☀️ 밝은 테마로 바꿨어요.'}; }
+  { const x = aiExtra(q, raw, {named, act, openL, all}); if (x) return x; }
   // --- 동선 짜기 ---
   if (aiHas(q, ['코스','동선','돌고싶','순서짜','어디부터','투어','곳돌','군데돌','다돌'])){
     const n = Math.min(5, Math.max(2, +((q.match(/(\d)(곳|군데|개)/) || [])[1]) || 3));
@@ -833,7 +954,7 @@ function aiMsgHtml(m){
   if (m.me) return '<div class="ai-me">' + esc(m.t) + '</div>';
   if (m.sep) return '<div class="ai-sep"><span>여기까지 지난 대화예요</span></div>';
   if (m.gen) return '<div class="ai-bot ai-genm" data-gen="' + m.gen + '"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div class="ai-bb"><p class="ai-gtxt">' + mdlTextHtml(m) + '</p>' +
-    '<p class="ai-src ai-gfoot"><span class="mdl-nm">Nowa AI ' + mdlGet(m.mk).name + '</span>' + (mdlGet(m.mk).beta ? '<span class="beta">BETA</span>' : '') + (m.live ? '<button class="ai-stop" data-ai-stop>멈추기</button>' : '<span>AI가 만든 답이라 틀릴 수 있어요</span>') + '</p></div></div>';
+    '<p class="ai-src ai-gfoot">' + mdlLogo(m.mk, 16) + '<span class="mdl-nm">Nowa AI ' + mdlFull(mdlGet(m.mk)) + '</span>' + (mdlGet(m.mk).beta ? '<span class="beta">BETA</span>' : '') + (m.live ? '<button class="ai-stop" data-ai-stop>멈추기</button>' : '<span>AI가 만든 답이라 틀릴 수 있어요</span>') + '</p></div></div>';
   return '<div class="ai-bot"><span class="ai-av" aria-hidden="true">' + Q.MARK + '</span><div class="ai-bb"><p>' + m.t + '</p>' +
     (aiListOf(m).length ? '<div class="ai-list">' + aiListOf(m).map(aiRow).join('') + '</div>' : '') +
     (m.btn ? '<div class="ai-acts">' + m.btn.map(b => '<button class="ai-act' + (b.main ? ' main' : '') + (b.warn ? ' warn' : '') + '" data-ai-go="' + esc(b.a) + '"' + (m.used ? ' disabled' : '') + '>' + b.l + '</button>').join('') + '</div>' : '') +
@@ -954,10 +1075,12 @@ function aiMic(){
   rec.onend = end;
   try { rec.start(); } catch(e){ end(); }
 }
+/* 점검용: 질문-답 테스트에서 쓰도록 내보내요 */
+window.__nowaAI = {answer: q => aiAnswer(q), asked: q => mdlAsked(q), reset: () => { AI.ctx = null; }};
 function aiAsk(text){
   text = String(text || '').trim().slice(0, 60); if (!text || AI.busy || AI.gen) return;
   AI.log.push({me:true, t:text}); AI.busy = true; aiPaint();
-  const t0 = Date.now(); let ans; try { ans = mdlAsked(text) || aiAnswer(text); } catch(e){ ans = {t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'}; }
+  const t0 = Date.now(); let ans; try { ans = mdlAsked(text) || aiAnswer(text); if (ans && ans.t) ans.t = aiJosa(ans.t); } catch(e){ ans = {t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'}; }
   Promise.resolve(ans).catch(() => ({t:'앗, 잠깐 문제가 생겼어요. 다시 물어봐 주세요.'})).then(r => {
     // 규칙이 모르는 질문 → 베타 모델이 준비됐으면 모델이 답해요
     if (r && r.fb && MDL.sel !== 'core' && MDL.st === 'ready'){ AI.busy = false; mdlGen(text); return; }
@@ -992,13 +1115,24 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
    Core = 정해 둔 규칙. Mini/Plus = 폰 브라우저 안에서 돌아가는 작은 AI (베타).
    베타 모델은 규칙이 모르는 질문에만 답해요. 대기 시간·줄서기·안전 관련은 항상 규칙이 먼저예요. */
 const AI_MODELS = [
-  {k:'core', name:'Lumen', tag:'빠르고 정확한 기본 모델', desc:'정해 둔 규칙과 실시간 대기 정보로 바로 답해요. 받을 것이 없어요.', size:'0MB'},
-  {k:'mini', name:'Halo', beta:true, tag:'폰 안에서 생각하는 작은 AI', repo:'onnx-community/Qwen3-0.6B-ONNX', desc:'Lumen이 모르는 질문에 직접 문장을 만들어 답해요.', size:'약 0.5GB', bytes:5.6e8,
+  {k:'core', name:'Lumen', ver:'2.0', tag:'빠르고 정확한 기본 모델', desc:'정해 둔 규칙과 실시간 대기 정보로 바로 답해요. 받을 것이 없어요.', size:'0MB'},
+  {k:'mini', name:'Halo', ver:'1.1', beta:true, tag:'폰 안에서 생각하는 작은 AI', repo:'onnx-community/Qwen3-0.6B-ONNX', desc:'Lumen이 모르는 질문에 직접 문장을 만들어 답해요.', size:'약 0.5GB', bytes:5.6e8,
     // 아이폰·아이패드 사파리는 큰 그래픽 메모리를 쓰면 페이지를 강제로 꺼서, 더 가벼운 모델(LFM2.5 350M, 한국어 지원)로 바꿔요
     ios:{repo:'onnx-community/LFM2.5-350M-ONNX', size:'약 0.3GB', bytes:3.2e8, gen:{temperature:0.3, top_p:0.9, repetition_penalty:1.05}, note:'아이폰용 가벼운 버전'}},
-  {k:'plus', name:'Zenith', beta:true, heavy:true, tag:'가장 똑똑한 Nowa AI', repo:'onnx-community/Qwen3-1.7B-ONNX', desc:'Halo보다 말을 잘하지만 무거워요. 노트북이나 최신 폰에서 써 주세요.', size:'약 1.3GB', bytes:1.35e9, noIOS:true}
+  {k:'plus', name:'Zenith', ver:'1.0', beta:true, heavy:true, tag:'가장 똑똑한 Nowa AI', repo:'onnx-community/Qwen3-1.7B-ONNX', desc:'Halo보다 말을 잘하지만 무거워요. 노트북이나 최신 폰에서 써 주세요.', size:'약 1.3GB', bytes:1.35e9, noIOS:true}
 ];
 const MDL_KEY = 'nowa.model';
+// 모델별 로고: Lumen = 빛 한 줄기(반짝임), Halo = 빛의 고리, Zenith = 꼭대기의 별
+const MDL_LOGO = {
+  core:{c:['#ffb547','#ff7a3d'], d:'<path d="M12 3.2c.5 3.9 1.9 6.3 5.6 8.8-3.7 2.5-5.1 4.9-5.6 8.8-.5-3.9-1.9-6.3-5.6-8.8 3.7-2.5 5.1-4.9 5.6-8.8z" fill="#fff"/><circle cx="18" cy="6" r="1.3" fill="#fff" opacity=".85"/>'},
+  mini:{c:['#8b7bff','#4f8bff'], d:'<circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="1.9" fill="#fff"/><circle cx="17.2" cy="7.4" r="1.5" fill="#fff" opacity=".9"/>'},
+  plus:{c:['#1ec8a5','#3a5bff'], d:'<path d="M4.5 18.5 10 9.8l2.6 4 1.9-2.7 5 7.4z" fill="#fff"/><path d="M15.5 3.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="#fff"/>'}
+};
+function mdlLogo(k, px){
+  const L = MDL_LOGO[k] || MDL_LOGO.core, id = 'mg-' + k;
+  return '<svg class="mdl-logo" width="' + px + '" height="' + px + '" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + L.c[0] + '"/><stop offset="1" stop-color="' + L.c[1] + '"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#' + id + ')"/>' + L.d + '</svg>';
+}
+const mdlFull = m => m.name + ' <span class="mdl-ver">' + m.ver + '</span>';
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // 이 기기에서 실제로 쓸 모델 정보 (아이폰이면 가벼운 버전)
 const mdlRun = m => (IS_IOS && m.ios) ? Object.assign({}, m, m.ios) : m;
@@ -1031,7 +1165,7 @@ async function mdlCached(m){
 }
 const mdlGet = k => AI_MODELS.find(m => m.k === k) || AI_MODELS[0];
 const mdlName = k => 'Nowa AI ' + mdlGet(k).name;
-const mdlTag = k => { const m = mdlGet(k || MDL.sel); return '<span class="mdl-nm">' + m.name + '</span>' + (m.beta ? '<span class="beta">BETA</span>' : ''); };
+const mdlTag = k => { const m = mdlGet(k || MDL.sel); return mdlLogo(m.k, 18) + '<span class="mdl-nm">' + mdlFull(m) + '</span>' + (m.beta ? '<span class="beta">BETA</span>' : ''); };
 const mbTxt = b => b >= 1e9 ? (b / 1e9).toFixed(1) + 'GB' : Math.round(b / 1e6) + 'MB';
 function mdlState(){
   if (MDL.sel === 'core') return '';
@@ -1053,7 +1187,7 @@ function mdlStart(k){
   if (IS_IOS && m.noIOS){ MDL.st = 'error'; MDL.err = '아이폰·아이패드에서는 메모리 한도 때문에 Zenith를 쓸 수 없어요. Halo를 써 주세요.'; mdlPaint(); return; }
   if (IS_IOS) mdlCleanIOS();
   if (!window.Worker){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
-  let w; try { w = new Worker('nowa-mini-worker.js?v=53', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
+  let w; try { w = new Worker('nowa-mini-worker.js?v=55', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
   MDL.w = w; MDL.st = 'loading'; MDL.pct = 0; MDL.loaded = 0; MDL.total = 0; MDL.err = ''; MDL.slow = !navigator.gpu; MDL.hist = [];
   w.onmessage = e => mdlMsg(e.data || {}, w);
   w.onerror = () => { if (MDL.w !== w) return; if (MDL.ask){ const m = MDL.ask; MDL.ask = null; AI.gen = null; m.live = false; m.raw = m.raw || '앗, 답을 만들다가 멈췄어요. 다시 물어봐 주세요.'; aiPaint(); } MDL.st = 'error'; MDL.err = '모델 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; mdlPaint(); };
@@ -1095,7 +1229,21 @@ function mdlSafe(t, q){
   const n = aiNorm(t);
   if (!t.trim()) return '음, 그건 대답하기 어려워요. 축제에 대해 물어봐 주세요!';
   if (AI_WEIRD.some(w => n.indexOf(w) >= 0) || Q.hasBad(t)) return '그 내용은 대답하기 어려워요. 축제 이야기를 해 볼까요?';
+  if (!mdlGood(t)) return '음, 그건 제가 잘 모르겠어요 🙏 대기 시간, 줄서기, 부스 추천, 날씨는 정확하게 알려 드릴 수 있어요!';
   return t;
+}
+// 작은 모델이 엉뚱한 글을 만들면 걸러요: 한글이 너무 적거나, 한자·일본어가 섞이거나, 같은 말을 되풀이하거나, 너무 짧을 때
+function mdlGood(t){
+  const s = String(t || '').replace(/\*\*/g, '');
+  const ko = (s.match(/[가-힣]/g) || []).length, letters = (s.match(/[가-힣A-Za-z\u3040-\u30ff\u4e00-\u9fff]/g) || []).length;
+  if (ko < 4) return false;
+  if (letters && ko / letters < 0.6) return false;
+  if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(s)) return false;
+  const words = s.split(/\s+/).filter(w => w.length > 1); const seen = {}; let rep = 0;
+  words.forEach(w => { seen[w] = (seen[w] || 0) + 1; if (seen[w] === 3) rep++; });
+  if (words.length > 8 && rep >= 2) return false;
+  if (/(.{4,})\1\1/.test(s.replace(/\s/g, ''))) return false;
+  return true;
 }
 function mdlTextHtml(m){
   const t = m.raw || '';
@@ -1123,7 +1271,7 @@ function mdlAsked(text){
   const q = aiNorm(text);
   if (!(aiHas(q, ['모델','버전']) && aiHas(q, ['무슨','뭐','어떤','몇','알려','뭔']))) return null;
   const m = mdlGet(MDL.sel);
-  return {t:'지금은 <b>Nowa AI ' + m.name + '</b>' + (m.beta ? ' (베타)' : '') + ' 모델로 답하고 있어요. ' + (m.beta ? '이 폰 안에서 직접 돌아가는 작은 AI예요.' : '정해 둔 규칙과 실시간 대기 정보로 답해요.') + '<br>위쪽 모델 이름을 누르면 바꿀 수 있어요.', btn:[{l:'모델 바꾸기', a:'mdl'}]};
+  return {t:'지금은 <b>Nowa AI ' + m.name + ' ' + m.ver + '</b>' + (m.beta ? ' (베타)' : '') + ' 모델로 답하고 있어요. ' + (m.beta ? '이 폰 안에서 직접 돌아가는 작은 AI예요.' : '정해 둔 규칙과 실시간 대기 정보로 답해요.') + '<br>위쪽 모델 이름을 누르면 바꿀 수 있어요.', btn:[{l:'모델 바꾸기', a:'mdl'}]};
 }
 function mdlPaint(){
   document.querySelectorAll('[data-mdl-st]').forEach(el => { el.textContent = mdlState(); });
@@ -1145,7 +1293,7 @@ function mdlCardHtml(m0){
   }
   if (MDL.crashed && MDL.crashed.k === m.k && !on) st = '<small class="mdl-st bad">⚠️ ' + esc(MDL.err) + (m.k === 'plus' ? ' Halo를 써 보세요.' : ' 노트북이나 최신 폰에서 써 주세요.') + '</small>';
   return '<div class="mdl-card' + (on ? ' on' : '') + (blocked ? ' off' : '') + '">' +
-    '<button class="mdl-pick" data-mdl-pick="' + m.k + '" aria-pressed="' + on + '"><span class="mdl-rad" aria-hidden="true"></span><span class="mdl-tx"><b><span class="mdl-pre">Nowa AI</span> ' + m.name + (m.beta ? '<span class="beta">BETA</span>' : '') + '</b><i class="mdl-tag">' + m.tag + '</i><small>' + m.desc + '</small><em>' + (blocked ? '아이폰·아이패드에서는 쓸 수 없어요' : m.size + (m.beta ? ' · 처음 한 번 받아요' : ' · 기본') + (m.note ? ' · ' + m.note : '')) + '</em></span></button>' +
+    '<button class="mdl-pick" data-mdl-pick="' + m.k + '" aria-pressed="' + on + '"><span class="mdl-rad" aria-hidden="true"></span>' + mdlLogo(m.k, 40) + '<span class="mdl-tx"><b><span class="mdl-pre">Nowa AI</span> ' + mdlFull(m) + (m.beta ? '<span class="beta">BETA</span>' : '') + '</b><i class="mdl-tag">' + m.tag + '</i><small>' + m.desc + '</small><em>' + (blocked ? '아이폰·아이패드에서는 쓸 수 없어요' : m.size + (m.beta ? ' · 처음 한 번 받아요' : ' · 기본') + (m.note ? ' · ' + m.note : '')) + '</em></span></button>' +
     (ask ? '<div class="mdl-warn"><b>⚠️ 베타 모델이에요</b><ul><li>답이 틀리거나 어색할 수 있어요.</li><li><b>' + m.size + '</b>를 받아요. 꼭 <b>와이파이</b>에서 받아 주세요.</li>' + (m.heavy ? '<li>메모리를 많이 써서 오래된 폰에서는 꺼질 수 있어요.</li>' : '') + (!navigator.gpu ? '<li>이 브라우저는 그래픽 가속이 없어서 답이 느릴 거예요.</li>' : '') + '<li>대기 시간·줄서기는 지금처럼 규칙이 정확하게 답해요.</li></ul><div class="mdl-btns"><button class="btn" data-mdl-go="' + m.k + '">받고 쓰기</button><button class="btn ghost" data-mdl-no>취소</button></div></div>' : '') +
     st + '</div>';
 }
