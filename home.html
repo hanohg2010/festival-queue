@@ -13,7 +13,7 @@
    IDEA: 축제 번호표 — 줄 대신 폰이 기다려 준다
    PICTURE: 스크롤에 따라 화면이 바뀌는 폰, 직접 눌러 보는 번호표
    COLOUR and TYPE: 흰 바탕, 토스 블루, 노랑 포인트 / Noto Sans KR 굵게
-   LAYOUT: 히어로 → 숫자 띠 → 스크롤 이야기 → 체험판 → 운영자 체험 → 질문 → 배너 */
+   LAYOUT: 히어로 → 숫자 띠 → 스크롤 이야기 → 체험판 → Nowa AI → 운영자 체험 → 질문 → 배너 */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101014);--card:light-dark(#fff,#1E2027);--panel:light-dark(#F2F4F6,#17181D);--hdr:light-dark(rgba(255,255,255,.86),rgba(16,16,20,.86));--b:#3182F6;--bd:#1B64DA;--ink:light-dark(#191F28,#F2F4F6);--g7:light-dark(#333D4B,#D1D6DB);--g6:light-dark(#4E5968,#B0B8C1);--g5:light-dark(#6B7684,#9EA6B0);--g4:#8B95A1;--g2:light-dark(#E5E8EB,#2C2F36);--g1:light-dark(#F2F4F6,#23252B);--g0:light-dark(#F9FAFB,#15161A);--soft:light-dark(#E8F3FF,#16263F);--okc:light-dark(#00A661,#2FD38A);--mid:light-dark(#B45309,#F5A524);--hot:light-dark(#D22030,#FF6B78)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -263,6 +263,36 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 @media (max-width:900px){.story{grid-template-columns:minmax(0,1fr)}.stick{display:none}.step{min-height:0;opacity:1;padding:40px 0}.step .mini{display:flex;flex-direction:column;gap:12px;background:var(--panel);border-radius:28px;padding:24px;margin-top:28px;max-width:420px}.demo,.op{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:720px){.links{display:none}nav{justify-content:space-between}.hnoti{margin-left:-150px;top:-10px;width:300px}.stage{height:420px}section{padding:88px 0}.nums{grid-template-columns:minmax(0,1fr);padding-top:56px}.box{padding:26px}.tiles{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}h2 .wd{opacity:1;transform:none}.mq div{transform:none!important}*{animation:none!important;transition:none!important}.rv,h1 .w{opacity:1;transform:none}.snow{display:none}}
+
+/* Nowa AI 소개 */
+.aiw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:48px;align-items:start}
+.aif{display:flex;flex-direction:column;gap:12px}
+.aii{display:flex;gap:16px;align-items:flex-start;background:var(--panel);border-radius:24px;padding:22px 24px}
+.aii>span{font-size:30px;line-height:1;flex:none}
+.aii b{font-size:18px;font-weight:800}.aii p{margin:6px 0 0;color:var(--g6);font-size:15px;line-height:1.6}
+.aip{background:var(--panel);border-radius:32px;padding:18px;display:flex;flex-direction:column;min-height:520px}
+.aih{display:flex;gap:12px;align-items:center;padding:6px 6px 14px;border-bottom:1px solid var(--g1)}
+.aiav{width:40px;height:40px;border-radius:14px;background:var(--card);display:grid;place-items:center}.aiav svg{width:28px}
+.aih b{display:block;font-size:17px}.aih small{display:inline-block;margin-top:2px;padding:1px 9px;border-radius:99px;border:1px solid var(--g1);font-size:12px;font-weight:700;color:var(--g6)}
+.ail{flex:1;display:flex;flex-direction:column;gap:10px;padding:16px 4px;min-height:340px}
+.ail .me{align-self:flex-end;max-width:80%;background:var(--b);color:#fff;padding:11px 16px;border-radius:20px 20px 6px 20px;font-weight:700;font-size:15px;animation:aiPop .35s cubic-bezier(.34,1.56,.64,1)}
+.ail .bot{align-self:flex-start;max-width:88%;background:var(--card);padding:13px 16px;border-radius:20px 20px 20px 6px;font-size:15px;line-height:1.6;animation:aiPop .4s cubic-bezier(.34,1.56,.64,1)}
+.ail .bot b{color:var(--b)}
+.ail .bot .act{display:inline-block;margin-top:10px;padding:8px 14px;border-radius:12px;background:var(--b);color:#fff;font-weight:800;font-size:14px}
+.ail .dots{align-self:flex-start;background:var(--card);padding:14px 18px;border-radius:20px;display:flex;gap:5px}
+.ail .dots i{width:7px;height:7px;border-radius:50%;background:var(--g6);opacity:.5;animation:aiDot 1s infinite}.ail .dots i:nth-child(2){animation-delay:.15s}.ail .dots i:nth-child(3){animation-delay:.3s}
+@keyframes aiPop{from{opacity:0;transform:translateY(10px) scale(.92)}}
+@keyframes aiDot{50%{opacity:1;transform:translateY(-3px)}}
+.aic{display:flex;gap:8px;flex-wrap:wrap;padding:4px}
+.aic button{border:1px solid var(--g1);background:var(--card);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .2s}
+.aic button:hover{transform:translateY(-2px)}.aic button:disabled{opacity:.45;cursor:default;transform:none}
+.aim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.aimc{background:var(--card);border:1px solid var(--g1);border-radius:28px;padding:28px}
+.aimn{margin:0;font-size:15px;font-weight:600;color:var(--g6)}.aimn b{font-size:24px;font-weight:900;color:var(--ink);margin-left:2px}
+.aimn i{margin-left:8px;padding:2px 8px;border-radius:8px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,#FF7A59,#FF3D7F);vertical-align:4px}
+.aimt{margin:10px 0 0;font-weight:800;color:var(--b);font-size:15px}.aimd{margin:8px 0 0;color:var(--g6);font-size:15px;line-height:1.65}
+.ain{margin:20px 0 0;color:var(--g6);font-size:14px;text-align:center}
+@media (max-width:900px){.aiw,.aim{grid-template-columns:minmax(0,1fr)}.aip{min-height:480px}}
 </style>
 </head>
 <body class="wait">
@@ -273,7 +303,7 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 <p>줄 서지 말고, 놀다가 오세요</p></div></div>
 <header id="top"><div class="in"><nav>
 <a class="logo" href="#top" aria-label="Nowa 맨 위로"><svg aria-hidden="true" class="mk" xmlns="http://www.w3.org/2000/svg" viewBox="80 110 372 280"><path d="M140 153 H372 A44 44 0 0 1 416 197 V238 A30 30 0 0 0 416 298 V339 A44 44 0 0 1 372 383 H140 A44 44 0 0 1 96 339 V298 A30 30 0 0 0 96 238 V197 A44 44 0 0 1 140 153 Z" fill="#1B64DA"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#3182F6"/><path d="M206 312V200L306 312V200" transform="translate(0 -1)" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><circle cx="408" cy="150" r="30" fill="#fff"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></svg><svg role="img" aria-label="Nowa" class="wm" xmlns="http://www.w3.org/2000/svg" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#3182F6" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-<div class="links"><a href="#story">기능</a><a href="#try">체험하기</a><a href="#booth">부스 운영</a><a href="#faq">자주 묻는 질문</a></div>
+<div class="links"><a href="#story">기능</a><a href="#try">체험하기</a><a href="#ai">Nowa AI</a><a href="#booth">부스 운영</a><a href="#faq">자주 묻는 질문</a></div>
 <a class="btn" href="https://hanohg2010.github.io/festival-queue/visitor.html">줄 서러 가기</a>
 </nav></div><div class="prog" id="prog"></div></header>
 
@@ -300,7 +330,7 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 <div class="bt-vis bt-list"><div class="row"><span class="nm">보드게임 카페</span><span class="w ok">바로 입장</span></div><div class="row"><span class="nm">컴퓨터 동아리</span><span class="w mid">약 12분</span></div><div class="row"><span class="nm">과학 실험 부스</span><span class="w mid">약 15분</span></div><div class="row"><span class="nm">방탈출</span><span class="w hot">약 60분</span></div></div></div>
 <div class="bt bt-b rv"><p class="bt-k">02</p><h3>호출 알림</h3><p class="bt-s">차례가 되면 소리와 진동으로</p>
 <div class="bt-vis"><div class="nrow bt-noti"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><div class="nt">Nowa · 지금</div><div class="nb">김노와 님, 차례예요!</div></div></div></div></div>
-<div class="bt bt-c rv"><p class="bt-k">03</p><h3>Nowa AI</h3><p class="bt-s">어디 갈지 물어보세요</p>
+<div class="bt bt-c rv"><p class="bt-k">03</p><h3>Nowa AI</h3><p class="bt-s">물어보고, 시키고, 코스까지</p>
 <div class="bt-vis bt-chat"><span class="me">지금 어디 가?</span><span class="bot">보드게임 카페가 바로 입장이에요</span></div></div>
 <div class="bt bt-d rv"><p class="bt-k">04</p><h3>한 줄 후기</h3><p class="bt-s">표정 하나로 끝</p>
 <div class="bt-vis bt-faces"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFC81E"/><circle cx="8.5" cy="10" r="1.4" fill="#191F28"/><circle cx="15.5" cy="10" r="1.4" fill="#191F28"/><path d="M8 15q4 4 8 0" fill="none" stroke="#191F28" stroke-width="1.6" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFD54A"/><circle cx="8.5" cy="10" r="1.4" fill="#191F28"/><circle cx="15.5" cy="10" r="1.4" fill="#191F28"/><path d="M8 15q4 3 8 0" fill="none" stroke="#191F28" stroke-width="1.6" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#E5E8EB"/><circle cx="8.5" cy="10" r="1.4" fill="#191F28"/><circle cx="15.5" cy="10" r="1.4" fill="#191F28"/><path d="M8 15h8" fill="none" stroke="#191F28" stroke-width="1.6" stroke-linecap="round"/></svg></div></div>
@@ -334,6 +364,29 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 <div id="dView"></div>
 </div>
 </div>
+</div></section>
+
+<section id="ai"><div class="in">
+<div class="rv"><p class="eye">새로 생겼어요 · Nowa AI</p><h2>물어보면 답하고,<br>시키면 대신 해요</h2><p class="p">대기현황 앱 아래 메뉴의 <b>Nowa AI</b>를 눌러 보세요. 실시간 대기 정보를 보고 어디로 갈지 골라 주고, 줄서기까지 대신 해 줘요.</p></div>
+<div class="aiw">
+<div class="aif rv l">
+<div class="aii"><span>💬</span><div><b>궁금한 걸 물어보세요</b><p>"지금 어디 가면 좋아?" "방탈출 몇 분이야?"</p></div></div>
+<div class="aii"><span>✋</span><div><b>시키면 대신 해 줘요</b><p>"방탈출 2명 줄 서 줘" "알림 꺼 줘" "다크 모드로 바꿔 줘"</p></div></div>
+<div class="aii"><span>🗺️</span><div><b>코스와 날씨까지</b><p>"3곳 돌고 싶어" 하면 기다리는 시간이 짧은 순서로 코스를 짜 줘요.</p></div></div>
+<div class="aii"><span>🎤</span><div><b>말로 묻고, 대화는 남아요</b><p>마이크로 말해도 되고, 나눈 대화는 내 폰에만 저장돼요.</p></div></div>
+</div>
+<div class="aip rv r" aria-label="Nowa AI 대화 예시">
+<div class="aih"><span class="aiav"><svg viewBox="80 112 372 280" aria-hidden="true"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#3182F6"/><path d="M206 312V200L306 312V200" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Nowa AI</b><small id="aiModel">Lumen</small></div></div>
+<div class="ail" id="aiLog"></div>
+<div class="aic" id="aiChips"><button type="button" data-q="0">지금 어디 가면 좋아?</button><button type="button" data-q="1">3곳 돌고 싶어</button><button type="button" data-q="2">방탈출 2명 줄 서 줘</button></div>
+</div>
+</div>
+<div class="aim">
+<div class="aimc rv"><p class="aimn">Nowa AI <b>Lumen</b></p><p class="aimt">빠르고 정확한 기본 모델</p><p class="aimd">정해 둔 규칙과 실시간 대기 정보로 바로 답해요. 받을 것이 없어요.</p></div>
+<div class="aimc rv" style="transition-delay:.08s"><p class="aimn">Nowa AI <b>Halo</b><i>BETA</i></p><p class="aimt">폰 안에서 생각하는 작은 AI</p><p class="aimd">Lumen이 모르는 질문에 직접 문장을 만들어 답해요. 질문이 폰 밖으로 나가지 않아요.</p></div>
+<div class="aimc rv" style="transition-delay:.16s"><p class="aimn">Nowa AI <b>Zenith</b><i>BETA</i></p><p class="aimt">가장 똑똑한 Nowa AI</p><p class="aimd">말을 가장 잘하지만 무거워요. 노트북이나 최신 폰에서 써 보세요.</p></div>
+</div>
+<p class="ain">BETA 모델은 앱의 설정 → AI 모델에서 고를 수 있어요. 대기 시간과 줄서기는 언제나 Lumen이 정확하게 답해요.</p>
 </div></section>
 
 <section id="booth" class="dark"><div class="in">
@@ -571,6 +624,31 @@ oRender();
     if (d) d.textContent = E.dday > 0 && E.dday < 100 ? E.label + '까지 ' + E.ddTxt : E.dday === 0 ? '오늘은 ' + (E.name || '축제') + '!' : E.label + '에서 만나요';
     if (f) f.textContent = (E.dateTxt ? E.dateTxt + ', ' : '') + (E.name || '축제') + '에서 만나요'; };
   Promise.resolve(Q.Data.init()).then(() => Q.Data.onEvent(apply, () => {})).catch(() => {});
+})();
+</script>
+<script>
+/* Nowa AI 대화 예시 */
+(function(){
+  const log = document.getElementById('aiLog'), chips = document.getElementById('aiChips'); if (!log) return;
+  const QA = [
+    ['지금 어디 가면 좋아?', '지금은 <b>과학 실험 부스</b>가 바로 입장이에요! 대기가 가장 짧아요. 🧪<br>그다음은 <b>보드게임 카페</b> (약 8분)예요.'],
+    ['3곳 돌고 싶어', '이렇게 돌면 기다리는 시간을 아낄 수 있어요.<br>1. <b>컴퓨터 동아리</b>에 줄 서 두기 (약 9분)<br>2. 그동안 <b>과학 실험 부스</b> 구경<br>3. 호출되면 컴퓨터 동아리로!'],
+    ['방탈출 2명 줄 서 줘', '<b>방탈출</b>에 2명으로 줄 설까요? 지금 약 12분이에요.<br><span class="act">네, 줄 서기</span>']
+  ];
+  let busy = false;
+  function ask(i){
+    if (busy) return; busy = true; [...chips.children].forEach(b => b.disabled = true);
+    while (log.children.length > 4) log.removeChild(log.firstChild);
+    const me = document.createElement('div'); me.className = 'me'; me.textContent = QA[i][0]; log.appendChild(me);
+    const d = document.createElement('div'); d.className = 'dots'; d.innerHTML = '<i></i><i></i><i></i>';
+    setTimeout(() => log.appendChild(d), 350);
+    setTimeout(() => { d.remove(); const b = document.createElement('div'); b.className = 'bot'; b.innerHTML = QA[i][1]; log.appendChild(b);
+      busy = false; [...chips.children].forEach(x => x.disabled = false); }, 1300);
+  }
+  chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { auto = false; ask(+b.dataset.q); } });
+  let auto = true;
+  const go = () => { log.innerHTML = ''; ask(0); setTimeout(() => { if (auto) ask(1); }, 3200); };
+  if ('IntersectionObserver' in window){ const o = new IntersectionObserver(es => { if (es[0].isIntersecting){ o.disconnect(); setTimeout(go, 400); } }, {threshold:.4}); o.observe(log); } else go();
 })();
 </script>
 </body>

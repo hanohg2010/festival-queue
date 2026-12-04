@@ -493,6 +493,20 @@ function mapBox(pins, extra, fl){
   return '<div class="mapscroll"><div class="mapbox plan' + (M3 ? ' m3' : '') + (extra ? ' ' + extra : '') + '"' + (extra ? ' data-act="mapTap"' : '') + '>' + planSvg(fl) + pins + '</div></div>';
 }
 const rn = (v, k) => '<span data-roll="' + v + '" data-k="' + k + '">' + v + '</span>';
+/* 바텀시트: 이미 열려 있으면 틀은 그대로 두고 내용만 바꿔요 (다시 올라오며 겹쳐 보이지 않게) */
+function sheetPut(host, scrimHtml, cls, body, key){
+  const cur = host.querySelector('.sheet');
+  if (cur && host.querySelector('.scrim')){
+    const changed = cur.dataset.key !== key;
+    cur.className = 'sheet' + (cls || '') + ' kept' + (changed ? ' swap' : '');
+    cur.dataset.key = key; cur.innerHTML = body;
+    const sc = host.querySelector('.scrim'), t = document.createElement('div'); t.innerHTML = scrimHtml;
+    const n = t.firstElementChild; if (n && sc){ n.classList.add('kept'); sc.replaceWith(n); }
+    if (changed) cur.scrollTop = 0;
+    return;
+  }
+  host.innerHTML = scrimHtml + '<div class="sheet' + (cls || '') + '" role="dialog" aria-modal="true" data-key="' + esc(key) + '">' + body + '</div>';
+}
 function ico(e){ return '<span class="te">' + esc(e) + '</span>'; }
 const LOGO = '<img class="logo" src="icon.svg" alt="" width="34" height="34">';
 /* ---------- 행사 이름·날짜 ---------- */
@@ -529,7 +543,7 @@ function initXmas(){
 }
 const MARK = '<span class="mkw"><img class="markimg" src="mark.svg" alt="" width="30" height="23">' + (XMAS ? HAT : '') + '</span>';
 const WORD = '<svg class=\"wordmark\" aria-hidden=\"true\" viewBox=\"-30 -182 654 214\"><path d=\"M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"44\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
-g.Q = {cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
