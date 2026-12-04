@@ -1174,3 +1174,20 @@ body.quiet .check circle,body.quiet .check path{animation:none!important;stroke-
 .mn-rule b{color:#fff}
 .mn-rule p{margin:10px 0 0;font-size:.85rem;color:#B0B8C1}
 .mdl-card.off{opacity:.5}.mdl-card.off .mdl-pick{cursor:not-allowed}
+/* v53: 카드 윗부분을 칸으로 나눠서 배지·태그·아이콘이 겹치지 않게 (윗줄: 배지 | 태그, 아랫칸: 아이콘) */
+.bc-top{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;gap:4px;padding:7px;place-items:initial}
+.bc-top>.bc-st{position:static;grid-column:1;grid-row:1;justify-self:start;white-space:nowrap}
+.bc-top>.bc-tags{position:static;grid-column:2;grid-row:1;justify-self:end;max-width:none;min-width:0}
+.bc-top>.bc-tags:empty{display:none}
+.bc-top>.bc-ico{grid-column:1/-1;grid-row:2;align-self:center;justify-self:center;font-size:clamp(1.5rem,7vw,2.3rem)}
+.bc-top>.bc-st:only-of-type+.bc-tags:empty+.bc-ico{grid-row:2}
+.bc-tag{white-space:nowrap}
+/* 좁은 폰: 윗칸이 내용보다 작아지지 않게(카드가 조금 길어져도 됨), 아이콘은 살짝 작게 */
+.bcard{height:auto;min-height:0}
+.bc-top{flex:1 0 auto;min-height:72px}
+.bc-top>.bc-ico{font-size:clamp(1.45rem,6.4vw,2.3rem)}
+@media (max-width:400px){.bc-top{padding:6px;gap:3px}.bc-st,.bc-tag{font-size:.62rem;padding:2px 7px}}
+/* 카드 비율은 윗칸(16:9)에만 주고, 아래 글자 칸은 내용만큼 — 어떤 폭에서도 잘리거나 겹치지 않게 */
+.bcard{aspect-ratio:auto}
+.bc-top{flex:none;aspect-ratio:16/10;min-height:76px}
+.bc-bot{flex:none}
