@@ -286,7 +286,7 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 .aic{display:flex;gap:8px;flex-wrap:wrap;padding:4px}
 .aic button{border:1px solid var(--g1);background:var(--card);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .2s}
 .aic button:hover{transform:translateY(-2px)}.aic button:disabled{opacity:.45;cursor:default;transform:none}
-.aim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.aim{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}@media (max-width:1100px){.aim{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .aimc{background:var(--card);border:1px solid var(--g1);border-radius:28px;padding:28px}
 .aimn{margin:0;font-size:15px;font-weight:600;color:var(--g6)}.aimn b{font-size:24px;font-weight:900;color:var(--ink);margin-left:2px}
 .aimn i{margin-left:8px;padding:2px 8px;border-radius:8px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,#FF7A59,#FF3D7F);vertical-align:4px}
@@ -320,6 +320,15 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 .icredit{position:absolute;left:0;right:0;bottom:36px;text-align:center;color:rgba(255,255,255,.85);font-size:15px;font-weight:600;letter-spacing:.06em;opacity:0;animation:iCredit .6s ease 1.1s forwards}
 .icredit b{color:#fff}
 @keyframes iCredit{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:420px){.bento{grid-template-columns:minmax(0,1fr)}.bento>.bt{grid-column:auto!important;grid-row:auto!important}nav .btn,.nav .btn,header .btn{white-space:nowrap;padding-left:14px;padding-right:14px}.lby{display:none}}
+.navr{display:flex;align-items:center;gap:8px}
+.mbtn{display:none;width:42px;height:42px;border:0;border-radius:12px;background:#F2F4F6;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.mbtn i{display:block;width:18px;height:2px;border-radius:2px;background:#333D4B;transition:transform .25s,opacity .25s}
+body.mopen .mbtn i:nth-child(1){transform:translateY(6px) rotate(45deg)}body.mopen .mbtn i:nth-child(2){opacity:0}body.mopen .mbtn i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+.mmenu{display:none}
+@media (max-width:900px){.mbtn{display:flex}.mmenu{position:fixed;left:12px;right:12px;top:70px;z-index:60;background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.18);padding:8px;flex-direction:column;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .2s,transform .2s;display:flex}
+body.mopen .mmenu{opacity:1;transform:none;pointer-events:auto}
+.mmenu a{padding:14px 16px;border-radius:12px;font-weight:700;color:#191F28;text-decoration:none}.mmenu a:active{background:#F2F4F6}}
 </style>
 </head>
 <body class="wait">
@@ -331,8 +340,9 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 <header id="top"><div class="in"><nav>
 <a class="logo" href="#top" aria-label="Nowa 맨 위로"><svg aria-hidden="true" class="mk" xmlns="http://www.w3.org/2000/svg" viewBox="80 110 372 280"><path d="M140 153 H372 A44 44 0 0 1 416 197 V238 A30 30 0 0 0 416 298 V339 A44 44 0 0 1 372 383 H140 A44 44 0 0 1 96 339 V298 A30 30 0 0 0 96 238 V197 A44 44 0 0 1 140 153 Z" fill="#1B64DA"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#3182F6"/><path d="M206 312V200L306 312V200" transform="translate(0 -1)" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><circle cx="408" cy="150" r="30" fill="#fff"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></svg><svg role="img" aria-label="Nowa" class="wm" xmlns="http://www.w3.org/2000/svg" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#3182F6" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lby">by Ctrl+C</span></a>
 <div class="links"><a href="#story">기능</a><a href="#try">체험하기</a><a href="#ai">Nowa AI</a><a href="#booth">부스 운영</a><a href="#club">만든 사람들</a><a href="#faq">자주 묻는 질문</a></div>
-<a class="btn" href="https://hanohg2010.github.io/festival-queue/visitor.html">줄 서러 가기</a>
-</nav></div><div class="prog" id="prog"></div></header>
+<span class="navr"><a class="btn" href="https://hanohg2010.github.io/festival-queue/visitor.html">줄 서러 가기</a><button class="mbtn" type="button" aria-label="메뉴 열기" aria-expanded="false" onclick="var o=document.body.classList.toggle('mopen');this.setAttribute('aria-expanded',o)"><i></i><i></i><i></i></button></span>
+</nav>
+<div class="mmenu" onclick="if(event.target.tagName==='A'){document.body.classList.remove('mopen');document.querySelector('.mbtn').setAttribute('aria-expanded','false')}"><a href="#story">기능</a><a href="#try">체험하기</a><a href="#ai">Nowa AI</a><a href="#booth">부스 운영</a><a href="#club">만든 사람들</a><a href="#faq">자주 묻는 질문</a></div></div><div class="prog" id="prog"></div></header>
 
 <main>
 <div class="hero"><div class="in">
@@ -410,9 +420,10 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 </div>
 </div>
 <div class="aim">
-<div class="aimc rv"><svg class="aiml" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hl-Lumen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#ff7a3d"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#hl-Lumen)"/><path d="M12 3.2c.5 3.9 1.9 6.3 5.6 8.8-3.7 2.5-5.1 4.9-5.6 8.8-.5-3.9-1.9-6.3-5.6-8.8 3.7-2.5 5.1-4.9 5.6-8.8z" fill="#fff"/><circle cx="18" cy="6" r="1.3" fill="#fff" opacity=".85"/></svg><p class="aimn">Nowa AI <b>Lumen</b> <span class="aimv">2.1</span></p><p class="aimt">빠르고 정확한 기본 모델</p><p class="aimd">정해 둔 규칙과 실시간 대기 정보로 바로 답해요. 받을 것이 없어요.</p></div>
-<div class="aimc rv" style="transition-delay:.08s"><svg class="aiml" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hl-Halo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#4f8bff"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#hl-Halo)"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="1.9" fill="#fff"/><circle cx="17.2" cy="7.4" r="1.5" fill="#fff" opacity=".9"/></svg><p class="aimn">Nowa AI <b>Halo</b> <span class="aimv">1.2</span><i>BETA</i></p><p class="aimt">폰 안에서 생각하는 작은 AI</p><p class="aimd">Lumen이 모르는 질문에 직접 문장을 만들어 답해요. 모델은 폰 안에서 돌아가고, 인터넷 검색이 필요할 때만 검색어를 보내요.</p></div>
-<div class="aimc rv" style="transition-delay:.16s"><svg class="aiml" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hl-Zenith" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1ec8a5"/><stop offset="1" stop-color="#3a5bff"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#hl-Zenith)"/><path d="M4.5 18.5 10 9.8l2.6 4 1.9-2.7 5 7.4z" fill="#fff"/><path d="M15.5 3.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="#fff"/></svg><p class="aimn">Nowa AI <b>Zenith</b> <span class="aimv">1.1</span><i>BETA</i></p><p class="aimt">가장 똑똑한 Nowa AI</p><p class="aimd">말을 가장 잘하지만 무거워요. 노트북이나 최신 폰에서 써 보세요.</p></div>
+<div class="aimc rv"><svg class="aiml" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hl-Lumen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#ff7a3d"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#hl-Lumen)"/><path d="M12 3.2c.5 3.9 1.9 6.3 5.6 8.8-3.7 2.5-5.1 4.9-5.6 8.8-.5-3.9-1.9-6.3-5.6-8.8 3.7-2.5 5.1-4.9 5.6-8.8z" fill="#fff"/><circle cx="18" cy="6" r="1.3" fill="#fff" opacity=".85"/></svg><p class="aimn">Nowa AI <b>Lumen</b> <span class="aimv">2.2</span></p><p class="aimt">빠르고 정확한 기본 모델</p><p class="aimd">정해 둔 규칙과 실시간 대기 정보로 바로 답해요. 받을 것이 없어요.</p></div>
+<div class="aimc rv" style="transition-delay:.08s"><svg class="aiml" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hl-Halo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#4f8bff"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#hl-Halo)"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="1.9" fill="#fff"/><circle cx="17.2" cy="7.4" r="1.5" fill="#fff" opacity=".9"/></svg><p class="aimn">Nowa AI <b>Halo</b> <span class="aimv">1.4</span><i>BETA</i></p><p class="aimt">폰 안에서 생각하는 작은 AI</p><p class="aimd">Lumen이 모르는 질문에 직접 문장을 만들어 답해요. 모델은 폰 안에서 돌아가고, 인터넷 검색이 필요할 때만 검색어를 보내요.</p></div>
+<div class="aimc rv" style="transition-delay:.12s"><svg class="aiml" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hl-Aurora" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#hl-Aurora)"/><path d="M4 15.5c2.6-2.4 5.2-2.4 8 0s5.4 2.4 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M4 10.5c2.6-2.4 5.2-2.4 8 0s5.4 2.4 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/><circle cx="17.5" cy="5.8" r="1.4" fill="#fff"/></svg><p class="aimn">Nowa AI <b>Aurora</b> <span class="aimv">1.0</span><i>BETA</i></p><p class="aimt">똑똑함과 가벼움의 균형</p><p class="aimd">Halo보다 똑똑하고 Zenith보다 가벼워요. 아이폰에서도 쓸 수 있어요.</p></div>
+<div class="aimc rv" style="transition-delay:.16s"><svg class="aiml" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hl-Zenith" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1ec8a5"/><stop offset="1" stop-color="#3a5bff"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#hl-Zenith)"/><path d="M4.5 18.5 10 9.8l2.6 4 1.9-2.7 5 7.4z" fill="#fff"/><path d="M15.5 3.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="#fff"/></svg><p class="aimn">Nowa AI <b>Zenith</b> <span class="aimv">1.3</span><i>BETA</i></p><p class="aimt">가장 똑똑한 Nowa AI</p><p class="aimd">말을 가장 잘하지만 무거워요. 노트북이나 최신 안드로이드 폰에서 써 보세요.</p></div>
 </div>
 <p class="ain">BETA 모델은 앱의 설정 → AI 모델에서 고를 수 있어요. 대기 시간과 줄서기는 언제나 Lumen이 정확하게 답하고, BETA 모델은 인터넷에서 찾은 글을 읽고 답해요.</p>
 </div></section>
@@ -454,10 +465,10 @@ h2 .wd{display:inline-block;opacity:0;transform:translateY(.55em) rotate(4deg);t
 <div style="margin-top:32px">
 <details><summary>앱을 설치해야 하나요?</summary><p>아니요. QR을 찍으면 인터넷 창에서 바로 열려요. 홈 화면에 추가하면 앱처럼 쓸 수도 있어요.</p></details>
 <details><summary>돈이 드나요?</summary><p>무료예요. 전화번호도 받지 않아요.</p></details>
-<details><summary>왜 실명을 적어야 하나요?</summary><p>부스에서 이름을 불러 확인하기 때문이에요. 이름은 행사 운영에만 써요.</p></details>
+<details><summary>왜 실명을 적어야 하나요?</summary><p>부스에서 이름을 불러 확인하기 때문이에요. 이름은 행사 운영에만 쓰고, 설정에서 이 폰에 저장된 정보를 언제든 지울 수 있어요.</p></details>
 <details><summary>화면을 끄면 알림이 오나요?</summary><p>화면이 꺼지면 알림을 못 받을 수 있어요. 줄 서 있는 동안에는 화면을 켜 두세요.</p></details>
-<details><summary>여러 부스에 동시에 줄 설 수 있나요?</summary><p>네. 내 줄서기 탭에서 한꺼번에 확인할 수 있어요.</p></details>
-<details><summary>차례에 못 가면 어떻게 되나요?</summary><p>순서 미루기로 몇 팀 뒤로 미룰 수 있어요. 호출 후 오래 안 오면 미입장으로 처리될 수 있어요.</p></details>
+<details><summary>여러 부스에 동시에 줄 설 수 있나요?</summary><p>네. 한 번에 3곳까지 줄 설 수 있고, 내 줄서기 탭에서 한꺼번에 확인할 수 있어요.</p></details>
+<details><summary>차례에 못 가면 어떻게 되나요?</summary><p>"못 가요 · 미루기"를 누르면 2팀 뒤로 미뤄져요. 호출되고 5분 안에 오지도 미루지도 않으면 자동으로 취소돼요. 남은 시간은 번호표에 초 단위로 보여요.</p></details>
 </div>
 </div></section>
 
@@ -653,7 +664,7 @@ oRender();
 }
 </script>
 <script src="config.js"></script>
-<script src="shared.js"></script>
+<script src="shared.js?v=64"></script>
 <script>
 (function(){
   if (!window.Q || !Q.Data || !Q.Data.onEvent) return;

@@ -1,5 +1,5 @@
 {
-  "name": "Nowa 보드 – 실시간 대기현황",
+  "name": "Nowa by Ctrl+C 보드",
   "short_name": "Nowa 보드",
   "description": "부스 대기 현황과 줄서기를 폰으로",
   "start_url": "board.html",

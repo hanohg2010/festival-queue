@@ -266,6 +266,7 @@ function firebaseData(){
     onEvent(cb, err){ const r = db.ref('event'); const f = s => cb(s.val()); r.on('value', f, err || (() => cb(null))); return () => r.off('value', f); },
     async setEvent(e){ await db.ref('event').set(e || null); },
     async resetAll(o){ const up = {tickets:null, counters:null, notice:null}; if (o && o.booths){ up.booths = null; up.pins = null; } await db.ref().update(up); },
+    rest(on){ try { if (on) db.goOffline(); else db.goOnline(); } catch(e){} },
     onConnection(cb){ const r = db.ref('.info/connected'); const f = s => cb(!!s.val()); r.on('value', f); return () => r.off('value', f); },
     async saveBooth(id, data){
       if (id){ await db.ref('booths/' + id).update(data); return id; }
@@ -544,7 +545,24 @@ function initXmas(){
 const MARK = '<span class="mkw"><img class="markimg" src="mark.svg" alt="" width="30" height="23">' + (XMAS ? HAT : '') + '</span>';
 const BY = '<span class="hby">by Ctrl+C</span>';
 const WORD = '<svg class=\"wordmark\" aria-hidden=\"true\" viewBox=\"-30 -182 654 214\"><path d=\"M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"44\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
-g.Q = {BY, VER:'58', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+// 지도 핀이 서로 겹치거나 지도 밖으로 나가면 살짝 옮겨 줘요 (가까운 교실에 부스가 둘 있을 때)
+function unclutter(root){
+  (root || document).querySelectorAll('.mapbox').forEach(box => {
+    const pins = [...box.querySelectorAll('.pin')]; if (!pins.length || !box.offsetWidth) return;
+    pins.forEach(p => { p.style.translate = ''; });
+    const br = box.getBoundingClientRect(), placed = [];
+    pins.map(p => [p, p.getBoundingClientRect()]).filter(x => x[1].width).sort((a, b) => a[1].top - b[1].top || a[1].left - b[1].left).forEach(([p, r]) => {
+      let dx = 0, dy = 0;
+      if (r.right > br.right - 4) dx = br.right - 4 - r.right;
+      if (r.left + dx < br.left + 4) dx = br.left + 4 - r.left;
+      const q = {l:r.left + dx, r:r.right + dx, t:r.top, b:r.bottom};
+      for (let k = 0; k < 8; k++){ const hit = placed.find(o => q.l < o.r - 2 && q.r > o.l + 2 && q.t < o.b - 2 && q.b > o.t + 2); if (!hit) break; const d = hit.b + 4 - q.t; dy += d; q.t += d; q.b += d; }
+      if (dx || dy) p.style.translate = Math.round(dx) + 'px ' + Math.round(dy) + 'px';
+      placed.push(q);
+    });
+  });
+}
+g.Q = {unclutter, BY, VER:'64', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
@@ -558,5 +576,29 @@ g.Q = {BY, VER:'58', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS,
   let n = 0; const mo = new MutationObserver(() => { const v = document.querySelector('.rows,.tickets,.tv-grid,.qlist'); if (v && n++ < 1) enter(); });
   document.addEventListener('DOMContentLoaded', () => mo.observe(document.body, {childList:true, subtree:true}));
   setTimeout(() => mo.disconnect(), 6000);
+})();
+
+/* ===== 새 버전 알림 (v59) =====
+   깃허브에 새 파일을 올려도 브라우저·홈 화면 앱은 페이지를 최대 10분쯤 예전 것으로 보여 줘요.
+   version.json을 캐시 없이 확인해서 새 버전이 있으면 알려 주고, 앱을 다시 열 때 자동으로 바꿔요. */
+(function(){
+  if (!/^https?:/.test(location.protocol)) return;
+  let pend = null;
+  const tried = v => { try { return sessionStorage.getItem('nowa.upd') === String(v); } catch(e){ return false; } };
+  const go = v => { try { sessionStorage.setItem('nowa.upd', String(v)); } catch(e){} try { const u = new URL(location.href); u.searchParams.set('u', v); u.searchParams.delete('r'); location.replace(u.toString()); } catch(e){ location.reload(); } };
+  const bar = v => {
+    if (document.getElementById('updbar')) return;
+    const b = document.createElement('div'); b.id = 'updbar'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span>✨ 새 버전이 나왔어요</span><button type="button">지금 적용</button>';
+    b.querySelector('button').onclick = () => go(v);
+    document.body.appendChild(b);
+  };
+  const check = () => fetch('version.json?nc=' + Date.now(), {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.v || +j.v <= +g.Q.VER) return;
+    if (document.hidden && !tried(j.v)) { go(j.v); return; }
+    pend = j.v; bar(j.v);
+  }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (pend && !tried(pend)) go(pend); else check(); });
+  setTimeout(check, 4000); setInterval(check, 5 * 60 * 1000);
 })();
 })(window);

@@ -1229,3 +1229,24 @@ body.quiet .check circle,body.quiet .check path{animation:none!important;stroke-
 .ob-credit b{color:#fff;font-weight:800}
 @keyframes obCredit{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ob-by,.ob-credit{animation:none;opacity:1}}
+/* v59 새 버전 알림 */
+#updbar{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:999px;background:#191F28;color:#fff;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:updIn .35s ease;white-space:nowrap}
+#updbar button{border:0;border-radius:999px;padding:8px 14px;background:#3182F6;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+@keyframes updIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+/* v62 손가락으로 누르기 쉽게: 작은 버튼도 누르는 영역은 32px 이상 */
+.mechip,.textbtn{min-height:32px}
+.mechip{display:inline-flex;align-items:center}
+.ai-mdl{min-height:30px;position:relative}
+.ai-mdl::after{content:"";position:absolute;inset:-4px -2px}
+.textbtn{display:inline-flex;align-items:center}
+/* v62 좁은 폰(360px 이하): 머리말이 두 줄로 깨지지 않게 */
+.mechip,.hdr-actions>*{white-space:nowrap}
+@media (max-width:360px){
+  .hdr-in .hby{display:none}
+  .livebox b{font-size:1.2rem;white-space:nowrap}
+  .livebox div{padding:12px}
+  .livebox{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* v62 운영자 머리말이 좁은 폰에서 두 줄로 깨지지 않게 */
+@media (max-width:480px){body.op .hdr-in .hby{display:none}}
+.ai-fact{margin:8px 0 0;font-size:.8rem;color:var(--muted);line-height:1.5}

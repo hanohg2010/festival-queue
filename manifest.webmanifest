@@ -1,6 +1,6 @@
 {
-  "name": "Nowa – 축제 부스 대기",
-  "short_name": "Nowa",
+  "name": "Nowa by Ctrl+C",
+  "short_name": "Nowa by Ctrl+C",
   "description": "부스 대기 현황과 줄서기를 폰으로",
   "start_url": "visitor.html",
   "scope": "./",

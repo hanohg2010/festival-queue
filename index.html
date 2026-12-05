@@ -7,20 +7,20 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=64">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Nowa">
+<meta name="apple-mobile-web-app-title" content="Nowa by Ctrl+C">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101014" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=58">
-<link rel="stylesheet" href="shared.css?v=58">
+<link rel="stylesheet" href="tossface.css?v=64">
+<link rel="stylesheet" href="shared.css?v=64">
 </head>
 <body>
 <div class="wrap" style="max-width:480px">
-  <header style="padding:36px 0 6px"><h1 class="lead" style="margin:0;display:flex;align-items:center;gap:12px"><img src="mark.svg" alt="" style="height:44px;width:auto"><img src="wordmark.svg" alt="Nowa" style="height:40px;width:auto"></h1><p class="lead-sub" style="margin-top:6px">용도에 맞는 화면을 골라 주세요.</p></header>
+  <header style="padding:36px 0 6px"><h1 class="lead" style="margin:0;display:flex;align-items:center;gap:12px"><img src="mark.svg" alt="" style="height:44px;width:auto"><img src="wordmark.svg" alt="Nowa" style="height:40px;width:auto"><span style="align-self:flex-end;margin:0 0 6px -4px;font-size:13px;font-weight:800;color:var(--muted,#8B95A1)">by Ctrl+C</span></h1><p class="lead-sub" style="margin-top:6px">용도에 맞는 화면을 골라 주세요.</p></header>
   <div class="rows" style="grid-template-columns:1fr;margin-top:20px">
     <a class="row ok" href="visitor.html"><span class="r-top"><span class="r-name">방문자용</span><span class="chip ok">QR로 접속</span></span><span class="r-meta">부스 대기현황 보기, 줄서기, 호출 알림</span></a>
     <a class="row busy" href="booth.html"><span class="r-top"><span class="r-name">부스 운영자용</span><span class="chip busy">PIN 필요</span></span><span class="r-meta">호출, 현장 접수, 부스 설정, 부스 QR</span></a>
@@ -28,6 +28,7 @@
     <a class="row ok" href="poster.html?all=1"><span class="r-top"><span class="r-name">포스터 인쇄용</span><span class="chip ok">A4</span></span><span class="r-meta">부스별 QR 포스터를 한 번에 인쇄</span></a>
   </div>
   <p class="hint" style="margin-top:20px">방문자에게는 visitor.html 주소(또는 전광판의 QR)만 알려 주세요. 운영자용 주소는 운영진끼리만 공유하세요.</p>
+  <p class="hint" style="margin-top:28px;text-align:center">made by <b>Ctrl+C</b> in JHHS</p>
 </div>
 </body>
 </html>
