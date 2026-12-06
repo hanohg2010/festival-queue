@@ -52,19 +52,20 @@ async function load(d){
 async function gen(d){
   if (!model || busy) return self.postMessage({type: 'done', id: d.id, text: '', err: 'notready'});
   busy = true; stop.reset();
-  let out = '';
+  let out = '', nTok = 0, t0 = 0;
   try {
     const inputs = tok.apply_chat_template(d.messages, {add_generation_prompt: true, return_dict: true, enable_thinking: false});
     const streamer = new TextStreamer(tok, {
       skip_prompt: true, skip_special_tokens: true,
-      callback_function: t => { out += t; self.postMessage({type: 'tok', id: d.id, text: cleanText(out)}); }
+      callback_function: t => { if (!t0) t0 = performance.now(); nTok++; out += t; self.postMessage({type: 'tok', id: d.id, text: cleanText(out)}); }
     });
     await model.generate({
       ...inputs, max_new_tokens: d.max || 140,
       do_sample: true, temperature: GEN.temperature || 0.35, top_p: GEN.top_p || 0.9, repetition_penalty: GEN.repetition_penalty || 1.15,
       streamer, stopping_criteria: stop
     });
-    self.postMessage({type: 'done', id: d.id, text: cleanText(out)});
+    const sec = t0 ? (performance.now() - t0) / 1000 : 0;
+    self.postMessage({type: 'done', id: d.id, text: cleanText(out), tps: sec > 0.3 && nTok > 4 ? nTok / sec : 0});
   } catch (e){
     self.postMessage({type: 'done', id: d.id, text: cleanText(out), err: String((e && e.message) || e).slice(0, 200)});
   }

@@ -75,7 +75,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=64">
+<link rel="manifest" href="manifest.webmanifest?v=65">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa by Ctrl+C">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
@@ -83,8 +83,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=64">
-<link rel="stylesheet" href="shared.css?v=64">
+<link rel="stylesheet" href="tossface.css?v=65">
+<link rel="stylesheet" href="shared.css?v=65">
 </head>
 <body>
 <div id="splash" class="sp2" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div><svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg><svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ob-by">by Ctrl+C</span><p>줄 서지 말고, 놀다가 오세요</p></div><div class="ob-credit">made by <b>Ctrl+C</b> in JHHS</div></div>
@@ -100,11 +100,11 @@
 
 <script>/* 안전장치: 어떤 오류가 나도 시작 화면에 갇히지 않게 */setTimeout(function(){var e=document.getElementById("splash");if(e&&!e.dataset.out){e.style.transition="opacity .4s";e.style.opacity="0";setTimeout(function(){e.remove()},450)}},7000);</script>
 <script src="config.js"></script>
-<script src="shared.js?v=64"></script>
+<script src="shared.js?v=65"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '64';
+  var want = '65';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -1287,7 +1287,9 @@ const AI_MODELS = [
   // 시험해 보니 700M 버전은 없는 부스를 지어내서, 아이폰에서도 1.2B를 그대로 써요 (튕기면 안전장치가 Halo를 권해요)
   {k:'mid', name:'Aurora', ver:'1.0', beta:true, tag:'똑똑함과 가벼움의 균형', repo:'onnx-community/LFM2-1.2B-ONNX', desc:'Halo보다 똑똑하고 Zenith보다 가벼워요. 아이폰에서도 쓸 수 있어요.', size:'약 0.8GB', bytes:7.6e8, gen:{temperature:0.3, top_p:0.9, repetition_penalty:1.05},
     ios:{note:'아이폰에서는 시험 중이에요'}},
-  {k:'plus', name:'Zenith', ver:'1.3', beta:true, heavy:true, tag:'가장 똑똑한 Nowa AI', repo:'onnx-community/Qwen3-1.7B-ONNX', desc:'Aurora보다 더 말을 잘하지만 무거워요. 노트북이나 최신 안드로이드 폰에서 써 주세요.', size:'약 1.3GB', bytes:1.35e9, noIOS:true}
+  // Zenith 2.0: 직접 시험해서 고른 LFM2 2.6B. 예전 Qwen3 1.7B는 파일 하나가 1.4GB라 PC에서 메모리 오류(bad_alloc)가 났어요.
+  // 2.6B는 무게를 여러 조각으로 나눠 그래픽 메모리에 바로 올려서, 시험 PC에서 9초 만에 켜지고 1초에 25토큰씩 답했어요.
+  {k:'plus', name:'Zenith', ver:'2.0', beta:true, heavy:true, tag:'가장 똑똑한 Nowa AI', repo:'onnx-community/LFM2-2.6B-ONNX', desc:'Aurora보다 2배 큰 모델로, 가장 똑똑하게 답해요. 노트북이나 PC에서 써 주세요.', size:'약 1.7GB', bytes:1.66e9, noIOS:true, gen:{temperature:0.3, top_p:0.9, repetition_penalty:1.05}}
 ];
 /* 모델 버전 기록 — 규칙: 모델이 바뀌면 반드시 ver를 올리고 여기에 한 줄 추가해요.
    작은 개선은 0.1, 큰 변화는 1.0씩 올려요. 맨 위 줄이 최신이고, 모델 고르는 화면에 보여요. */
@@ -1295,7 +1297,7 @@ const MDL_LOG = {
   core:[['2.2', '오타·영어·짧은 말도 알아듣고, 부스 운영 상태·붐빔 정도·정원 질문에 답해요'], ['2.1', '인터넷 검색(위키백과·환율·공휴일)과 지금 하는 일 표시'], ['2.0', '축제 질문 143개로 규칙을 크게 강화'], ['1.0', '첫 출시']],
   mini:[['1.4', '없는 부스 이름을 지어내지 않게 · 말투를 "~해요"로 통일'], ['1.3', '실시간 대기·내 번호표를 읽고 답해요 · 이어 묻기 · 엉뚱한 답은 쓰는 도중에 멈춰요'], ['1.2', '인터넷에서 찾은 글을 읽고 답해요'], ['1.1', '엉뚱한 답 걸러내기 · 아이폰 전용 모델'], ['1.0', '첫 출시']],
   mid:[['1.0', '첫 출시 · Halo보다 똑똑하고 Zenith보다 가벼워요 · 아이폰에서도 돼요']],
-  plus:[['1.3', '없는 부스 이름을 지어내지 않게 · 말투를 "~해요"로 통일'], ['1.2', '실시간 대기·내 번호표를 읽고 답해요 · 대화를 더 길게 기억 · 답에 나온 부스 실시간 확인'], ['1.1', '4갈래 이어받기로 빠른 다운로드 · 인터넷 글 읽고 답하기'], ['1.0', '첫 출시']]
+  plus:[['2.0', '2.6B 모델로 바꿔 더 똑똑하고 빨라졌어요 · PC에서 켜지지 않던 문제 해결 · 자료 4개 읽기 · 대화를 더 길게 기억'], ['1.3', '없는 부스 이름을 지어내지 않게 · 말투를 "~해요"로 통일'], ['1.2', '실시간 대기·내 번호표를 읽고 답해요 · 대화를 더 길게 기억 · 답에 나온 부스 실시간 확인'], ['1.1', '4갈래 이어받기로 빠른 다운로드 · 인터넷 글 읽고 답하기'], ['1.0', '첫 출시']]
 };
 const MDL_KEY = 'nowa.model';
 // 모델별 로고: Lumen = 빛 한 줄기(반짝임), Halo = 빛의 고리, Zenith = 꼭대기의 별
@@ -1312,7 +1314,22 @@ function mdlLogo(k, px){
 const mdlFull = m => m.name + ' <span class="mdl-ver">' + m.ver + '</span>';
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // 이 기기에서 실제로 쓸 모델 정보 (아이폰이면 가벼운 버전)
-const mdlRun = m => (IS_IOS && m.ios) ? Object.assign({}, m, m.ios) : m;
+// 고성능 PC(그래픽 메모리 넉넉, 폰 아님)면 Zenith가 더 큰 4B 모델로 돌아가요. 결과는 저장해 두고 다음부터 바로 써요.
+const IS_MOBILE = IS_IOS || /Android|Mobile/i.test(navigator.userAgent);
+let PRO_OK = false, PRO_FAIL = false; try { PRO_FAIL = localStorage.getItem('nowa.proFail') === '1'; PRO_OK = !PRO_FAIL && localStorage.getItem('nowa.proGPU') === '1'; } catch(e){}
+if (!IS_MOBILE && navigator.gpu && navigator.gpu.requestAdapter){
+  navigator.gpu.requestAdapter({powerPreference:'high-performance'}).then(a => {
+    const ok = !!a && a.features.has('shader-f16') && a.limits.maxBufferSize >= 2e9 && (!navigator.deviceMemory || navigator.deviceMemory >= 8);
+    PRO_OK = ok && !PRO_FAIL; try { localStorage.setItem('nowa.proGPU', ok ? '1' : '0'); } catch(e){}
+    if (typeof mdlPaint === 'function') try { mdlPaint(); } catch(e){}
+  }).catch(() => {});
+}
+// 고성능 모드는 직접 켜야 해요: Zenith 기본(1.7B)이 이 PC에서 충분히 빠르게 돌아가는 걸 확인한 다음에만 받기 버튼이 보여요
+const zProOn = () => { try { return localStorage.getItem('nowa.zpro') === '1'; } catch(e){ return false; } };
+const zSpeed = () => { try { return +localStorage.getItem('nowa.zspeed') || 0; } catch(e){ return 0; } };
+const PRO_MIN_TPS = 18;   // 1.7B가 1초에 18토큰 넘게 나오면 4B도 쓸 만해요 (4B는 약 2.5배 느려요)
+const mdlRun = m => (IS_IOS && m.ios) ? Object.assign({}, m, m.ios) : (m.pro && PRO_OK && !IS_MOBILE && zProOn()) ? Object.assign({}, m, m.pro) : m;
+const mdlIsPro = () => MDL.sel === 'plus' && mdlRun(mdlGet('plus')).repo !== mdlGet('plus').repo;
 const MDL = {sel:'core', st:'idle', pct:0, loaded:0, total:0, w:null, dev:null, err:'', slow:false, ask:null, hist:[], n:0};
 try { const v = localStorage.getItem(MDL_KEY); if (AI_MODELS.some(m => m.k === v)) MDL.sel = v; } catch(e){}
 /* 모델을 올리다가 폰이 페이지를 강제로 끄면(메모리 부족) 다음에 열 때 알아채요 */
@@ -1324,6 +1341,8 @@ const mdlBootSet = o => { try { if (o) localStorage.setItem(MDL_BOOT, JSON.strin
   mdlBootSet(null);
   if (Date.now() - (b.at || 0) > 15 * 60000) return;
   MDL.crashed = {k:b.k, phase:b.phase};
+  // 4B(고성능)로 올리다 튕겼으면, 다음부터 이 기기는 1.7B를 써요
+  if (b.pro && b.phase === 'warming'){ PRO_OK = false; PRO_FAIL = true; try { localStorage.setItem('nowa.proFail', '1'); localStorage.setItem('nowa.zpro', '0'); } catch(e){} }
   MDL.sel = 'core'; try { localStorage.setItem(MDL_KEY, 'core'); } catch(e){}
   const nm = 'Nowa AI ' + ((AI_MODELS.find(m => m.k === b.k) || {}).name || '');
   MDL.err = b.phase === 'warming'
@@ -1364,7 +1383,7 @@ function mdlStart(k){
   if (IS_IOS && m.noIOS){ MDL.st = 'error'; MDL.err = '아이폰·아이패드에서는 메모리 한도 때문에 Zenith를 쓸 수 없어요. Aurora를 써 주세요.'; mdlPaint(); return; }
   if (IS_IOS) mdlCleanIOS();
   if (!window.Worker){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
-  let w; try { w = new Worker('nowa-mini-worker.js?v=64', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
+  let w; try { w = new Worker('nowa-mini-worker.js?v=65', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
   MDL.w = w; MDL.st = 'loading'; MDL.pct = 0; MDL.loaded = 0; MDL.total = 0; MDL.err = ''; MDL.slow = !navigator.gpu; MDL.hist = [];
   w.onmessage = e => mdlMsg(e.data || {}, w);
   w.onerror = () => { if (MDL.w !== w) return; if (MDL.ask){ const m = MDL.ask; MDL.ask = null; AI.gen = null; m.live = false; m.raw = m.raw || '앗, 답을 만들다가 멈췄어요. 다시 물어봐 주세요.'; aiPaint(); } MDL.st = 'error'; MDL.err = '모델 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; mdlPaint(); };
@@ -1460,24 +1479,40 @@ function mdlMsg(d, w){
     const p = Math.min(99, Math.floor(d.loaded / MDL.total * 100));
     if (p > MDL.pct){ MDL.pct = p; mdlPaint(); } return; }
   if (d.type === 'note' && d.msg === 'slow'){ MDL.slow = true; return; }
-  if (d.type === 'warming'){ MDL.st = 'warming'; MDL.pct = 100; mdlBootSet({k:MDL.sel, at:Date.now(), phase:'warming'}); mdlPaint(); return; }
+  if (d.type === 'warming'){ MDL.st = 'warming'; MDL.pct = 100; mdlBootSet({k:MDL.sel, at:Date.now(), phase:'warming', pro:mdlIsPro()}); mdlPaint(); return; }
   if (d.type === 'ready'){ mdlBootSet(null); MDL.fromCache = true; MDL.st = 'ready'; MDL.dev = d.device; MDL.slow = d.device !== 'webgpu'; mdlPaint(); toast(mdlName(MDL.sel) + ' 준비 완료!'); return; }
+  if (d.type === 'error' && mdlIsPro()){ mdlBootSet(null); PRO_OK = false; PRO_FAIL = true; try { localStorage.setItem('nowa.proFail', '1'); localStorage.setItem('nowa.zpro', '0'); } catch(e){} toast('이 PC에서는 고성능 모드가 어려워서 기본 Zenith로 바꿔요'); setTimeout(() => mdlStart('plus'), 300); return; }
   if (d.type === 'error'){ mdlBootSet(null); MDL.st = 'error'; MDL.err = /memory|allocat|OOM/i.test(d.msg) ? (MDL.sel === 'plus' ? '이 기기는 메모리가 부족해요. Aurora나 Halo를 써 주세요.' : MDL.sel === 'mid' ? '이 기기는 메모리가 부족해요. Halo나 Lumen을 써 주세요.' : '이 기기는 메모리가 부족해요. Lumen을 써 주세요.') : '모델을 불러오지 못했어요. 와이파이에서 다시 시도해 주세요.'; mdlPaint(); return; }
   if (d.type === 'tok' && MDL.ask && MDL.ask.gen === d.id && mdlBadStream(d.text) && !MDL.ask.cut){ MDL.ask.cut = true; try { w.postMessage({type:'stop'}); } catch(e){} mdlMsg({type:'done', id:d.id, text:''}, w); return; }
   if (d.type === 'tok' && MDL.ask && MDL.ask.gen === d.id){ MDL.ask.raw = d.text; const el = document.querySelector('[data-gen="' + d.id + '"] .ai-gtxt'); if (el){ el.innerHTML = mdlTextHtml(MDL.ask); const log = $('.ai-log'); if (log) log.scrollTop = log.scrollHeight; } return; }
   if (d.type === 'done' && MDL.ask && MDL.ask.gen === d.id){
     const m = MDL.ask; m.live = false; m.raw = mdlSafe(d.text, m.q); MDL.ask = null; AI.gen = null;
+    if (d.tps && MDL.sel === 'plus') mdlSpeed(d.tps);
     mdlRemember(m.q, m.raw);
     mdlAnchor(m);
     aiPaint();
   }
+}
+// Zenith 속도 기록: 기본(1.7B)이 빠르면 고성능 모드를 권하고, 고성능(4B)이 너무 느리면 기본으로 되돌려요
+function mdlSpeed(tps){
+  if (mdlIsPro()){
+    if (tps < 4){ MDL.slowPro = (MDL.slowPro || 0) + 1; if (MDL.slowPro >= 1){ try { localStorage.setItem('nowa.zpro', '0'); localStorage.setItem('nowa.proFail', '1'); } catch(e){} PRO_FAIL = true; PRO_OK = false; toast('이 PC에서는 고성능 모드가 너무 느려서 기본 Zenith로 바꿔요'); setTimeout(() => mdlStart('plus'), 400); } }
+    return;
+  }
+  const prev = zSpeed(), v = prev ? prev * 0.6 + tps * 0.4 : tps;
+  try { localStorage.setItem('nowa.zspeed', v.toFixed(1)); } catch(e){}
+  if (!prev && v >= PRO_MIN_TPS && PRO_OK && mdlGet('plus').pro) setTimeout(() => toast('⚡ 이 PC는 Zenith 고성능 모드를 쓸 수 있어요 (AI 모델에서 켜기)'), 1200);
+}
+function zProSet(on){
+  try { localStorage.setItem('nowa.zpro', on ? '1' : '0'); } catch(e){}
+  if (MDL.sel === 'plus') mdlStart('plus'); else mdlPaint();
 }
 // 대화 기억: Lumen이 답한 것도 같이 기억해서 "거기 몇 분이야?" 같은 이어 묻기를 알아들어요
 function mdlRemember(q, a){
   const plain = String(a || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
   if (!q || !plain) return;
   MDL.hist.push({role:'user', content:String(q).slice(0, 200)}, {role:'assistant', content:plain});
-  const keep = MDL.sel === 'plus' || MDL.sel === 'mid' ? 8 : 6; if (MDL.hist.length > keep) MDL.hist.splice(0, MDL.hist.length - keep);
+  const keep = MDL.sel === 'plus' ? 12 : MDL.sel === 'mid' ? 8 : 6; if (MDL.hist.length > keep) MDL.hist.splice(0, MDL.hist.length - keep);
 }
 // 사실 확인: 모델 답에 나온 부스는 실시간 대기를 밑에 붙이고, 바로 갈 수 있는 버튼을 달아요
 function mdlAnchor(m){
@@ -1541,14 +1576,14 @@ function mdlSys(){
 }
 function mdlGen(q, docs){
   if (!MDL.w || MDL.st !== 'ready') return;
-  docs = (docs || []).slice(0, MDL.sel === 'plus' || MDL.sel === 'mid' ? 3 : 2);
+  docs = (docs || []).slice(0, MDL.sel === 'plus' ? 4 : MDL.sel === 'mid' ? 3 : 2);
   const id = 'g' + Date.now().toString(36) + (++MDL.n), m = {gen:id, mk:MDL.sel, q, raw:'', live:true, docs:docs.map(d => ({title:d.title, url:d.url}))};
   AI.step = docs.length ? '📚 찾은 글 ' + docs.length + '개를 읽고 ' + mdlGet(MDL.sel).name + '가 답을 쓰는 중' : '🧠 ' + mdlGet(MDL.sel).name + '가 답을 생각하는 중';
   // 안전장치: 모델이 멈추면 90초 뒤 풀어 줘요
   clearTimeout(MDL.dog); MDL.dog = setTimeout(() => { if (MDL.ask === m) mdlMsg({type:'done', id, text:m.raw || ''}, MDL.w); }, 90000);
   MDL.ask = m; AI.gen = id; AI.log.push(m); if (AI.log.length > 40) AI.log.splice(0, AI.log.length - 40); aiPaint();
   const longQ = q.length > 30 || /(설명|자세히|왜|어떻게|비교|차이)/.test(q);
-  MDL.w.postMessage({type:'gen', id, max:(MDL.sel === 'plus' ? 150 : MDL.sel === 'mid' ? 130 : 110) + (longQ ? 60 : 0), messages:[{role:'system', content:mdlSys() + (docs.length ? '\n[인터넷 자료] 아래 글에 있는 내용으로만 답하고, 글에 없으면 모른다고 해.\n' + docs.map((d, i) => (i + 1) + '. ' + d.title + ': ' + String(d.x || '').slice(0, MDL.sel === 'plus' ? 400 : 260)).join('\n') : '')}].concat(MDL.hist, [{role:'user', content:q}])});
+  MDL.w.postMessage({type:'gen', id, max:(MDL.sel === 'plus' ? 200 : MDL.sel === 'mid' ? 130 : 110) + (longQ ? (MDL.sel === 'plus' ? 120 : 60) : 0), messages:[{role:'system', content:mdlSys() + (docs.length ? '\n[인터넷 자료] 아래 글에 있는 내용으로만 답하고, 글에 없으면 모른다고 해.\n' + docs.map((d, i) => (i + 1) + '. ' + d.title + ': ' + String(d.x || '').slice(0, MDL.sel === 'plus' ? 600 : 260)).join('\n') : '')}].concat(MDL.hist, [{role:'user', content:q}])});
 }
 // "너 무슨 모델이야?" 같은 질문
 function mdlAsked(text){
@@ -1581,10 +1616,19 @@ function mdlCardHtml(m0){
     (ask ? '<div class="mdl-warn"><b>⚠️ 베타 모델이에요</b><ul><li>답이 틀리거나 어색할 수 있어요.</li><li><b>' + m.size + '</b>를 받아요. 꼭 <b>와이파이</b>에서 받아 주세요.</li>' + (m.heavy ? '<li>메모리를 많이 써서 오래된 폰에서는 꺼질 수 있어요.</li>' : '') + (!navigator.gpu ? '<li>이 브라우저는 그래픽 가속이 없어서 답이 느릴 거예요.</li>' : '') + '<li>대기 시간·줄서기는 지금처럼 규칙이 정확하게 답해요.</li></ul><div class="mdl-btns"><button class="btn" data-mdl-go="' + m.k + '">받고 쓰기</button><button class="btn ghost" data-mdl-no>취소</button></div></div>' : '') +
     st + '</div>';
 }
+function zProHtml(){
+  if (IS_MOBILE || !navigator.gpu) return '';
+  const sp = zSpeed();
+  if (PRO_FAIL) return '<p class="zpro off">⚡ 고성능 모드: 이 PC에서는 너무 무거워서 꺼 뒀어요.</p>';
+  if (zProOn()) return '<div class="zpro on"><span>⚡ <b>고성능 모드 켜짐</b> · 4B 모델로 답해요</span><button type="button" data-zpro="0">끄기</button></div>';
+  if (PRO_OK && sp >= PRO_MIN_TPS) return '<div class="zpro"><span>⚡ 이 PC는 <b>고성능 모드</b>를 쓸 수 있어요 · 4B 모델, 약 2.9GB</span><button type="button" data-zpro="1">켜기</button></div>';
+  if (sp > 0) return '<p class="zpro off">⚡ 고성능 모드는 그래픽 성능이 좋은 PC에서만 켤 수 있어요. (이 PC 측정: 초당 ' + Math.round(sp) + '토큰)</p>';
+  return '<p class="zpro off">⚡ Zenith를 한 번 써 보면, 이 PC가 고성능 모드(4B)를 쓸 수 있는지 알려 드려요.</p>';
+}
 function mdlSheetHtml(){
   return '<div class="mdl-hd"><h2>AI 모델</h2><button class="x" data-mdl-close aria-label="닫기">✕</button></div>' +
     '<p class="mdl-lead">Nowa AI가 어떤 모델로 답할지 골라요. <span class="beta">BETA</span>는 새로 추가된 시험용 모델이에요.</p>' +
-    AI_MODELS.map(mdlCardHtml).join('') +
+    AI_MODELS.map(m => mdlCardHtml(m) + (m.k === 'plus' && m.pro ? zProHtml() : '')).join('') +
     '<p class="mdl-foot">베타 모델은 이 폰 안에서 돌아가요. 다만 인터넷에서 찾아야 하는 질문은 <b>검색어만</b> 위키백과 같은 공개 사이트로 보내요. 받은 파일은 브라우저에 저장돼서 다음부터는 빨리 열려요.</p>';
 }
 function mdlOpen(){
@@ -1598,6 +1642,7 @@ function mdlClick(e){
   const t = e.target;
   if (t.classList.contains('mdl-pop') || t.closest('[data-mdl-close]')) return mdlClose();
   const p = t.closest('[data-mdl-pick]');
+  const zp = e.target.closest('[data-zpro]'); if (zp){ zProSet(zp.dataset.zpro === '1'); toast(zp.dataset.zpro === '1' ? '고성능 모드를 켰어요. 4B 모델을 받아요' : '고성능 모드를 껐어요'); return; }
   if (p){ const k = p.dataset.mdlPick, m = mdlRun(mdlGet(k));
     if (IS_IOS && m.noIOS){ toast('아이폰·아이패드에서는 Zenith 대신 Aurora를 써 주세요'); return; }
     if (k === MDL.sel){ MDL_ASK = null; mdlPaint(); return; }
