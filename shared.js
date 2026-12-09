@@ -253,6 +253,8 @@ function firebaseData(){
     async init(){
       if (!g.firebase){
         const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+        // 서버 주소에 미리 연결을 열어 두면 첫 연결이 0.2~0.5초 빨라져요
+        try { const dbHost = new URL(CFG.firebase.databaseURL).origin; [dbHost, 'https://www.gstatic.com'].forEach(h => { if (!document.querySelector('link[rel=preconnect][href="' + h + '"]')){ const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; document.head.appendChild(l); } }); } catch(e){}
         await loadScript(base + 'firebase-app-compat.js');
         await loadScript(base + 'firebase-database-compat.js');
       }
@@ -562,7 +564,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {unclutter, BY, VER:'65', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {unclutter, BY, VER:'68', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

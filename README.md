@@ -1,54 +1,47 @@
-# 축제 부스 줄서기 (방문자 / 부스 운영자 / 전광판)
+# Nowa by Ctrl+C
 
-세 앱이 같은 Firebase 데이터를 함께 봐요.
+축제 부스 줄서기 앱이에요. QR 찍고 이름만 적으면 줄은 Nowa가 서고, 차례가 되면 폰이 알려 줘요.
+made by **Ctrl+C** in JHHS
+
+- 방문자 앱: https://hanohg2010.github.io/festival-queue/visitor.html
+- 시작 페이지(운영진용 링크 모음): https://hanohg2010.github.io/festival-queue/
+
+## 파일
 
 | 파일 | 누가 쓰나 | 하는 일 |
 |---|---|---|
-| visitor.html | 방문자 (폰) | 부스 대기현황(목록·지도), 줄서기, 내 번호표, 호출 알림 |
-| booth.html | 부스 운영자 / 총괄 | 호출, 입장 완료, 현장 접수, 접수 중지, 부스 설정, 부스 QR |
-| board.html | 전광판 (TV·모니터) | 전체 부스 대기 시간 크게 보기 + 줄서기 QR |
-| index.html | 운영진 | 세 화면으로 가는 링크 모음 |
-| config.js | 설정 | Firebase 값, 총괄 PIN |
-| shared.js, shared.css | 공통 | 세 앱이 함께 쓰는 코드와 스타일 |
-| database.rules.json | Firebase | 데이터베이스 규칙 (아래 3단계에서 붙여 넣기) |
+| visitor.html | 방문자 (폰) | 대기현황(목록·지도), 줄서기, 내 번호표, 호출 알림, 후기, Nowa AI |
+| booth.html | 부스 운영자 / 총괄 | 호출, 입장 완료, 현장 접수, 접수 중지, 부스·행사 설정, QR, 설명서 |
+| board.html | TV·모니터 | 전체 부스 대기 시간 크게 보기 + 줄서기 QR |
+| poster.html | 운영진 | 부스별 A4 QR 포스터 인쇄 |
+| home.html | 누구나 | 앱 소개 페이지 (영상, 기능, Nowa AI, 만든 사람들) |
+| index.html | 운영진 | 화면들로 가는 링크 모음 |
+| config.js | 설정 | Firebase 값, 총괄 PIN (깃허브에 있는 파일을 그대로 두세요) |
+| shared.js, shared.css | 공통 | 모든 화면이 함께 쓰는 코드와 스타일 |
+| nowa-mini-worker.js | Nowa AI | 폰 안에서 AI 모델(Halo·Aurora·Zenith)을 돌려요 |
+| version.json | 업데이트 | 앱이 새 버전을 스스로 찾을 때 봐요 |
+| database.rules.json | Firebase | 데이터베이스 규칙 (Firebase 콘솔 → 규칙 탭에 붙여 넣기) |
+| tossface-nowa.woff2, tossface.css | 글꼴 | 앱에서 쓰는 이모지만 잘라 낸 토스페이스 |
+| nowa-ad.mp4, nowa-reels.mp4 (+ .jpg) | 홍보 | 소개 영상 (가로·세로)과 표지 |
+| icon*.svg, app-icon-*.png, manifest*.webmanifest | 아이콘 | 홈 화면 아이콘과 앱 이름 |
 
-## 먼저 써 보기 (데모 모드)
-config.js의 `firebase`가 `null`인 채로 열면 데모 모드예요. 같은 브라우저의 탭 여러 개에서 세 화면을 열어 흐름을 볼 수 있어요. (다른 기기와는 연결되지 않아요.)
-파일을 더블클릭하는 것보다, 이 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000`으로 여는 쪽이 안전해요.
-데모 PIN: 부스 `1111`, 총괄 `0000`.
+## 업데이트하는 법
 
-## 실제 행사용 설정 (한 번만)
+1. 받은 zip을 풀고, 안의 파일을 **전부** 깃허브 저장소에 올려요. (config.js는 zip에 없으니 저장소의 것이 그대로 남아요.)
+2. 몇 분 뒤 앱을 열면 스스로 새 버전을 찾아 바뀌어요. 바로 보고 싶으면 앱을 완전히 껐다 켜요.
 
-### 1. Firebase 프로젝트 만들기
-1. https://console.firebase.google.com 에서 구글 계정으로 로그인 → "프로젝트 추가"
-2. 애널리틱스는 꺼도 돼요.
-3. 왼쪽 메뉴 "빌드" → "Realtime Database" → "데이터베이스 만들기" → 위치는 싱가포르(asia-southeast1) 추천 → "잠금 모드"로 시작
+## 규칙
 
-### 2. 웹 앱 등록하고 설정값 복사
-1. 프로젝트 개요 화면의 `</>`(웹) 아이콘 → 앱 닉네임 입력 → "앱 등록" (호스팅은 체크 안 해도 돼요)
-2. 화면에 나오는 `firebaseConfig`의 값들을 config.js의 `firebase: { ... }` 안에 붙여 넣어요.
-   `databaseURL`이 빠져 있으면 Realtime Database 화면 맨 위의 주소를 복사해서 넣어요.
+- 운영 규칙: 호출되고 5분 안에 오지 않거나 미루지 않으면 자동으로 취소돼요. 한 사람이 동시에 3곳까지 줄 설 수 있어요.
+- Nowa AI 모델은 고칠 때마다 버전을 올려요. (앱의 AI 모델 화면에 "새로워진 점"이 나와요)
+- 실제 이름 대신 예시 이름은 "김노와"를 써요.
 
-### 3. 규칙 붙여 넣기
-Realtime Database → "규칙" 탭에 database.rules.json 내용을 통째로 붙여 넣고 "게시"를 눌러요.
+## 처음 설정 (한 번만)
 
-### 4. 총괄 PIN 바꾸기
-config.js의 `masterPin`을 바꿔 주세요. 기본값 0000은 누구나 짐작할 수 있어요.
+1. https://console.firebase.google.com 에서 프로젝트를 만들고 Realtime Database를 켜요. (위치: 싱가포르 추천)
+2. 웹 앱을 등록하고 나온 `firebaseConfig` 값을 config.js의 `firebase: { ... }`에 넣어요.
+3. Realtime Database → 규칙 탭에 database.rules.json 내용을 붙여 넣고 게시해요.
+4. config.js의 `masterPin`을 꼭 바꿔요.
+5. 400명 넘게 쓰는 행사라면 Firebase를 Blaze 요금제로 바꿔요. (무료 요금제는 동시 접속 100명까지예요)
 
-### 5. 인터넷에 올리기 (둘 중 하나)
-- **Netlify Drop**: https://app.netlify.com/drop 에 이 폴더를 통째로 끌어다 놓으면 주소가 나와요.
-- **GitHub Pages**: 새 저장소에 파일을 올리고 Settings → Pages에서 켜요.
-이 폴더의 파일을 한꺼번에 올려야 해요. (visitor.html만 올리면 안 돼요.)
-
-### 6. 행사 당일
-1. 총괄이 booth.html에서 "총괄 모드"로 들어가 부스를 추가하고 부스별 PIN을 정한 뒤, 지도 위치를 찍어요.
-2. 각 부스 운영자는 booth.html에서 자기 부스와 PIN으로 로그인해요.
-3. 전광판 화면에 board.html을 띄우고 전체화면(F11)으로 둬요. 화면 구석의 QR이 visitor.html로 연결돼요.
-4. 방문자는 QR 또는 visitor.html 주소로 들어와 줄을 서요. 부스 운영 화면의 "부스 QR"을 뽑아 부스 앞에 붙이면 그 부스로 바로 열려요.
-
-## 알아 둘 점
-- **보안은 장난 방지 수준**이에요. PIN 확인이 브라우저 안에서 이뤄지고, 데이터베이스 규칙도 누구나 쓸 수 있게 열려 있어요. 하루짜리 학교 행사에는 충분하지만 개인정보를 받지는 마세요. (앱은 별명과 인원만 받아요.)
-- 운영자 화면 주소(booth.html)는 방문자에게 알리지 마세요.
-- 방문자 한 명이 동시에 줄 설 수 있는 부스 수는 config.js의 `maxActivePerVisitor`로 정해요.
-- 소리 알림은 폰이 켜져 있고 이 페이지가 열려 있을 때만 울려요. 화면이 꺼지면 알림이 안 와서, 안내문에 "화면을 켜 두세요"라고 적어 두는 게 좋아요.
-- Firebase 무료 요금제로 수백 명 규모 행사는 충분해요.
+데모 모드: config.js의 `firebase`가 `null`이면 이 브라우저 안에서만 도는 연습용 데이터로 열려요. 데모 PIN은 부스 `1111`, 총괄 `0000`이에요.
