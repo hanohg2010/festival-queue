@@ -52,9 +52,13 @@ function untilOpen(){
   const ms = OPEN_AT - Date.now(); if (ms <= 0) return '';
   const day = n => new Date(n + 9 * 3600e3).toISOString().slice(0, 10);
   const dd = Math.round((Date.parse(day(OPEN_AT)) - Date.parse(day(Date.now()))) / 864e5);
-  if (dd >= 1) return 'D-' + dd;
-  const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분 뒤' : m + '분 뒤';
+  if (ms > 864e5) return 'D-' + dd;
+  const s = Math.ceil(ms / 1000), p = n => String(n).padStart(2, '0');
+  return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60) + ' 남음';
 }
+// 오픈 하루 전부터는 초 단위로 줄어들어요: 화면의 .cd 칸을 1초마다 고쳐 써요
+setInterval(() => { if (typeof document === 'undefined') return; const els = document.querySelectorAll('.cd'); if (!els.length) return; const t = untilOpen(); els.forEach(e => { if (e.textContent !== t) e.textContent = t; }); }, 1000);
+
 { const ms = OPEN_AT - Date.now(); if (ms > 0 && ms < 2e9) setTimeout(() => { try { location.reload(); } catch(e){} }, ms + 2000 + Math.random() * 8000); }
 
 /* ---------- 대기 계산 ---------- */
@@ -580,7 +584,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'69', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'70', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
