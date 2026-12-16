@@ -47,11 +47,12 @@ function clientId(){
 // 부스 운영 화면(booth.html)과 데모 모드는 그대로 써요 → 리허설·연습 가능
 const OPEN_AT = Date.parse('2026-12-24T08:00:00+09:00');
 const OPEN_TXT = '12월 24일 아침 8시에 열려요';
-const PRE = () => Date.now() < OPEN_AT && !/booth\.html$/.test(location.pathname) && !(typeof Data !== 'undefined' && Data && Data.mode === 'demo');
+let SKEW = 0; const NOW = () => Date.now() + SKEW; // 서버 시간과 폰 시계 차이
+const PRE = () => NOW() < OPEN_AT && !/booth\.html$/.test(location.pathname) && !(typeof Data !== 'undefined' && Data && Data.mode === 'demo');
 function untilOpen(){
-  const ms = OPEN_AT - Date.now(); if (ms <= 0) return '';
+  const ms = OPEN_AT - NOW(); if (ms <= 0) return '';
   const day = n => new Date(n + 9 * 3600e3).toISOString().slice(0, 10);
-  const dd = Math.round((Date.parse(day(OPEN_AT)) - Date.parse(day(Date.now()))) / 864e5);
+  const dd = Math.round((Date.parse(day(OPEN_AT)) - Date.parse(day(NOW()))) / 864e5);
   if (ms > 864e5) return 'D-' + dd;
   const s = Math.ceil(ms / 1000), p = n => String(n).padStart(2, '0');
   return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60) + ' 남음';
@@ -59,7 +60,8 @@ function untilOpen(){
 // 오픈 하루 전부터는 초 단위로 줄어들어요: 화면의 .cd 칸을 1초마다 고쳐 써요
 setInterval(() => { if (typeof document === 'undefined') return; const els = document.querySelectorAll('.cd'); if (!els.length) return; const t = untilOpen(); els.forEach(e => { if (e.textContent !== t) e.textContent = t; }); }, 1000);
 
-{ const ms = OPEN_AT - Date.now(); if (ms > 0 && ms < 2e9) setTimeout(() => { try { location.reload(); } catch(e){} }, ms + 2000 + Math.random() * 8000); }
+// 오픈 시각(서버 시간 기준)을 넘는 순간 한 번 새로고침해서 열려요
+{ let wasPre = NOW() < OPEN_AT; const w = setInterval(() => { if (wasPre && NOW() >= OPEN_AT){ wasPre = false; clearInterval(w); setTimeout(() => { try { location.reload(); } catch(e){} }, 1000 + Math.random() * 7000); } }, 1000); }
 
 /* ---------- 대기 계산 ---------- */
 const LV = {
@@ -280,6 +282,7 @@ function firebaseData(){
       }
       if (!g.firebase.apps || !g.firebase.apps.length) g.firebase.initializeApp(CFG.firebase);
       db = g.firebase.database();
+      try { db.ref('.info/serverTimeOffset').on('value', x => { SKEW = +x.val() || 0; }); } catch(e){}
     },
     onBooths(cb, err){ const r = db.ref('booths'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
     onTickets(cb, err){ const r = db.ref('tickets'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
@@ -584,7 +587,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'70', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'71', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
