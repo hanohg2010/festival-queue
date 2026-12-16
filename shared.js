@@ -43,6 +43,20 @@ function clientId(){
   } catch(e){ return 'c' + Math.random().toString(36).slice(2, 10); }
 }
 
+/* ---------- 오픈 전 잠금: 12월 24일 아침 8시(한국 시간) 전엔 손님 줄서기가 막혀요 ---------- */
+// 부스 운영 화면(booth.html)과 데모 모드는 그대로 써요 → 리허설·연습 가능
+const OPEN_AT = Date.parse('2026-12-24T08:00:00+09:00');
+const OPEN_TXT = '12월 24일 아침 8시에 열려요';
+const PRE = () => Date.now() < OPEN_AT && !/booth\.html$/.test(location.pathname) && !(typeof Data !== 'undefined' && Data && Data.mode === 'demo');
+function untilOpen(){
+  const ms = OPEN_AT - Date.now(); if (ms <= 0) return '';
+  const day = n => new Date(n + 9 * 3600e3).toISOString().slice(0, 10);
+  const dd = Math.round((Date.parse(day(OPEN_AT)) - Date.parse(day(Date.now()))) / 864e5);
+  if (dd >= 1) return 'D-' + dd;
+  const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분 뒤' : m + '분 뒤';
+}
+{ const ms = OPEN_AT - Date.now(); if (ms > 0 && ms < 2e9) setTimeout(() => { try { location.reload(); } catch(e){} }, ms + 2000 + Math.random() * 8000); }
+
 /* ---------- 대기 계산 ---------- */
 const LV = {
   ok:{t:'여유', c:'ok'}, busy:{t:'보통', c:'busy'}, full:{t:'혼잡', c:'full'},
@@ -50,7 +64,8 @@ const LV = {
 };
 const est = (m, idx) => Math.round(Math.ceil(idx / m.cap) * m.avg);
 function derive(booths, tickets){
-  const d = {};
+  const d = {}, pre = PRE();
+  LV.paused.t = pre ? '오픈 전' : '접수 중지';
   booths.forEach(b => { d[b.id] = {b, all:[], waiting:[], called:[], done:0, cap:1, avg:5, base:5, auto:null, durs:[], waitMin:0, level:'ok'}; });
   tickets.slice().sort((a, b) => (((a.pos != null ? a.pos : a.no) || 0) - ((b.pos != null ? b.pos : b.no) || 0)) || ((a.createdAt || 0) - (b.createdAt || 0))).forEach(t => {
     const m = d[t.boothId]; if (!m) return;
@@ -78,7 +93,8 @@ function derive(booths, tickets){
     }
     m.waitMin = est(m, m.waiting.length);
     m.maxQ = Math.max(0, +b.maxQ || 0); m.capped = m.maxQ > 0 && m.waiting.length >= m.maxQ;
-    m.level = b.status === 'closed' ? 'closed' : b.status === 'paused' ? 'paused' : m.capped ? 'capped' : m.waitMin <= 10 ? 'ok' : m.waitMin <= 25 ? 'busy' : 'full';
+    if (pre && b.status !== 'closed'){ m.b = Object.assign({}, b, {status:'paused'}); m.pre = true; }
+    m.level = m.b.status === 'closed' ? 'closed' : m.pre ? 'paused' : b.status === 'closed' ? 'closed' : b.status === 'paused' ? 'paused' : m.capped ? 'capped' : m.waitMin <= 10 ? 'ok' : m.waitMin <= 25 ? 'busy' : 'full';
   });
   return d;
 }
@@ -93,7 +109,7 @@ function orderedBooths(d, sort){
 }
 function etaBig(m){
   if (m.level === 'closed') return '<span class="big word">종료</span>';
-  if (m.level === 'paused') return '<span class="big word">접수 중지</span>';
+  if (m.level === 'paused') return '<span class="big word">' + (m.pre ? '오픈 전' : '접수 중지') + '</span>';
   if (m.level === 'capped') return '<span class="big word">접수 마감</span>';
   if (m.waitMin === 0) return '<span class="big word">바로 입장</span>';
   return '<span class="big">' + m.waitMin + '<small>분</small></span>';
@@ -149,7 +165,7 @@ function pinHtml(m){
 function liveInfoHtml(m){
   const lv = LV[m.level], now = nowNo(m);
   return '<div class="livebox"><div><b>' + rn(m.waiting.length, 'li:' + m.b.id) + '팀</b><span>지금 대기</span></div><div><b>' +
-    (m.level === 'closed' ? '종료' : m.level === 'paused' ? '중지' : m.level === 'capped' ? '마감' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
+    (m.level === 'closed' ? '종료' : m.level === 'paused' ? (m.pre ? '오픈 전' : '중지') : m.level === 'capped' ? '마감' : m.waitMin === 0 ? '바로' : '약 ' + m.waitMin + '분') + '</b><span>새로 줄 서면</span></div>' +
     '<div><b' + (now ? '' : ' class="dim"') + '>' + (now ? '#' + now : '호출 전') + '</b><span>지금 입장</span></div></div>' +
     (m.auto ? '<p class="autonote">⏱ 최근 ' + m.auto.n + '팀의 실제 이용 시간(평균 ' + m.auto.meas + '분)을 반영한 예상이에요.</p>' : '');
 }
@@ -564,7 +580,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {unclutter, BY, VER:'68', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'69', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

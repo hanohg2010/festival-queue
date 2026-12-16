@@ -75,7 +75,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=68">
+<link rel="manifest" href="manifest.webmanifest?v=69">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa by Ctrl+C">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
@@ -83,8 +83,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=68">
-<link rel="stylesheet" href="shared.css?v=68">
+<link rel="stylesheet" href="tossface.css?v=69">
+<link rel="stylesheet" href="shared.css?v=69">
 </head>
 <body>
 <div id="splash" class="sp2" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div><svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg><svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ob-by">by Ctrl+C</span><p>줄 서지 말고, 놀다가 오세요</p></div><div class="ob-credit">made by <b>Ctrl+C</b> in JHHS</div></div>
@@ -100,11 +100,11 @@
 
 <script>/* 안전장치: 어떤 오류가 나도 시작 화면에 갇히지 않게 */setTimeout(function(){var e=document.getElementById("splash");if(e&&!e.dataset.out){e.style.transition="opacity .4s";e.style.opacity="0";setTimeout(function(){e.remove()},450)}},7000);</script>
 <script src="config.js"></script>
-<script src="shared.js?v=68"></script>
+<script src="shared.js?v=69"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '68';
+  var want = '69';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -159,10 +159,10 @@ function boardHtml(){
   const fastId = best && open.length > 1 && best.waitMin <= 5 && best.b.id !== hotId ? best.b.id : null;
   const totalWait = all.reduce((n, m) => n + m.waiting.length, 0);
   const avg = open.length ? Math.round(open.reduce((n, m) => n + m.waitMin, 0) / open.length) : 0;
-  const head = !open.length ? '지금 운영 중인 부스가 없어요'
+  const head = Q.PRE() ? Q.OPEN_TXT + ' · ' + Q.untilOpen() : !open.length ? '지금 운영 중인 부스가 없어요'
     : instant.length ? '지금 바로 입장할 수 있는 부스가 ' + instant.length + '곳 있어요'
     : '지금은 모든 부스에 줄이 있어요';
-  const sub = !best ? '' : instant.length ? '' : '대기가 가장 짧은 곳은 ' + esc(best.b.name) + ' (약 ' + best.waitMin + '분)이에요';
+  const sub = Q.PRE() ? '그 전엔 부스 목록과 위치를 미리 둘러볼 수 있어요' : !best ? '' : instant.length ? '' : '대기가 가장 짧은 곳은 ' + esc(best.b.name) + ' (약 ' + best.waitMin + '분)이에요';
   const list = S.filter === 'now' ? all.filter(m => isOpen(m) && m.waitMin === 0) : all;
   const EV = Q.eventInfo(S.event);
   let h = (EV.has ? '<p class="evpill">🎪 ' + esc(EV.label) + (EV.ddTxt ? ' <b>' + EV.ddTxt + '</b>' : '') + '</p>' : '') + '<section class="hero"><svg class="deco" viewBox="0 0 260 150" aria-hidden="true"><circle cx="205" cy="52" r="38" fill="#E23D4B" opacity=".85"/><rect x="108" y="14" width="46" height="46" rx="14" transform="rotate(18 131 37)" fill="#F2A100" opacity=".9"/><path d="M150 138 L186 84 L222 138 Z" fill="#0A7C99" opacity=".85"/><circle cx="92" cy="96" r="20" fill="none" stroke="#5B3DF5" stroke-width="9" opacity=".7"/><circle cx="238" cy="118" r="9" fill="#CF2F8E" opacity=".9"/><circle cx="66" cy="38" r="7" fill="#0E8A43" opacity=".85"/><path d="M20 124 q14 -22 28 0 t28 0" fill="none" stroke="#2457E6" stroke-width="7" stroke-linecap="round" opacity=".6"/></svg><h2 class="lead">' + head + '</h2>' + (sub ? '<p class="lead-sub">' + sub + '</p>' : '') +
@@ -289,7 +289,7 @@ function paintSheet(){
       '<button class="x" data-act="closeSheet" aria-label="닫기">✕</button></div>';
     if (!s.step){
       let note = '', cta;
-      if (b.status !== 'open'){ note = '<p class="note">지금은 줄서기를 받지 않아요.</p>'; cta = '<button class="btn lg block" disabled>' + LV[m.level].t + '</button>'; }
+      if (b.status !== 'open'){ note = '<p class="note">' + (m.pre ? '아직 오픈 전이에요. ' + Q.OPEN_TXT + '.' : '지금은 줄서기를 받지 않아요.') + '</p>'; cta = '<button class="btn lg block" disabled>' + LV[m.level].t + '</button>'; }
       else if (already){ note = '<p class="note">이미 이 부스에 줄 서 있어요 (#' + already.no + ').</p>'; cta = '<button class="btn lg block" data-act="tab" data-v="mine">내 줄서기 보기</button>'; }
       else if (m.level === 'capped'){ note = '<p class="note">대기가 가득 찼어요 (최대 ' + m.maxQ + '팀). 자리가 나면 다시 열려요.</p>'; cta = '<button class="btn lg block" disabled>접수 마감</button>'; }
       else if (activeCount() >= CFG.maxActivePerVisitor){ note = '<p class="note">한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요. 내 줄서기에서 하나를 정리해 주세요.</p>'; cta = '<button class="btn lg block" data-act="tab" data-v="mine">내 줄서기 보기</button>'; }
@@ -386,7 +386,7 @@ const H = {
   stepNext(){
     const s = S.sheet, m = s && S.d[s.id]; if (!m) return;
     if (!s.step){
-      if (m.b.status !== 'open' || m.level === 'capped'){ toast(m.level === 'capped' ? '대기가 가득 차서 접수가 마감됐어요' : '지금은 줄서기를 받지 않아요'); return; }
+      if (m.b.status !== 'open' || m.level === 'capped'){ toast(m.level === 'capped' ? '대기가 가득 차서 접수가 마감됐어요' : m.pre ? Q.OPEN_TXT : '지금은 줄서기를 받지 않아요'); return; }
       const me = getMe(); if (me){ s.name = me; s.me = 1; s.step = 2; } else { s.step = 1; }
       paintSheet(); return;
     }
@@ -402,7 +402,7 @@ const H = {
     const name = (s.name || '').trim().slice(0, 5);
     const bad = Q.checkName(name);
     if (bad){ s.step = 1; paintSheet(); toast(bad); return; }
-    if (m.b.status !== 'open'){ toast('지금은 줄서기를 받지 않아요'); return; }
+    if (m.b.status !== 'open'){ toast(m.pre ? Q.OPEN_TXT : '지금은 줄서기를 받지 않아요'); return; }
     if (m.level === 'capped'){ toast('방금 대기가 가득 차서 접수가 마감됐어요'); closeSheet(); return; }
     if (myActive(m.b.id)){ toast('이미 이 부스에 줄 서 있어요'); return; }
     if (activeCount() >= CFG.maxActivePerVisitor){ toast('한 번에 ' + CFG.maxActivePerVisitor + '곳까지만 줄 설 수 있어요'); return; }
@@ -565,7 +565,7 @@ const AI_MARK = '<svg class="ai-mark" viewBox="0 0 40 40" aria-hidden="true"><de
 const aiNorm = t => String(t || '').toLowerCase().replace(/[\s.,!?~·'"()\-_]/g, '');
 const aiHas = (q, ws) => ws.some(w => q.indexOf(w) >= 0);
 function aiOpenList(){ return orderedBooths(S.d, 'base').filter(m => isOpen(m)); }
-function aiWait(m){ return m.level === 'closed' ? '운영 종료' : m.level === 'paused' ? '접수 중지' : m.level === 'capped' ? '접수 마감' : m.waitMin === 0 ? '바로 입장' : '약 ' + m.waitMin + '분 (대기 ' + m.waiting.length + '팀)'; }
+function aiWait(m){ return m.level === 'closed' ? '운영 종료' : m.pre ? '오픈 전' : m.level === 'paused' ? '접수 중지' : m.level === 'capped' ? '접수 마감' : m.waitMin === 0 ? '바로 입장' : '약 ' + m.waitMin + '분 (대기 ' + m.waiting.length + '팀)'; }
 function aiRow(m){ return '<button class="ai-bt" data-ai-booth="' + esc(m.b.id) + '"><span><b>' + esc(m.b.name) + '</b>' + (m.b.loc ? '<small>' + esc(m.b.loc) + '</small>' : '') + '</span><em class="' + (m.waitMin === 0 && isOpen(m) ? 'ok' : '') + '">' + aiWait(m) + '</em></button>'; }
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 /* --- 오타 이해 (자모 단위 비교) --- */
@@ -856,7 +856,7 @@ function aiExtra(q, raw, ctx){
   // 부스가 지금 하는지
   if (m0 && aiHas(q, ['끝났','닫았','열었','하고있','운영중','지금해','열려','문닫','쉬어','쉬는중','하는중'])){
     AI.ctx = m0.b.id; const lv = m0.level;
-    const st = lv === 'closed' ? '오늘 운영을 <b>마쳤어요</b>.' : lv === 'paused' ? '잠시 <b>접수를 멈췄어요</b>. 곧 다시 열 수 있어요.' : lv === 'capped' ? '줄이 꽉 차서 <b>접수를 마감</b>했어요.' : '<b>운영 중</b>이에요. 지금 ' + aiWait(m0) + '이에요.';
+    const st = lv === 'closed' ? '오늘 운영을 <b>마쳤어요</b>.' : lv === 'paused' ? (m0.pre ? '아직 <b>오픈 전</b>이에요. ' + Q.OPEN_TXT + '.' : '잠시 <b>접수를 멈췄어요</b>. 곧 다시 열 수 있어요.') : lv === 'capped' ? '줄이 꽉 차서 <b>접수를 마감</b>했어요.' : '<b>운영 중</b>이에요. 지금 ' + aiWait(m0) + '이에요.';
     return {t:'<b>' + esc(m0.b.name) + '</b>은(는) ' + st, btn:[{l:'이 부스 보기', a:'booth:' + m0.b.id}]};
   }
   // 전체 붐빔 정도
@@ -1383,7 +1383,7 @@ function mdlStart(k){
   if (IS_IOS && m.noIOS){ MDL.st = 'error'; MDL.err = '아이폰·아이패드에서는 메모리 한도 때문에 Zenith를 쓸 수 없어요. Aurora를 써 주세요.'; mdlPaint(); return; }
   if (IS_IOS) mdlCleanIOS();
   if (!window.Worker){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
-  let w; try { w = new Worker('nowa-mini-worker.js?v=68', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
+  let w; try { w = new Worker('nowa-mini-worker.js?v=69', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
   MDL.w = w; MDL.st = 'loading'; MDL.pct = 0; MDL.loaded = 0; MDL.total = 0; MDL.err = ''; MDL.slow = !navigator.gpu; MDL.hist = [];
   w.onmessage = e => mdlMsg(e.data || {}, w);
   w.onerror = () => { if (MDL.w !== w) return; if (MDL.ask){ const m = MDL.ask; MDL.ask = null; AI.gen = null; m.live = false; m.raw = m.raw || '앗, 답을 만들다가 멈췄어요. 다시 물어봐 주세요.'; aiPaint(); } MDL.st = 'error'; MDL.err = '모델 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; mdlPaint(); };
