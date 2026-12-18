@@ -48,7 +48,10 @@ function clientId(){
 const OPEN_AT = Date.parse('2026-12-24T08:00:00+09:00');
 const OPEN_TXT = '12월 24일 아침 8시에 열려요';
 let SKEW = 0; const NOW = () => Date.now() + SKEW; // 서버 시간과 폰 시계 차이
-const PRE = () => NOW() < OPEN_AT && !/booth\.html$/.test(location.pathname) && !(typeof Data !== 'undefined' && Data && Data.mode === 'demo');
+// 체험 시간: 12월 18일 14시 ~ 자정(한국 시간)만 잠깐 열어 둬요
+const TRY_FROM = Date.parse('2026-12-18T14:00:00+09:00'), TRY_TO = Date.parse('2026-12-19T00:00:00+09:00');
+const LOCKED = () => NOW() < OPEN_AT && !(NOW() >= TRY_FROM && NOW() < TRY_TO);
+const PRE = () => LOCKED() && !/booth\.html$/.test(location.pathname) && !(typeof Data !== 'undefined' && Data && Data.mode === 'demo');
 function untilOpen(){
   const ms = OPEN_AT - NOW(); if (ms <= 0) return '';
   const day = n => new Date(n + 9 * 3600e3).toISOString().slice(0, 10);
@@ -61,7 +64,7 @@ function untilOpen(){
 setInterval(() => { if (typeof document === 'undefined') return; const els = document.querySelectorAll('.cd'); if (!els.length) return; const t = untilOpen(); els.forEach(e => { if (e.textContent !== t) e.textContent = t; }); }, 1000);
 
 // 오픈 시각(서버 시간 기준)을 넘는 순간 한 번 새로고침해서 열려요
-{ let wasPre = NOW() < OPEN_AT; const w = setInterval(() => { if (wasPre && NOW() >= OPEN_AT){ wasPre = false; clearInterval(w); setTimeout(() => { try { location.reload(); } catch(e){} }, 1000 + Math.random() * 7000); } }, 1000); }
+{ let wasPre = LOCKED(); const w = setInterval(() => { if (wasPre !== LOCKED()){ wasPre = LOCKED(); clearInterval(w); setTimeout(() => { try { location.reload(); } catch(e){} }, 1000 + Math.random() * 7000); } }, 1000); }
 
 /* ---------- 대기 계산 ---------- */
 const LV = {
@@ -587,7 +590,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'71', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'72', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
