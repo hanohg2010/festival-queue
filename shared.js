@@ -474,12 +474,10 @@ const CAMP = [
   {n:'체육관', k:'gym', p:'10,80 55,45 115,75 102,120'},
   {n:'본관', k:'main', p:'251,110 345,100 346,120 413,113 415,126 434,125 435,149 267,168 264,145 263,131 251,132', t:'g'},
   {n:'운동장', k:'field', p:'275,185 480,190 485,320 415,365 335,335 275,275', t:'r'},
-  {n:'', k:'b', p:'232,208 276,208 278,272 235,271'},
-  {n:'', k:'b', p:'438,22 482,32 475,62 440,55'},
-  {n:'', k:'b', p:'459,66 496,80 498,121 466,116'},
-  {n:'', k:'b', p:'476,126 516,131 518,168 481,173'},
-  {n:'', k:'b', p:'491,200 531,205 533,278 493,278'},
-  {n:'', k:'b', p:'498,293 533,295 531,321 498,323'}
+  {n:'급식동', k:'b', p:'232,208 276,208 278,272 235,271', d:'급식실·음악실·시청각실'},
+  {n:'남자 기숙사', k:'b', p:'438,22 482,30 498,121 458,114'},
+  {n:'별관', k:'b', p:'476,126 516,131 518,168 481,173', d:'1층 북카페 · 2층 Wee클래스 · 3층 도서관'},
+  {n:'여자 기숙사', k:'b', p:'491,200 531,205 533,278 493,278'}
 ];
 const CAMP_GATES = [{n:'정문', x:182, y:286}, {n:'후문', x:325, y:362}];
 const inPoly = (x, y, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -493,7 +491,9 @@ function campSvg(){
   CAMP.forEach(z => {
     if (!z.n) return;
     const pts = campPts(z), h = H[z.k] || 0, cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length - (M3 ? h : 0);
-    s += '<text x="' + cx + '" y="' + cy + '" class="pt cl"' + '' + '>' + z.n + '</text>';
+    const xs = pts.map(q => q[0]), wd = Math.max(...xs) - Math.min(...xs);
+    const parts = (z.n.indexOf(' ') > 0 && wd < 90) ? z.n.split(' ') : [z.n];
+    parts.forEach((p, i) => { s += '<text x="' + cx + '" y="' + (cy + (parts.length > 1 ? (i - (parts.length - 1) / 2) * 18 : 0)) + '" class="pt cl' + (wd < 70 ? ' cls' : '') + '">' + p + '</text>'; });
   });
   CAMP_GATES.forEach(g => { s += '<rect x="' + (g.x - 21) + '" y="' + (g.y - 11) + '" width="42" height="22" rx="11" class="cgate"/><text x="' + g.x + '" y="' + g.y + '" class="pgate">' + g.n + '</text>'; });
   return s + '<text x="12" y="368" class="pfl">학교 전체</text></svg>';
@@ -604,7 +604,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'73', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'74', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

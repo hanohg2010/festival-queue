@@ -689,6 +689,7 @@ body.enter .panel,body.enter .login{animation:rise .6s var(--ease) both}
 .cz.c-main{fill:color-mix(in srgb,var(--brand) 14%,var(--surface));stroke:color-mix(in srgb,var(--brand) 40%,var(--line))}
 .cz.c-gym{fill:var(--grid)}
 .planbg .cl{font-size:16px}
+.planbg .cl.cls{font-size:13px}
 .cgate{fill:var(--ink)}
 .planbg .pgate{fill:var(--bg);font-size:13px;font-weight:700}
 .gofl{position:absolute;transform:translate(-50%,-50%);padding:7px 12px;border-radius:99px;background:var(--brand);color:#fff;font-size:.8rem;font-weight:800;box-shadow:0 6px 14px color-mix(in srgb,var(--brand) 40%,transparent);white-space:nowrap}
