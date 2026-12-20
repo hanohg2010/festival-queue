@@ -57,10 +57,10 @@ function clientId(){
   } catch(e){ return 'c' + Math.random().toString(36).slice(2, 10); }
 }
 
-/* ---------- 오픈 전 잠금: 12월 24일 아침 8시(한국 시간) 전엔 손님 줄서기가 막혀요 ---------- */
+/* ---------- 오픈 전 잠금: 12월 24일 낮 12시(한국 시간) 전엔 손님 줄서기가 막혀요 ---------- */
 // 부스 운영 화면(booth.html)과 데모 모드는 그대로 써요 → 리허설·연습 가능
-const OPEN_AT = Date.parse('2026-12-24T08:00:00+09:00');
-const OPEN_TXT = '12월 24일 아침 8시에 열려요';
+const OPEN_AT = Date.parse('2026-12-24T12:00:00+09:00');
+const OPEN_TXT = '12월 24일 낮 12시에 열려요';
 let SKEW = 0; const NOW = () => Date.now() + SKEW; // 서버 시간과 폰 시계 차이
 // 체험 시간: 12월 18일 14시 ~ 자정(한국 시간)만 잠깐 열어 둬요
 const TRY_FROM = Date.parse('2026-12-18T14:00:00+09:00'), TRY_TO = Date.parse('2026-12-19T00:00:00+09:00');
@@ -604,7 +604,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'74', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'75', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
