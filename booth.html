@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-booth-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-booth-192.png">
-<link rel="manifest" href="manifest-booth.webmanifest?v=75">
+<link rel="manifest" href="manifest-booth.webmanifest?v=76">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa 운영자">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
@@ -15,8 +15,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=75">
-<link rel="stylesheet" href="shared.css?v=75">
+<link rel="stylesheet" href="tossface.css?v=76">
+<link rel="stylesheet" href="shared.css?v=76">
 </head>
 <body class="op">
 <div class="wrap">
@@ -28,11 +28,11 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="shared.js?v=75"></script>
+<script src="shared.js?v=76"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '75';
+  var want = '76';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -65,7 +65,7 @@ function paintHeader(){
 function paintBanner(){
   let h = '';
   if (S.fatal) h += '<div class="banner err">서버에 연결하지 못했어요. 와이파이를 확인하고 새로고침해 주세요.</div>';
-  else if (Data.mode === 'demo') h += '<div class="banner">데모 모드예요. 이 브라우저 안에서만 동작해요. 데모 PIN은 부스 ' + Q.DEMO_PIN + ', 총괄 ' + esc(CFG.masterPin) + '이에요.</div>';
+  else if (Data.mode === 'demo') h += '<div class="banner">데모 모드예요. 이 브라우저 안에서만 동작해요. 데모 PIN은 부스 ' + Q.DEMO_PIN + ', 총괄 ' + esc(CFG.masterHash ? '(설정된 총괄 PIN)' : CFG.masterPin) + '이에요.</div>';
   else if (!S.online) h += '<div class="banner err">연결이 끊겼어요. 지금 누른 동작이 저장되지 않을 수 있어요.</div>';
   $('#banner').innerHTML = h;
 }
@@ -98,7 +98,7 @@ function panelHtml(){
     '<div class="seg" role="group" aria-label="운영 상태">' + [['open', '운영 중'], ['paused', '접수 중지'], ['closed', '종료']].map(p => '<button data-act="setStatus" data-v="' + p[0] + '" aria-pressed="' + (st === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
     '<div class="stats"><div><b>' + m.waiting.length + '</b><span>대기 팀</span></div><div><b>' + m.called.length + '</b><span>호출 중</span></div><div><b>' + m.done + '</b><span>이용 완료</span></div></div>' +
     '<button class="btn lg block" data-act="callNext"' + (m.waiting.length ? '' : ' disabled') + '>' + (m.waiting.length ? '다음 팀 호출 (#' + m.waiting[0].no + ' ' + esc(m.waiting[0].name) + ')' : '대기 중인 팀이 없어요') + '</button>' +
-    '<div class="btnrow"><button class="btn ghost sm" data-act="walkin">현장 접수</button><button class="btn ghost sm" data-act="editBooth">부스 설정</button><button class="btn ghost sm" data-act="qr">부스 QR</button></div>';
+    '<div class="btnrow"><button class="btn ghost sm" data-act="walkin">현장 접수</button><button class="btn ghost sm" data-act="editBooth">부스 설정</button><button class="btn ghost sm" data-act="qr">부스 QR</button>' + (isMaster() ? '' : '<button class="btn ghost sm" data-act="pinChange">PIN 바꾸기</button>') + '</div>';
   if (m.called.length) h += '<div class="qlist"><p class="qh">호출한 팀</p>' + m.called.map(t =>
     '<div class="qi called' + (isLate(t) ? ' late' : '') + '"><div class="t"><b>#' + t.no + '</b><span>' + esc(t.name) + ' ' + (t.size || 1) + '명' + '<em class="late-note' + (isLate(t) ? '' : ' cd') + '" data-bcd="' + esc(t.id) + '">' + cdTxt(t) + '</em>' + '</span></div><div class="acts"><button class="btn sm" data-act="done" data-id="' + esc(t.id) + '">입장 완료</button><button class="btn ' + (isLate(t) ? 'danger' : 'ghost') + ' sm" data-act="noshow" data-id="' + esc(t.id) + '">미입장</button></div></div>').join('') + '</div>';
   if (m.waiting.length) h += '<div class="qlist"><p class="qh">기다리는 팀</p>' + m.waiting.map(t =>
@@ -195,7 +195,7 @@ function paintSheet(){
       '<div class="field"><label for="e-cap">동시에 받는 팀</label><input id="e-cap" type="number" inputmode="numeric" min="1" max="20" value="' + esc(b.capacity) + '"></div></div>' +
       '<div class="field"><label for="e-maxq">대기 최대 팀 수 (0이면 제한 없음)</label><input id="e-maxq" type="number" inputmode="numeric" min="0" max="99" value="' + esc(b.maxQ || 0) + '"><p class="hint" style="margin-top:6px">이 수만큼 줄이 차면 손님 접수가 자동으로 마감돼요. 자리가 나면 다시 열려요. 현장 접수는 계속 할 수 있어요.</p></div>' +
       '<p class="hint" style="margin-bottom:10px">예상 대기 시간은 대기 팀 수와 이 두 값으로 계산해요.</p>' +
-      (master ? '<div class="field"><label for="e-pin">' + (s.id ? '새 PIN (바꿀 때만 입력)' : '운영자 PIN') + '</label><input id="e-pin" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="숫자 4자리 이상"></div>' : '') +
+      (master ? '<div class="field"><label for="e-pin">' + (s.id ? '새 PIN (바꿀 때만 입력)' : '운영자 PIN') + '</label><input id="e-pin" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="숫자 6자리 이상"></div>' : '') +
       '<div class="btnrow"><button class="btn" data-act="saveBooth">저장</button>' +
       (master && s.id ? '<button class="btn ghost" data-act="placeOpen">지도 위치</button><button class="btn danger" data-act="deleteAsk">삭제</button>' : '') + '</div>';
   } else if (s.type === 'place'){
@@ -249,6 +249,11 @@ function paintSheet(){
   } else if (s.type === 'qr'){
     const purl = Q.pageUrl('poster.html', '?booth=' + encodeURIComponent(s.id));
     body = head('부스 QR') + '<div class="qrbox" id="qrbox"><p class="hint">만드는 중…</p></div><div class="btnrow" style="justify-content:center"><a class="btn" href="' + esc(purl) + '" target="_blank" rel="noopener">A4 포스터 인쇄</a></div><p class="hint" style="text-align:center;margin-top:10px">부스 앞에 붙여 두면 방문자가 바로 줄을 설 수 있어요.</p>';
+  } else if (s.type === 'pin'){
+    const f = (id, l, ph) => '<div class="field"><label for="' + id + '">' + l + '</label><input id="' + id + '" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="' + ph + '"></div>';
+    body = head('🔑 부스 PIN 바꾸기') + '<p class="sub">' + esc(s.name) + ' 부스의 운영자 PIN을 바꿔요. 바꾸면 다른 폰에서는 새 PIN으로 다시 들어와야 해요.</p>' +
+      f('p-old', '지금 PIN', '지금 쓰는 PIN') + f('p-new', '새 PIN', '숫자 6자리 이상') + f('p-new2', '새 PIN 한 번 더', '같은 번호를 다시') +
+      '<p class="hint">0000·123456처럼 쉬운 번호나 생일은 피해 주세요.</p><div class="btnrow"><button class="btn" data-act="pinSave">바꾸기</button><button class="btn ghost" data-act="closeSheet">취소</button></div>';
   } else if (s.type === 'manual'){
     body = head('부스 운영 설명서') + manualHtml();
   } else if (s.type === 'confirm'){
@@ -268,24 +273,24 @@ async function run(fn){
   try { return {ok:true, v:await fn()}; }
   catch(e){ console.error(e); toast('저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요'); return {ok:false}; }
 }
-const needPin = p => /^\d{4,12}$/.test(p);
+const needPin = p => /^\d{6,12}$/.test(p);
 const H = {
   manual(){ try { localStorage.setItem('queue.manualSeen', '1'); } catch(e){} openSheet({type:'manual'}); },
   async login(el){
     const id = $('#l-booth').value, pin = $('#l-pin').value.trim();
     if (!pin){ toast('PIN 번호를 입력해 주세요'); return; }
     el.disabled = true;
-    const r = await run(() => Data.getPinHash(id)); el.disabled = false;
+    const r = await run(() => Data.checkPin(id, pin)); el.disabled = false;
     if (!r.ok) return;
-    if (!r.v){ toast('이 부스는 PIN이 아직 없어요. 총괄에게 문의해 주세요'); return; }
-    if (Q.hashPin(pin) !== r.v){ toast('PIN 번호가 맞지 않아요'); $('#l-pin').value = ''; return; }
+    if (!r.v){ toast('PIN 번호가 맞지 않아요'); $('#l-pin').value = ''; return; }
     S.auth = {role:'booth', boothId:id}; saveAuth(); S.loginStale = true; render();
     let seen = false; try { seen = !!localStorage.getItem('queue.manualSeen'); } catch(e){}
     if (!seen) setTimeout(() => H.manual(), 400);
   },
-  master(){
+  async master(el){
     const pin = $('#m-pin').value.trim();
-    if (pin !== String(CFG.masterPin)){ toast('총괄 PIN이 맞지 않아요'); $('#m-pin').value = ''; return; }
+    if (el) el.disabled = true; const ok = await Q.checkMaster(pin); if (el) el.disabled = false;
+    if (!ok){ toast('총괄 PIN이 맞지 않아요'); $('#m-pin').value = ''; return; }
     S.auth = {role:'master'}; saveAuth(); S.loginStale = true; render();
   },
   logout(){ S.auth = null; saveAuth(); S.pick = null; closeSheet(); S.loginStale = true; render(); },
@@ -301,6 +306,21 @@ const H = {
   async call(el){ await run(() => Data.updateTicket(el.dataset.id, {status:'called', calledAt:Date.now()})); },
   async done(el){ await run(() => Data.updateTicket(el.dataset.id, {status:'done', doneAt:Date.now()})); },
   async noshow(el){ await run(() => Data.updateTicket(el.dataset.id, {status:'noshow', doneAt:Date.now()})); },
+  pinChange(){ const m = S.d[curId()]; if (m) openSheet({type:'pin', id:m.b.id, name:m.b.name}); },
+  async pinSave(el){
+    const s = S.sheet; if (!s) return;
+    const o = $('#p-old').value.trim(), n = $('#p-new').value.trim(), n2 = $('#p-new2').value.trim();
+    if (!/^\d{6,12}$/.test(n)){ toast('새 PIN은 숫자 6자리 이상으로 적어 주세요'); $('#p-new').focus(); return; }
+    if (n !== n2){ toast('새 PIN 두 번이 서로 달라요'); $('#p-new2').value = ''; $('#p-new2').focus(); return; }
+    if (/^(\d)\1+$/.test(n) || '0123456789012'.indexOf(n) >= 0 || '9876543210987'.indexOf(n) >= 0){ toast('너무 쉬운 번호예요. 다른 번호로 해 주세요'); return; }
+    if (n === o){ toast('지금 PIN과 같아요'); return; }
+    el.disabled = true;
+    const r = await run(async () => { if (!(await Data.checkPin(s.id, o))) return 'bad'; await Data.setPin(s.id, n); return 'ok'; });
+    el.disabled = false;
+    if (!r.ok) return;
+    if (r.v === 'bad'){ toast('지금 PIN이 맞지 않아요'); $('#p-old').value = ''; $('#p-old').focus(); return; }
+    closeSheet(); toast('PIN을 바꿨어요. 새 PIN을 잊지 마세요!');
+  },
   walkin(){ const m = S.d[curId()]; if (m) openSheet({type:'walkin', id:m.b.id, name:m.b.name, size:1}); },
   async join(el){
     const s = S.sheet; if (!s) return;
@@ -323,10 +343,10 @@ const H = {
       if (!name){ toast('부스 이름을 입력해 주세요'); $('#e-name').focus(); return; }
       Object.assign(data, {name, desc:$('#e-desc').value.trim(), loc:$('#e-loc').value.trim(), icon:s.icon, color:s.color});
       pin = $('#e-pin').value.trim();
-      if ((!s.id || pin) && !needPin(pin)){ toast('PIN은 숫자 4자리 이상으로 적어 주세요'); $('#e-pin').focus(); return; }
+      if ((!s.id || pin) && !needPin(pin)){ toast('PIN은 숫자 6자리 이상으로 적어 주세요'); $('#e-pin').focus(); return; }
     }
     if (!s.id) Object.assign(data, {status:'open', createdAt:Date.now()});
-    const r = await run(async () => { const id = await Data.saveBooth(s.id, data); if (pin) await Data.setPinHash(id, Q.hashPin(pin)); return id; });
+    const r = await run(async () => { const id = await Data.saveBooth(s.id, data); if (pin) await Data.setPin(id, pin); return id; });
     if (!r.ok) return;
     closeSheet(); if (isMaster()) S.pick = r.v;
     toast(s.id ? '저장했어요' : '부스를 추가했어요. 지도 위치도 지정해 주세요');
@@ -405,7 +425,7 @@ const H = {
     el.disabled = true; const base = Date.now();
     for (let i = 0; i < Q.SAMPLES.length; i++){
       const x = Q.SAMPLES[i];
-      const r = await run(async () => { const id = await Data.saveBooth(null, {name:x.name, desc:x.desc, loc:x.loc, avgMin:x.avgMin, capacity:x.capacity, x:x.x, y:x.y, status:'open', createdAt:base + i}); await Data.setPinHash(id, Q.hashPin(Q.DEMO_PIN)); return id; });
+      const r = await run(async () => { const id = await Data.saveBooth(null, {name:x.name, desc:x.desc, loc:x.loc, avgMin:x.avgMin, capacity:x.capacity, x:x.x, y:x.y, status:'open', createdAt:base + i}); await Data.setPin(id, Q.DEMO_PIN); return id; });
       if (!r.ok){ el.disabled = false; return; }
     }
     toast('샘플 부스를 추가했어요 (부스 PIN은 ' + Q.DEMO_PIN + ')');

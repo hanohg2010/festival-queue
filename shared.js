@@ -49,6 +49,20 @@ function cyrb53(str, seed){
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
 const hashPin = pin => String(cyrb53('queue-pin:' + String(pin).trim()));
+// 느린 PIN 암호: 한 번 확인에 0.1~0.3초 → 전부 넣어 보기가 아주 오래 걸려요
+const PIN_ITER = 200000;
+async function slowHash(pin, salt){
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(pin).trim()), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:enc.encode('nowa:' + salt), iterations:PIN_ITER, hash:'SHA-256'}, key, 256);
+  return 'p2' + Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+}
+const boothPinHash = (id, pin) => slowHash(pin, 'booth:' + id);
+const masterPinHash = pin => slowHash(pin, 'master');
+async function checkMaster(pin){
+  if (CFG.masterHash) return (await masterPinHash(pin)) === CFG.masterHash;
+  return pin === String(CFG.masterPin);
+}
 function clientId(){
   try {
     let id = localStorage.getItem('queue.cid');
@@ -319,8 +333,9 @@ function firebaseData(){
       (ticketIds || []).forEach(t => { up['tickets/' + t] = null; });
       await db.ref().update(up);
     },
-    async getPinHash(id){ const s = await db.ref('pins/' + id).once('value'); return s.val(); },
-    async setPinHash(id, h){ await db.ref('pins/' + id).set(h); },
+    // PIN 암호값은 목록으로 읽을 수 없고, 맞는 값을 알 때만 확인돼요 (pins/부스/암호값 = true)
+    async checkPin(id, pin){ const h = await boothPinHash(id, pin); const s = await db.ref('pins/' + id + '/' + h).once('value'); return s.val() === true; },
+    async setPin(id, pin){ const h = await boothPinHash(id, pin); await db.ref('pins/' + id).set({[h]:true}); },
     async addTicket(boothId, data){
       const r = await db.ref('counters/' + boothId).transaction(n => (n || 0) + 1);
       if (!r.committed) throw new Error('counter');
@@ -375,8 +390,8 @@ function demoData(){
       Object.keys(st.tickets).forEach(k => { if (st.tickets[k].boothId === id) delete st.tickets[k]; });
       save(); emit();
     },
-    async getPinHash(id){ sync(); return st.pins[id] || null; },
-    async setPinHash(id, h){ sync(); st.pins[id] = h; save(); },
+    async checkPin(id, pin){ sync(); const v = st.pins[id]; if (!v || v === hashPin(DEMO_PIN)) return pin === DEMO_PIN; return v === await boothPinHash(id, pin); },
+    async setPin(id, pin){ sync(); st.pins[id] = await boothPinHash(id, pin); save(); },
     async addTicket(boothId, data){
       sync(); const no = (st.counters[boothId] || 0) + 1; st.counters[boothId] = no;
       const id = 't' + Math.random().toString(36).slice(2, 9);
@@ -604,7 +619,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'75', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'76', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

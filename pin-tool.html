@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nowa 총괄 PIN 암호 만들기</title>
+<style>
+body{margin:0;font-family:"Pretendard Variable",Pretendard,"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;background:#F3F6FC;color:#14141F;display:flex;justify-content:center}
+main{max-width:460px;width:100%;padding:32px 20px}
+h1{font-size:24px;margin:0 0 8px}
+p{color:#4A4A60;line-height:1.6;margin:0 0 16px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input{width:100%;box-sizing:border-box;font-size:18px;padding:12px 14px;border:2px solid #D6DEEE;border-radius:12px}
+button{margin-top:16px;width:100%;font-size:17px;font-weight:800;color:#fff;background:#3182F6;border:0;border-radius:12px;padding:14px;cursor:pointer}
+button:disabled{opacity:.5}
+#out{margin-top:20px;display:none;background:#fff;border-radius:14px;padding:16px}
+code{display:block;word-break:break-all;font-size:15px;background:#EEF3FF;border-radius:8px;padding:12px;margin:8px 0}
+.err{color:#D93025;font-weight:700;margin-top:10px;min-height:1em}
+</style></head><body><main>
+<h1>🔑 총괄 PIN 암호 만들기</h1>
+<p>새 총괄 PIN을 넣으면 암호값이 나와요. 계산은 이 폰 안에서만 하고, PIN은 어디에도 보내지 않아요. <b>나온 암호값만</b> Claude에게 보내 주세요.</p>
+<label for="a">새 총괄 PIN (8자 이상, 숫자·영어 섞기 추천)</label>
+<input id="a" type="password" autocomplete="off">
+<label for="b">한 번 더</label>
+<input id="b" type="password" autocomplete="off">
+<button id="go">암호값 만들기</button>
+<p class="err" id="err"></p>
+<div id="out"><b>암호값</b><code id="h"></code><button id="cp" type="button">복사하기</button><p style="margin-top:12px">PIN 자체는 꼭 따로 적어 두세요. 잊으면 되살릴 수 없어요.</p></div>
+<script>
+async function masterHash(pin){
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(pin).trim()), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:enc.encode('nowa:master'), iterations:200000, hash:'SHA-256'}, key, 256);
+  return 'p2' + Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+}
+const $ = id => document.getElementById(id);
+$('go').onclick = async () => {
+  const a = $('a').value.trim(), b = $('b').value.trim(); $('err').textContent = ''; $('out').style.display = 'none';
+  if (a.length < 8){ $('err').textContent = '8자 이상으로 정해 주세요'; return; }
+  if (a !== b){ $('err').textContent = '두 번 입력한 PIN이 서로 달라요'; return; }
+  $('go').disabled = true; $('go').textContent = '만드는 중…';
+  const h = await masterHash(a);
+  $('go').disabled = false; $('go').textContent = '암호값 만들기';
+  $('h').textContent = h; $('out').style.display = 'block';
+};
+$('cp').onclick = async () => { try { await navigator.clipboard.writeText($('h').textContent); $('cp').textContent = '복사했어요'; } catch(e){ $('cp').textContent = '길게 눌러 복사해 주세요'; } };
+</script>
+</main></body></html>
