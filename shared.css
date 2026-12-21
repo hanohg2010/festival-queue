@@ -999,7 +999,7 @@ body.enter .controls2{animation:rise .6s .08s var(--ease) both}
 .ctl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .ctl-top>b{font-size:1.05rem;letter-spacing:-.02em}
 .controls2 .filters{margin:0 -18px;padding:0 18px 2px}
-.livebox b.dim{color:var(--muted);font-size:1rem}
+.livebox b.dim{color:var(--muted)}
 .keepon{margin:4px 0 12px;padding:12px 14px;border-radius:16px;background:var(--brand-soft);color:var(--brand-text);font-size:.86rem;font-weight:600}
 .mtools{margin:6px 0 14px}
 .mt-h{margin:0 2px 8px;font-size:.82rem;font-weight:700;color:var(--muted)}
@@ -1256,3 +1256,12 @@ body.quiet .check circle,body.quiet .check path{animation:none!important;stroke-
 .zpro button{flex:none;border:0;border-radius:10px;padding:8px 14px;background:#3a5bff;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .zpro.on button{background:var(--surface2,#E5E8EB);color:inherit}
 p.zpro.off{display:block;background:var(--surface2,#F2F4F6);color:var(--muted)}
+
+/* v92 다듬기: 어색한 줄바꿈·버튼 정렬 */
+.h1sub{white-space:nowrap}
+.opacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opacts .btn{width:100%;padding-left:4px;padding-right:4px;white-space:nowrap}
+@media (max-width:380px){.opacts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sheet .btnrow>.btn,.sheet .btnrow>a.btn{flex:1 1 0}
+@media (max-width:440px){.brand h1:has(.h1sub){display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:8px;row-gap:4px}.brand h1 .h1sub{grid-column:1/-1;font-size:.8rem;line-height:1.1}.brand:has(.h1sub) p{display:none}}
+.tv-card::before{right:-70px;top:-80px;width:170px;height:170px;opacity:.7}
