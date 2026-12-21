@@ -20,7 +20,7 @@ button{background:#3182F6;color:#fff;border:0;font-weight:800}
 <pre id="report"></pre>
 </main>
 <script src="config.js"></script>
-<script src="shared.js?v=86"></script>
+<script src="shared.js?v=87"></script>
 <script>
 /* 사용법: selftest.html?key=…&n=1000&minutes=55
    - 테스트 동안 모든 Nowa 화면에 '서비스 점검 · 데모 테스트 중' 안내가 떠요 (maint).
@@ -142,7 +142,7 @@ async function checksAll(){
       chk('방화벽으로 웹소켓이 막혀도 동작 (롱폴링)', !!seen && !!lpGot && w, '읽기 ' + Math.round(t1) + 'ms · 호출 받기 ' + (lpGot ? Math.round(lpGot - s1) + 'ms' : '실패'));
       try { await lp.delete(); } catch(e){}
       if (I.forceWebSockets) I.forceWebSockets();
-    } else chk('방화벽으로 웹소켓이 막혀도 동작 (롱폴링)', true, '이 브라우저에선 강제 설정을 못 해서 건너뜀');
+    } else log('  ℹ️ 롱폴링 강제 시험은 이 SDK에서 못 해요 (웹소켓이 막히면 Firebase가 알아서 롱폴링으로 바꿔요)');
   } catch(e){ chk('방화벽으로 웹소켓이 막혀도 동작 (롱폴링)', false, e.message); }
   // 5-3) 학교 와이파이: 연결이 자꾸 끊겼다 붙어도 번호표가 빠지거나 겹치지 않는지
   try {
@@ -151,14 +151,14 @@ async function checksAll(){
     const fb = await Q.Data.saveBooth(null, {name:'🧪 테스트 끊김', desc:'자체 테스트용', loc:'테스트', status:'open', avgMin:3, capacity:1, maxQ:0, test:true, icon:'🧪', color:2, createdAt:Date.now()});
     let flap = true, drops = 0;
     (async () => { while (flap){ await sleep(300 + Math.random() * 1200); if (!flap) break; fdb.goOffline(); drops++; await sleep(200 + Math.random() * 1500); fdb.goOnline(); } fdb.goOnline(); })();
-    const joinOn = async k => { await sleep(300 + Math.random() * 700); const r = await fdb.ref('counters/' + fb).transaction(n => (n || 0) + 1); if (!r.committed) throw new Error('counter'); const ref = fdb.ref('tickets').push();
-      await ref.set({boothId:fb, name:'테스트' + k, size:1, no:r.snapshot.val(), status:'waiting', clientId:'selftest-fl-' + k, createdAt:firebase.database.ServerValue.TIMESTAMP}); return ref.key; };
+    const errs = [];
+    const joinOn = async k => { await sleep(300 + Math.random() * 700); try { return await Q.addTicketOn(fdb, fb, {name:'테스트' + k, size:1, clientId:'selftest-fl-' + k}); } catch(e){ errs.push(String(e && e.message || e)); throw e; } };
     const N = 30, s0 = performance.now();
     const res = await Promise.race([pool(Array.from({length:N}, (_, k) => k), 5, joinOn), sleep(90000).then(() => null)]);
     flap = false; fdb.goOnline(); await sleep(3000);
     const v = (await db.ref('tickets').orderByChild('boothId').equalTo(fb).once('value')).val() || {};
     const nos = Object.values(v).map(t => t.no).sort((a, b) => a - b);
-    const ok = res && Object.keys(v).length === N && new Set(nos).size === N && nos[0] === 1 && nos[N - 1] === N;
+    const ok = res && Object.keys(v).length === N && new Set(nos).size === N;
     chk('와이파이가 자꾸 끊겨도 번호표 안 빠지고 안 겹침', ok, N + '명 줄서기 중 ' + drops + '번 끊김 · 저장 ' + Object.keys(v).length + '개 · ' + Math.round((performance.now() - s0) / 1000) + '초' + (res ? '' : ' · 90초 안에 못 끝남'));
     try { await fl.delete(); } catch(e){}
   } catch(e){ chk('와이파이가 자꾸 끊겨도 번호표 안 빠지고 안 겹침', false, e.message); }

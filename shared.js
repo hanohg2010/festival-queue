@@ -348,6 +348,22 @@ function watchMaint(db){
   setInterval(paintMaint, 15000);
 }
 
+/* 번호표 받기: 학교 와이파이처럼 연결이 자꾸 끊겨도 저절로 다시 시도해요.
+   번호 세기(transaction)가 끊김으로 취소되면 다시 연결될 때까지 기다렸다가 최대 6번 더 해 봐요. */
+async function addTicketOn(db, boothId, data){
+  let r = null, last = null;
+  for (let i = 0; i < 7; i++){
+    try { r = await db.ref('counters/' + boothId).transaction(n => (n || 0) + 1); if (r && r.committed) break; last = new Error('counter'); }
+    catch(e){ last = e; }
+    await new Promise(res => setTimeout(res, 600 + i * 700 + Math.random() * 400));
+  }
+  if (!r || !r.committed) throw last || new Error('counter');
+  const no = r.snapshot.val();
+  const ref = db.ref('tickets').push();
+  await ref.set(Object.assign({}, data, {boothId, no, status:'waiting', createdAt:g.firebase.database.ServerValue.TIMESTAMP}));
+  return {id:ref.key, no};
+}
+
 function firebaseData(){
   let db = null;
   const onErrGlobal = [];
@@ -387,14 +403,7 @@ function firebaseData(){
     // PIN 암호값은 목록으로 읽을 수 없고, 맞는 값을 알 때만 확인돼요 (pins/부스/암호값 = true)
     async checkPin(id, pin){ const h = await boothPinHash(id, pin); const s = await db.ref('pins/' + id + '/' + h).once('value'); return s.val() === true; },
     async setPin(id, pin){ const h = await boothPinHash(id, pin); await db.ref('pins/' + id).set({[h]:true}); },
-    async addTicket(boothId, data){
-      const r = await db.ref('counters/' + boothId).transaction(n => (n || 0) + 1);
-      if (!r.committed) throw new Error('counter');
-      const no = r.snapshot.val();
-      const ref = db.ref('tickets').push();
-      await ref.set(Object.assign({}, data, {boothId, no, status:'waiting', createdAt:g.firebase.database.ServerValue.TIMESTAMP}));
-      return {id:ref.key, no};
-    },
+    async addTicket(boothId, data){ return addTicketOn(db, boothId, data); },
     async updateTicket(id, patch){ await db.ref('tickets/' + id).update(patch); }
   };
 }
@@ -670,7 +679,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'86', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'87', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
