@@ -20,7 +20,7 @@ button{background:#3182F6;color:#fff;border:0;font-weight:800}
 <pre id="report"></pre>
 </main>
 <script src="config.js"></script>
-<script src="shared.js?v=87"></script>
+<script src="shared.js?v=88"></script>
 <script>
 /* 사용법: selftest.html?key=…&n=1000&minutes=55
    - 테스트 동안 모든 Nowa 화면에 '서비스 점검 · 데모 테스트 중' 안내가 떠요 (maint).
@@ -108,6 +108,23 @@ async function checksAll(){
       if (!blocked){ try { await ref.remove(); } catch(e){} }
       chk('오픈 전 진짜 부스 줄서기 막힘', blocked); }
   }
+  // 4-2) 잘못된 설정·장난 막기
+  chk('카운터에 숫자 아닌 값 막힘', await denied(db.ref('counters/' + tb).set('hack')));
+  {
+    const cur = (await db.ref('maint').once('value')).val();
+    const blocked = await denied(db.ref('maint').set({on:true, until:Date.now() + 5 * 3600e3, by:'selftest'}));
+    if (!blocked && cur) await db.ref('maint').set(cur);
+    chk('점검 안내를 3시간 넘게 못 켬', blocked);
+  }
+  // 4-3) 인기 부스 몰림: 한 부스에 동시에 몰려도 번호가 안 겹치는지
+  try {
+    const hb = await Q.Data.saveBooth(null, {name:'🧪 테스트 인기', desc:'자체 테스트용', loc:'테스트', status:'open', avgMin:3, capacity:1, maxQ:0, test:true, icon:'🧪', color:3, createdAt:Date.now()});
+    const M = 300, s0 = performance.now(), fails = [];
+    await pool(Array.from({length:M}, (_, k) => k), 60, async k => { try { await Q.Data.addTicket(hb, {name:'테스트' + (k % 97), size:1, clientId:'selftest-hot-' + k}); } catch(e){ fails.push(e.message); } });
+    const v = (await db.ref('tickets').orderByChild('boothId').equalTo(hb).once('value')).val() || {};
+    const nos = Object.values(v).map(t => t.no);
+    chk('한 부스에 ' + M + '명 동시에 몰려도 번호 안 겹침', !fails.length && nos.length === M && new Set(nos).size === M, Math.round((performance.now() - s0) / 1000) + '초 · 저장 ' + nos.length + '개' + (fails.length ? ' · 실패 ' + fails.length + ' (' + fails[0] + ')' : ''));
+  } catch(e){ chk('인기 부스 몰림', false, e.message); }
   // 4) PIN
   try {
     await Q.Data.setPin(tb, '482915');

@@ -388,7 +388,13 @@ function firebaseData(){
     async setNotice(n){ await db.ref('notice').set(n || null); },
     onEvent(cb, err){ const r = db.ref('event'); const f = s => cb(s.val()); r.on('value', f, err || (() => cb(null))); return () => r.off('value', f); },
     async setEvent(e){ await db.ref('event').set(e || null); },
-    async resetAll(o){ const up = {tickets:null, counters:null, notice:null}; if (o && o.booths){ up.booths = null; up.pins = null; } await db.ref().update(up); },
+    async resetAll(o){
+      // 통째로 지우기는 규칙으로 막혀 있어서 하나씩 지워요 (부스전 당일엔 규칙이 이것도 막아요)
+      const [t, b, c] = await Promise.all(['tickets', 'booths', 'counters'].map(p => db.ref(p).once('value').then(s => Object.keys(s.val() || {}))));
+      const up = {notice:null}; t.forEach(k => { up['tickets/' + k] = null; }); c.forEach(k => { up['counters/' + k] = null; });
+      if (o && o.booths) b.forEach(k => { up['booths/' + k] = null; up['pins/' + k] = null; });
+      const ks = Object.keys(up); for (let i = 0; i < ks.length; i += 500){ const part = {}; ks.slice(i, i + 500).forEach(k => { part[k] = up[k]; }); await db.ref().update(part); }
+    },
     rest(on){ try { if (on) db.goOffline(); else db.goOnline(); } catch(e){} },
     onConnection(cb){ const r = db.ref('.info/connected'); const f = s => cb(!!s.val()); r.on('value', f); return () => r.off('value', f); },
     async saveBooth(id, data){
@@ -679,7 +685,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'87', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'88', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
