@@ -313,7 +313,8 @@ function paintMaint(){
     '<div style="position:absolute;top:-120px;right:-90px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.08)"></div>' +
     '<div style="position:absolute;bottom:-140px;left:-110px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.06)"></div>' +
     '<div style="position:relative;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center">' +
-    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:26px"><img src="mark.svg" alt="" width="40" height="30" style="filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))">' + wm + '</div>' +
+    '<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:24px"><div style="display:flex;align-items:center;gap:10px"><img src="mark.svg" alt="" width="40" height="30" style="filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))">' + wm + '</div>' +
+    '<div style="margin-top:6px;font-size:13px;font-weight:800;color:rgba(255,255,255,.78);letter-spacing:.02em">by Ctrl+C</div></div>' +
     '<div style="width:100%;filter:drop-shadow(0 18px 30px rgba(10,40,120,.35))">' +
         '<div style="background:#fff;border-radius:26px 26px 0 0;padding:30px 24px 22px;text-align:center;' + mk('100%') + '">' +
           '<div style="font-size:54px;line-height:1;display:inline-block;animation:nmF 2.4s ease-in-out infinite">🛠️</div>' +
@@ -329,7 +330,6 @@ function paintMaint(){
     '</div>' +
     '<div style="margin-top:26px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:14px;border-radius:999px;padding:8px 16px">' +
       '<span style="width:9px;height:9px;border-radius:50%;background:#FFC81E;animation:nmB 1.4s ease-in-out infinite"></span>데모 테스트 중</div>' +
-    '<div style="margin-top:12px;font-size:12px;color:rgba(255,255,255,.7);font-weight:700">by Ctrl+C</div>' +
     '</div>';
   if (!el){ el = document.createElement('div'); el.id = 'nowa-maint'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
     el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:linear-gradient(160deg,#4A93FF 0%,#3182F6 45%,#1B64DA 100%);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit';
@@ -665,7 +665,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'83', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'84', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
