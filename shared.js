@@ -78,7 +78,12 @@ const OPEN_TXT = '12월 24일 오후 2시에 열려요';
 let SKEW = 0; const NOW = () => Date.now() + SKEW; // 서버 시간과 폰 시계 차이
 // 체험 시간: 12월 18일 14시 ~ 자정(한국 시간)만 잠깐 열어 둬요
 const TRY_FROM = Date.parse('2026-12-18T14:00:00+09:00'), TRY_TO = Date.parse('2026-12-19T00:00:00+09:00');
-const LOCKED = () => NOW() < OPEN_AT && !(NOW() >= TRY_FROM && NOW() < TRY_TO);
+// 자체 테스트 페이지(selftest.html) 안에서 열린 화면이면: 점검 안내·오픈 전 잠금 없이 테스트 부스까지 보여 줘요
+const ST = (() => { try { return g.top !== g && /selftest\.html$/.test(g.top.location.pathname); } catch(e){ return false; } })();
+if (ST){ try { const T = g.top; T.__stErr = T.__stErr || []; const pg = location.pathname.split('/').pop();
+  g.addEventListener('error', e => T.__stErr.push(pg + ': ' + (e.message || e.type)));
+  g.addEventListener('unhandledrejection', e => T.__stErr.push(pg + ': ' + String(e.reason && e.reason.message || e.reason))); } catch(e){} }
+const LOCKED = () => !ST && NOW() < OPEN_AT && !(NOW() >= TRY_FROM && NOW() < TRY_TO);
 const PRE = () => LOCKED() && !/booth\.html$/.test(location.pathname) && !(typeof Data !== 'undefined' && Data && Data.mode === 'demo');
 function untilOpen(){
   const ms = OPEN_AT - NOW(); if (ms <= 0) return '';
@@ -302,7 +307,7 @@ function loadScript(src){
 let MAINT = null;
 function maintOn(){ return !!(MAINT && MAINT.on && NOW() < (+MAINT.until || 0)); }
 function paintMaint(){
-  if (typeof document === 'undefined' || /selftest\.html$/.test(location.pathname)) return;
+  if (typeof document === 'undefined' || ST || /selftest\.html$/.test(location.pathname)) return;
   let el = document.getElementById('nowa-maint');
   if (!maintOn()){ if (el){ el.remove(); document.documentElement.style.overflow = ''; } return; }
   const t = new Date((+MAINT.until) + 9 * 3600e3), hh = t.getUTCHours(), mm = String(t.getUTCMinutes()).padStart(2, '0');
@@ -361,7 +366,7 @@ function firebaseData(){
       try { db.ref('.info/serverTimeOffset').on('value', x => { SKEW = +x.val() || 0; }); } catch(e){}
       watchMaint(db);
     },
-    onBooths(cb, err){ const r = db.ref('booths'); const f = s => cb(toList(s.val()).filter(b => !b.test || /selftest\.html$/.test(location.pathname))); r.on('value', f, err); return () => r.off('value', f); },
+    onBooths(cb, err){ const r = db.ref('booths'); const f = s => cb(toList(s.val()).filter(b => !b.test || ST || /selftest\.html$/.test(location.pathname))); r.on('value', f, err); return () => r.off('value', f); },
     onTickets(cb, err){ const r = db.ref('tickets'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
     onNotice(cb, err){ const r = db.ref('notice'); const f = s => cb(s.val()); r.on('value', f, err); return () => r.off('value', f); },
     async setNotice(n){ await db.ref('notice').set(n || null); },
@@ -665,7 +670,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'84', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'85', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

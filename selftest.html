@@ -16,10 +16,11 @@ button{background:#3182F6;color:#fff;border:0;font-weight:800}
 <p>상태: <span id="status" class="st">대기</span> <span id="prog"></span></p>
 <div id="form"><input id="key" type="password" placeholder="테스트 키"> <button id="go">시작</button></div>
 <pre id="log"></pre>
+<div id="frames" style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"></div>
 <pre id="report"></pre>
 </main>
 <script src="config.js"></script>
-<script src="shared.js?v=84"></script>
+<script src="shared.js?v=85"></script>
 <script>
 /* 사용법: selftest.html?key=…&n=1000&minutes=55
    - 테스트 동안 모든 Nowa 화면에 '서비스 점검 · 데모 테스트 중' 안내가 떠요 (maint).
@@ -62,9 +63,149 @@ async function realSnapshot(){
   return {booths:real.length, names:real.map(k => b[k].name).join(','), tickets};
 }
 
+
+/* ---------- 기능·화면·보안 점검 (웨이브 전에 한 번) ---------- */
+const CHECKS = [];
+const chk = (name, ok, detail) => { CHECKS.push({name, ok:!!ok, detail:detail == null ? '' : String(detail)}); log(ok ? '  ✅' : '  ❌', name, detail == null ? '' : '· ' + detail); return ok; };
+const waitFor = async (fn, ms, step) => { const end = Date.now() + (ms || 15000); while (Date.now() < end){ try { const v = await fn(); if (v) return v; } catch(e){} await sleep(step || 250); } return null; };
+const denied = async p => { try { await p; return false; } catch(e){ return /permission|denied/i.test(String(e && (e.code || e.message))); } };
+function frame(src, w, h){
+  const f = document.createElement('iframe'); f.src = src; f.style.cssText = 'width:' + (w || 390) + 'px;height:' + (h || 720) + 'px;border:1px solid #D6DEEE;border-radius:12px;background:#fff';
+  $('frames').appendChild(f);
+  return new Promise(res => { f.onload = () => res(f); setTimeout(() => res(f), 20000); });
+}
+const ftext = f => { try { return f.contentDocument.body.innerText || ''; } catch(e){ return ''; } };
+const LSKEYS = ['nowa.me', 'nowa.onb', 'nowa.aiIntro', 'queue.auth', 'queue.manualSeen', 'nowa.splash'];
+
+async function checksAll(){
+  CHECKS.length = 0; window.__stErr = [];
+  log('🔎 기능·화면·보안 점검');
+  // 1) 페이지·파일이 모두 최신 버전으로 열리는지
+  try {
+    const v = (await (await fetch('version.json?nc=' + Date.now(), {cache:'no-store'})).json()).v;
+    chk('배포 버전 = 앱 버전', v === Q.VER, 'version.json ' + v + ' / 앱 ' + Q.VER);
+    const pages = ['index.html', 'home.html', 'visitor.html', 'booth.html', 'board.html', 'poster.html', 'shared.js', 'shared.css', 'config.js', 'icon.svg', 'mark.svg'];
+    const bad = [];
+    for (const p of pages){ const r = await fetch(p + '?nc=' + Date.now(), {cache:'no-store'}); if (!r.ok) bad.push(p + ' ' + r.status); else if (/\.html$/.test(p) && p !== 'index.html'){ const t = await r.text(); if (t.indexOf('?v=' + Q.VER) < 0) bad.push(p + ' 옛 버전'); } }
+    chk('페이지·파일 ' + pages.length + '개 열림', !bad.length, bad.join(', '));
+  } catch(e){ chk('페이지·파일 열림', false, e.message); }
+  // 2) 서버 시간
+  const off = (await db.ref('.info/serverTimeOffset').once('value')).val();
+  chk('서버 시계 차이 30초 이내', Math.abs(+off || 0) < 30000, Math.round(+off || 0) + 'ms');
+  // 3) 보안 규칙
+  const dbURL = Q.CFG.firebase.databaseURL.replace(/\/$/, '');
+  try { const r = await fetch(dbURL + '/pins.json', {cache:'no-store'}); chk('PIN 목록은 밖에서 못 읽음', r.status === 401 || r.status === 403, 'HTTP ' + r.status); } catch(e){ chk('PIN 목록은 밖에서 못 읽음', false, e.message); }
+  const tb = await Q.Data.saveBooth(null, {name:'🧪 테스트 화면', desc:'자체 테스트용', loc:'테스트', status:'open', avgMin:3, capacity:1, maxQ:0, test:true, icon:'🧪', color:1, createdAt:Date.now()});
+  const base = {boothId:tb, name:'김노와', size:1, no:1, status:'waiting', createdAt:Date.now()};
+  chk('이름 13자 번호표 막힘', await denied(db.ref('tickets').push().set(Object.assign({}, base, {name:'가'.repeat(13)}))));
+  chk('인원 9명 번호표 막힘', await denied(db.ref('tickets').push().set(Object.assign({}, base, {size:9}))));
+  chk('이상한 상태값 막힘', await denied(db.ref('tickets').push().set(Object.assign({}, base, {status:'hack'}))));
+  chk('필수 항목 빠진 번호표 막힘', await denied(db.ref('tickets').push().set({boothId:tb, name:'김노와'})));
+  chk('부스 이름 25자 막힘', await denied(db.ref('booths').push().set({name:'가'.repeat(25), test:true})));
+  if (Date.now() < Q.OPEN_AT){
+    const real = ((await db.ref('booths').once('value')).val()) || {}; const rid = Object.keys(real).find(k => !real[k].test);
+    if (rid){ const ref = db.ref('tickets').push(); const blocked = await denied(ref.set(Object.assign({}, base, {boothId:rid})));
+      if (!blocked){ try { await ref.remove(); } catch(e){} }
+      chk('오픈 전 진짜 부스 줄서기 막힘', blocked); }
+  }
+  // 4) PIN
+  try {
+    await Q.Data.setPin(tb, '482915');
+    chk('맞는 PIN 통과', await Q.Data.checkPin(tb, '482915'));
+    chk('틀린 PIN 거절', !(await Q.Data.checkPin(tb, '482916')));
+    chk('부스 PIN 목록 못 읽음', await denied(db.ref('pins/' + tb).once('value')));
+    chk('총괄 PIN 확인 동작', (await Q.checkMaster('x-not-the-pin-x')) === false);
+  } catch(e){ chk('PIN 확인', false, e.message); }
+  // 5) 끊겼다 다시 연결
+  try {
+    const r = await Q.Data.addTicket(tb, {name:'김노와', size:2, clientId:'selftest-off'});
+    db.goOffline(); const p = Q.Data.updateTicket(r.id, {status:'called', calledAt:Date.now()}); await sleep(1500); db.goOnline();
+    await Promise.race([p, sleep(15000)]);
+    const s2 = (await firebase.app('st-viewer0').database().ref('tickets/' + r.id + '/status').once('value')).val();
+    chk('끊긴 동안 한 작업이 다시 연결 후 저장됨', s2 === 'called', s2);
+    await db.ref('tickets/' + r.id).remove();
+  } catch(e){ chk('끊겼다 다시 연결', false, e.message); }
+  // 6) 화면: 손님(줄서기 → 호출 받기) · 운영자(로그인 → 호출 → 입장) · 홈 · 현황판 · 포스터
+  const saved = {}; LSKEYS.forEach(k => { try { saved[k] = localStorage.getItem(k); } catch(e){} });
+  try {
+    localStorage.setItem('nowa.me', '김노와'); localStorage.setItem('nowa.onb', '1'); localStorage.setItem('nowa.aiIntro', '1'); localStorage.setItem('queue.manualSeen', '1'); localStorage.removeItem('queue.auth');
+    try { sessionStorage.setItem('nowa.splash', '1'); } catch(e){}
+    const fh = await frame('home.html?st=1'); await sleep(2500);
+    chk('홈 화면 열림', /Nowa|부스/.test(ftext(fh)), ftext(fh).slice(0, 30).replace(/\s+/g, ' '));
+    const fb = await frame('board.html?st=1', 640, 400);
+    chk('현황판에 부스 보임', !!(await waitFor(() => ftext(fb).includes('🧪 테스트 화면'), 15000)));
+    const fp = await frame('poster.html?all=1&st=1', 300, 400);
+    chk('포스터에 부스·QR 보임', !!(await waitFor(() => ftext(fp).includes('🧪 테스트 화면') && fp.contentDocument.querySelector('[data-url] svg'), 15000)));
+    const fv = await frame('visitor.html?booth=' + encodeURIComponent(tb) + '&st=1');
+    await waitFor(() => ftext(fv).includes('🧪 테스트 화면'), 15000);
+    chk('손님 화면에 부스 보임', ftext(fv).includes('🧪 테스트 화면'));
+    const cid = fv.contentWindow.Q.clientId();
+    const findMine = async () => { const v = (await db.ref('tickets').orderByChild('boothId').equalTo(tb).once('value')).val() || {}; const k = Object.keys(v).find(k => v[k].clientId === cid && v[k].status === 'waiting'); return k ? Object.assign({id:k}, v[k]) : null; };
+    let mine = null;
+    for (let i = 0; i < 12 && !mine; i++){
+      const d = fv.contentDocument;
+      if (!d.querySelector('#sheet .sheet-foot')){ const row = [...d.querySelectorAll('[data-id="' + tb + '"],[data-booth="' + tb + '"]')][0]; if (row) row.click(); }
+      const nm = d.getElementById('f-name'); if (nm && !nm.value){ nm.value = '김노와'; nm.dispatchEvent(new Event('input', {bubbles:true})); }
+      const btn = [...d.querySelectorAll('#sheet .sheet-foot .btn')].find(b => !b.disabled && /stepNext|join/.test(b.dataset.act || ''));
+      if (btn) btn.click();
+      mine = await waitFor(findMine, 2500, 400);
+    }
+    chk('손님 화면에서 줄서기 됨', !!mine, mine ? '#' + mine.no : '번호표가 안 생김');
+    if (mine){
+      await sleep(1500);
+      fv.contentDocument.querySelector('[data-act="tab"][data-v="mine"]') && fv.contentDocument.querySelector('[data-act="tab"][data-v="mine"]').click();
+      chk('내 줄서기에 번호표 보임', !!(await waitFor(() => ftext(fv).includes('#' + mine.no) || ftext(fv).includes(String(mine.no)), 8000)));
+      const fo = await frame('booth.html?st=1');
+      await waitFor(() => fo.contentDocument.getElementById('l-booth') && [...fo.contentDocument.querySelectorAll('#l-booth option')].some(o => o.value === tb), 15000);
+      const od = fo.contentDocument; od.getElementById('l-booth').value = tb; od.getElementById('l-pin').value = '482915'; od.querySelector('[data-act="login"]').click();
+      const logged = await waitFor(() => fo.contentDocument.querySelector('[data-act="callNext"],[data-act="call"]'), 12000);
+      chk('운영자 로그인 됨', !!logged);
+      if (logged){
+        const cb = fo.contentDocument.querySelector('[data-act="call"][data-id="' + mine.id + '"]') || fo.contentDocument.querySelector('[data-act="callNext"]'); cb.click();
+        await sleep(600); const cf = fo.contentDocument.querySelector('#sheet [data-act="confirmYes"]'); if (cf) cf.click();
+        const st = await waitFor(async () => { const v = (await db.ref('tickets/' + mine.id + '/status').once('value')).val(); return v === 'called' ? v : null; }, 10000);
+        chk('운영자 화면에서 호출 됨', st === 'called');
+        chk('손님 화면에 호출 알림 뜸', !!(await waitFor(() => /호출|입장해 주세요|차례/.test(ftext(fv)), 10000)));
+        const db2 = await waitFor(() => fo.contentDocument.querySelector('[data-act="done"][data-id="' + mine.id + '"]'), 8000);
+        if (db2){ db2.click(); await sleep(600); const cf2 = fo.contentDocument.querySelector('#sheet [data-act="confirmYes"]'); if (cf2) cf2.click(); }
+        const st2 = await waitFor(async () => { const v = (await db.ref('tickets/' + mine.id + '/status').once('value')).val(); return v === 'done' ? v : null; }, 10000);
+        chk('운영자 화면에서 입장 처리 됨', st2 === 'done');
+        const wb = fo.contentDocument.querySelector('[data-act="walkin"]');
+        if (wb){ const before = Object.keys((await db.ref('tickets').orderByChild('boothId').equalTo(tb).once('value')).val() || {}).length; wb.click(); await sleep(800);
+          const nm2 = fo.contentDocument.querySelector('#sheet input[type="text"], #sheet input:not([type])'); if (nm2 && !nm2.value){ nm2.value = '김노와'; nm2.dispatchEvent(new Event('input', {bubbles:true})); }
+          const ok2 = [...fo.contentDocument.querySelectorAll('#sheet .btn')].find(b => !b.disabled && /join|walkin|save/i.test(b.dataset.act || '')); if (ok2) ok2.click();
+          const grew = await waitFor(async () => Object.keys((await db.ref('tickets').orderByChild('boothId').equalTo(tb).once('value')).val() || {}).length > before, 8000);
+          chk('운영자 현장 접수 됨', !!grew); }
+      }
+    }
+    await sleep(1500);
+    const errs = (window.__stErr || []).filter(e => !/ResizeObserver|Script error/i.test(e));
+    chk('화면 자바스크립트 오류 없음', !errs.length, errs.slice(0, 5).join(' / '));
+  } catch(e){ chk('화면 점검', false, e.message); }
+  finally {
+    LSKEYS.forEach(k => { try { if (saved[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, saved[k]); } catch(e){} });
+    $('frames').innerHTML = '';
+  }
+  return CHECKS.slice();
+}
+
+/* ---------- 여러 명이 동시에 보고 있을 때 (각자 따로 연결) ---------- */
+async function viewers(k, bid){
+  const apps = [];
+  for (let i = 0; i < k; i++){ apps.push(firebase.apps.find(a => a.name === 'st-viewer' + i) || firebase.initializeApp(Q.CFG.firebase, 'st-viewer' + i)); }
+  const t = await Q.Data.addTicket(bid, {name:'김노와', size:1, clientId:'selftest-v'});
+  const got = new Array(k).fill(0), offs = [];
+  await Promise.all(apps.map((a, i) => new Promise(res => { const r = a.database().ref('tickets/' + t.id + '/status'); const f = s => { if (s.val() === 'waiting') res(); if (s.val() === 'called' && !got[i]) got[i] = performance.now(); }; r.on('value', f); offs.push(() => r.off('value', f)); setTimeout(res, 20000); })));
+  const s0 = performance.now(); await Q.Data.updateTicket(t.id, {status:'called', calledAt:Date.now()});
+  await waitFor(() => got.every(x => x), 20000, 100);
+  offs.forEach(f => f());
+  const lat = got.filter(x => x).map(x => x - s0);
+  return {viewers:k, received:lat.length, p50:pct(lat, .5), max:pct(lat, 1)};
+}
+
 async function wave(n, w){
   const t0 = performance.now();
-  const NB = 12, ids = [];
+  const NB = 12, ids = []; let bad = [], all = [];
   for (let i = 0; i < NB; i++) ids.push(await Q.Data.saveBooth(null, {name:'🧪 테스트 ' + (i + 1), desc:'자체 테스트용', loc:'테스트', status:'open', avgMin:3 + i % 5, capacity:1 + i % 3, maxQ:0, test:true, icon:'🧪', color:i % 8, createdAt:Date.now()}));
   log('🏁 웨이브', w, '· 손님', n + '명 · 테스트 부스', NB + '개');
   // 1) 동시 줄서기
@@ -79,6 +220,9 @@ async function wave(n, w){
   // 2) 실시간 반영 속도 (쓰기 → 다른 리스너에 도착)
   const rt = []; for (let i = 0; i < 15; i++){ const id = made[i * 7 % made.length].id; const s = performance.now(); await new Promise(res => { const ref = db.ref('tickets/' + id + '/rt'); const f = v => { if (v.val() === i + 1){ ref.off('value', f); res(); } }; ref.on('value', f); db.ref('tickets/' + id).update({rt:i + 1}); }); rt.push(performance.now() - s); }
   log('  실시간 반영', '중앙값', pct(rt, .5) + 'ms, 최대', pct(rt, 1) + 'ms');
+  const vw = await viewers(Math.min(60, Math.max(10, Math.round(n / 50))), ids[1]);
+  log('  동시 시청', vw.viewers + '개 연결 중', vw.received + '개가 호출 받음 · 중앙값', vw.p50 + 'ms, 최대', vw.max + 'ms');
+  if (vw.received < vw.viewers) bad.push('동시 시청 ' + (vw.viewers - vw.received) + '개 못 받음');
   // 3) 운영자: 호출 → 입장/미입장, 손님 취소
   const expect = {};
   const acts = made.map((m, i) => ({m, r:(i * 37) % 100}));
@@ -93,7 +237,7 @@ async function wave(n, w){
   await Q.Data.saveBooth(ids[0], {status:'paused'}); await Q.Data.saveBooth(ids[0], {status:'open'});
   log('  운영자 처리', acts.length + '건,', opErr + '건 실패 · 현장 접수', walk.filter(x => x && !x.err).length + '건');
   // 4) 서버에서 다시 읽어 검증
-  let bad = [], all = [];
+  all = [];
   for (const id of ids){
     const v = (await db.ref('tickets').orderByChild('boothId').equalTo(id).once('value')).val() || {};
     const list = Object.entries(v).map(([k, t]) => Object.assign({id:k}, t)); all = all.concat(list);
@@ -102,14 +246,14 @@ async function wave(n, w){
     if (nos.length && (nos[0] !== 1 || nos[nos.length - 1] !== nos.length)) bad.push(id + ' 번호 빠짐(' + nos[0] + '~' + nos[nos.length - 1] + '/' + nos.length + ')');
   }
   const mism = Object.keys(expect).filter(k => { const t = all.find(x => x.id === k); return !t || t.status !== expect[k]; }).length;
-  if (all.length !== made.length + 6) bad.push('개수 ' + all.length + ' ≠ ' + (made.length + 6));
+  if (all.length !== made.length + 6 + 1) bad.push('개수 ' + all.length + ' ≠ ' + (made.length + 7));
   if (mism) bad.push('상태 불일치 ' + mism + '건');
   // 5) 화면 계산 속도 (대기 순서·예상 시간)
   const bl = ids.map(id => ({id, name:'t', status:'open', avgMin:4, capacity:2}));
   const s5 = performance.now(); for (let i = 0; i < 5; i++) Q.derive(bl, all); const dms = (performance.now() - s5) / 5;
   log('  검증', bad.length ? '❌ ' + bad.join(' / ') : '✅ 번호·개수·상태 모두 맞음', '· 화면 계산', dms.toFixed(1) + 'ms');
   const c = await cleanup('웨이브 ' + w);
-  return {wave:w, users:n, ok:!bad.length && !joinErr && !opErr, joinErr, opErr, bad, joinP50:pct(lat, .5), joinP95:pct(lat, .95), rtP50:pct(rt, .5), deriveMs:+dms.toFixed(1), secs:Math.round((performance.now() - t0) / 1000), cleaned:c};
+  return {wave:w, users:n, viewers:vw, ok:!bad.length && !joinErr && !opErr, joinErr, opErr, bad, joinP50:pct(lat, .5), joinP95:pct(lat, .95), rtP50:pct(rt, .5), deriveMs:+dms.toFixed(1), secs:Math.round((performance.now() - t0) / 1000), cleaned:c};
 }
 
 async function run(key){
@@ -129,6 +273,9 @@ async function run(key){
     log('🔧 점검 안내 켬 ·', new Date(maintUntil).toLocaleTimeString('ko-KR'), '까지');
     report.pre = await cleanup('시작 전 정리');
     report.realBefore = await realSnapshot(); log('📌 실제 부스', report.realBefore.booths + '개 · 실제 번호표', report.realBefore.tickets + '개 (건드리지 않음)');
+    if (!firebase.apps.find(a => a.name === 'st-viewer0')) firebase.initializeApp(Q.CFG.firebase, 'st-viewer0');
+    report.checks = await checksAll(); if (report.checks.some(c => !c.ok)) report.ok = false;
+    await cleanup('점검 뒤 정리');
     const end = Date.now() + minutes * 60e3; let w = 0, n = base;
     while (Date.now() < end - 60e3 && Date.now() < maintUntil - 3 * 60e3){
       w++; const r = await wave(n, w); report.waves.push(r); if (!r.ok) report.ok = false;
@@ -144,7 +291,7 @@ async function run(key){
     try { await db.ref('maint').set(null); log('🔓 점검 안내 끔'); } catch(e){ log('❌ 점검 안내 끄기 실패 — ' + new Date(maintUntil).toLocaleTimeString('ko-KR') + '에 저절로 풀려요'); }
     report.end = new Date().toISOString();
     const top = report.waves.reduce((m, x) => Math.max(m, x.users), 0);
-    report.summary = (report.ok ? '✅ 통과' : '❌ 문제 있음') + ' · 웨이브 ' + report.waves.length + '번 · 최대 ' + top + '명 · 줄서기 95% ' + report.waves.reduce((m, x) => Math.max(m, x.joinP95), 0) + 'ms';
+    report.summary = (report.ok ? '✅ 통과' : '❌ 문제 있음') + ' · 기능 점검 ' + (report.checks || []).filter(c => c.ok).length + '/' + (report.checks || []).length + ' · 웨이브 ' + report.waves.length + '번 · 최대 ' + top + '명 · 줄서기 95% ' + report.waves.reduce((m, x) => Math.max(m, x.joinP95), 0) + 'ms';
     $('report').textContent = report.summary + '\n\n' + JSON.stringify(report, null, 1);
     setStatus(report.ok ? '끝 · 통과' : '끝 · 문제 있음', report.ok ? 'ok' : 'fail');
     window.__selftest = {state:'done', report};
