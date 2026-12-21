@@ -298,6 +298,32 @@ function loadScript(src){
   });
 }
 
+/* ---------- 서비스 점검(자체 테스트 중): 모든 화면을 막고 안내를 띄워요. 시간이 지나면 저절로 풀려요 ---------- */
+let MAINT = null;
+function maintOn(){ return !!(MAINT && MAINT.on && NOW() < (+MAINT.until || 0)); }
+function paintMaint(){
+  if (typeof document === 'undefined' || /selftest\.html$/.test(location.pathname)) return;
+  let el = document.getElementById('nowa-maint');
+  if (!maintOn()){ if (el){ el.remove(); document.documentElement.style.overflow = ''; } return; }
+  const t = new Date((+MAINT.until) + 9 * 3600e3), hh = t.getUTCHours(), mm = String(t.getUTCMinutes()).padStart(2, '0');
+  const when = (hh < 12 ? '오전 ' : '오후 ') + ((hh % 12) || 12) + ':' + mm;
+  const html = '<div style="max-width:440px;text-align:center"><div style="font-size:64px;line-height:1">🔧</div>' +
+    '<h1 style="font-size:28px;font-weight:900;margin:18px 0 10px">서비스 점검 중이에요</h1>' +
+    '<p style="font-size:17px;line-height:1.6;margin:0;color:#3A3D4F">지금 Nowa <b>데모 테스트</b>를 하고 있어요.<br>손님·운영자 화면 모두 잠시 쓸 수 없어요.</p>' +
+    '<p style="margin:20px 0 0;display:inline-block;background:#E6EEFE;color:#1B64DA;font-weight:800;border-radius:999px;padding:8px 18px">' + when + '쯤 다시 열려요</p>' +
+    '<p style="font-size:13px;color:#8A8CA6;margin-top:22px">Nowa by Ctrl+C</p></div>';
+  if (!el){ el = document.createElement('div'); el.id = 'nowa-maint'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#F3F6FC;color:#14141F;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit';
+    ['click', 'keydown', 'touchstart', 'pointerdown'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), true));
+    (document.body || document.documentElement).appendChild(el); }
+  if (el.innerHTML !== html) el.innerHTML = html;
+  document.documentElement.style.overflow = 'hidden';
+}
+function watchMaint(db){
+  try { db.ref('maint').on('value', s => { MAINT = s.val(); paintMaint(); }); } catch(e){}
+  setInterval(paintMaint, 15000);
+}
+
 function firebaseData(){
   let db = null;
   const onErrGlobal = [];
@@ -314,8 +340,9 @@ function firebaseData(){
       if (!g.firebase.apps || !g.firebase.apps.length) g.firebase.initializeApp(CFG.firebase);
       db = g.firebase.database();
       try { db.ref('.info/serverTimeOffset').on('value', x => { SKEW = +x.val() || 0; }); } catch(e){}
+      watchMaint(db);
     },
-    onBooths(cb, err){ const r = db.ref('booths'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
+    onBooths(cb, err){ const r = db.ref('booths'); const f = s => cb(toList(s.val()).filter(b => !b.test || /selftest\.html$/.test(location.pathname))); r.on('value', f, err); return () => r.off('value', f); },
     onTickets(cb, err){ const r = db.ref('tickets'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
     onNotice(cb, err){ const r = db.ref('notice'); const f = s => cb(s.val()); r.on('value', f, err); return () => r.off('value', f); },
     async setNotice(n){ await db.ref('notice').set(n || null); },
@@ -619,7 +646,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'77', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'78', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
