@@ -20,7 +20,7 @@ button{background:#3182F6;color:#fff;border:0;font-weight:800}
 <pre id="report"></pre>
 </main>
 <script src="config.js"></script>
-<script src="shared.js?v=93"></script>
+<script src="shared.js?v=94"></script>
 <script>
 /* 사용법: selftest.html?key=…&n=1000&minutes=55
    - 테스트 동안 모든 Nowa 화면에 '서비스 점검 · 데모 테스트 중' 안내가 떠요 (maint).
@@ -317,6 +317,20 @@ async function run(key){
   $('form').style.display = 'none';
   const base = Math.max(50, Math.min(20000, +P.get('n') || 1000)), minutes = Math.max(1, Math.min(58, +P.get('minutes') || 55));
   const report = {start:new Date().toISOString(), base, minutes, waves:[], ok:true};
+  // 같은 탭에서 테스트 도중 페이지가 새로고침되면, 끊긴 앞 실행을 리포트에 남겨요 (몰래 처음부터 다시 하지 않게)
+  const SAVE = 'nowa.selftest.cur';
+  try {
+    const prev = JSON.parse(sessionStorage.getItem(SAVE) || 'null');
+    if (prev && prev.start){
+      const pw = prev.waves || [];
+      report.restarts = (prev.restarts || 0) + 1;
+      report.interrupted = {start:prev.start, waves:pw.length, top:pw.reduce((m, x) => Math.max(m, x.users), 0), ok:!!prev.ok, checks:(prev.checks || []).filter(c => c.ok).length + '/' + (prev.checks || []).length, joinP95:pw.reduce((m, x) => Math.max(m, x.joinP95 || 0), 0)};
+      if (!prev.ok) report.ok = false;
+      log('⚠️ 앞선 테스트가 중간에 끊겼어요 (페이지 새로고침) · 시작', new Date(prev.start).toLocaleTimeString('ko-KR'), '· 웨이브', pw.length + '번까지', prev.ok ? '문제 없음' : '문제 있었음', '· 남은 테스트 데이터는 지금 지우고 다시 시작해요');
+    }
+  } catch(e){}
+  const save = () => { try { sessionStorage.setItem(SAVE, JSON.stringify(report)); } catch(e){} };
+  save();
   window.__selftest = {state:'running', report};
   setStatus('테스트 중');
   try {
@@ -330,11 +344,11 @@ async function run(key){
     report.pre = await cleanup('시작 전 정리');
     report.realBefore = await realSnapshot(); log('📌 실제 부스', report.realBefore.booths + '개 · 실제 번호표', report.realBefore.tickets + '개 (건드리지 않음)');
     if (!firebase.apps.find(a => a.name === 'st-viewer0')) firebase.initializeApp(Q.CFG.firebase, 'st-viewer0');
-    report.checks = await checksAll(); if (report.checks.some(c => !c.ok)) report.ok = false;
+    report.checks = await checksAll(); if (report.checks.some(c => !c.ok)) report.ok = false; save();
     await cleanup('점검 뒤 정리');
     const end = Date.now() + minutes * 60e3; let w = 0, n = base;
     while (Date.now() < end - 60e3 && Date.now() < maintUntil - 3 * 60e3){
-      w++; const r = await wave(n, w); report.waves.push(r); if (!r.ok) report.ok = false;
+      w++; const r = await wave(n, w); report.waves.push(r); if (!r.ok) report.ok = false; save();
       n = Math.min(Math.round(n * 1.25), base * 3);
       const rest = Math.min(20e3 + Math.random() * 40e3, end - Date.now() - 60e3); if (rest > 0) await sleep(rest);
       if (w >= 40) break;
@@ -347,7 +361,8 @@ async function run(key){
     try { await db.ref('maint').set(null); log('🔓 점검 안내 끔'); } catch(e){ log('❌ 점검 안내 끄기 실패 — ' + new Date(maintUntil).toLocaleTimeString('ko-KR') + '에 저절로 풀려요'); }
     report.end = new Date().toISOString();
     const top = report.waves.reduce((m, x) => Math.max(m, x.users), 0);
-    report.summary = (report.ok ? '✅ 통과' : '❌ 문제 있음') + ' · 기능 점검 ' + (report.checks || []).filter(c => c.ok).length + '/' + (report.checks || []).length + ' · 웨이브 ' + report.waves.length + '번 · 최대 ' + top + '명 · 줄서기 95% ' + report.waves.reduce((m, x) => Math.max(m, x.joinP95), 0) + 'ms';
+    report.summary = (report.ok ? '✅ 통과' : '❌ 문제 있음') + ' · 기능 점검 ' + (report.checks || []).filter(c => c.ok).length + '/' + (report.checks || []).length + ' · 웨이브 ' + report.waves.length + '번 · 최대 ' + top + '명 · 줄서기 95% ' + report.waves.reduce((m, x) => Math.max(m, x.joinP95), 0) + 'ms' + (report.restarts ? ' · ⚠️ 중간에 ' + report.restarts + '번 다시 시작됨' : '');
+    try { sessionStorage.removeItem('nowa.selftest.cur'); } catch(e){}
     $('report').textContent = report.summary + '\n\n' + JSON.stringify(report, null, 1);
     setStatus(report.ok ? '끝 · 통과' : '끝 · 문제 있음', report.ok ? 'ok' : 'fail');
     window.__selftest = {state:'done', report};

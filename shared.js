@@ -685,7 +685,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'93', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'94', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
@@ -706,6 +706,8 @@ g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash
    version.json을 캐시 없이 확인해서 새 버전이 있으면 알려 주고, 앱을 다시 열 때 자동으로 바꿔요. */
 (function(){
   if (!/^https?:/.test(location.protocol)) return;
+  // 자체 테스트 페이지는 새 버전이 나와도 스스로 새로고침하지 않아요 (테스트가 중간에 끊기지 않게)
+  if (/selftest\.html$/.test(location.pathname)) return;
   let pend = null;
   const tried = v => { try { return sessionStorage.getItem('nowa.upd') === String(v); } catch(e){ return false; } };
   const go = v => { try { sessionStorage.setItem('nowa.upd', String(v)); } catch(e){} try { const u = new URL(location.href); u.searchParams.set('u', v); u.searchParams.delete('r'); location.replace(u.toString()); } catch(e){ location.reload(); } };
