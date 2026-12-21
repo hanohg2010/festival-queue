@@ -1310,3 +1310,45 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic
 .stats div{border-radius:18px}
 .qi{border-radius:18px}
 .minibtn{border-radius:12px}
+
+/* ===== 완전히 Apple (v91) — iOS 기본 앱처럼: 시스템 파랑, 가벼운 굵기, 틴트 버튼, iOS 상태 색 ===== */
+:root:not([data-theme="dark"]){--brand:#007AFF;--brand-text:#007AFF;--brand-soft:rgba(0,122,255,.12);--ticket-bg:#007AFF;
+  --ok:#248A3D;--ok-bg:rgba(52,199,89,.16);--ok-s:#34C759;--busy:#C93400;--busy-bg:rgba(255,149,0,.16);--busy-s:#FF9500;--full:#D70015;--full-bg:rgba(255,59,48,.14);--full-s:#FF3B30;--off:#6E6E73;--off-bg:rgba(120,120,128,.14)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--brand:#0A84FF;--brand-text:#409CFF;--brand-soft:rgba(10,132,255,.2);--ticket-bg:#0A84FF;--ok:#30D158;--ok-bg:rgba(48,209,88,.18);--busy:#FF9F0A;--busy-bg:rgba(255,159,10,.18);--full:#FF453A;--full-bg:rgba(255,69,58,.18)}}
+:root[data-theme="dark"]{--brand:#0A84FF;--brand-text:#409CFF;--brand-soft:rgba(10,132,255,.2);--ticket-bg:#0A84FF;--ok:#30D158;--ok-bg:rgba(48,209,88,.18);--busy:#FF9F0A;--busy-bg:rgba(255,159,10,.18);--full:#FF453A;--full-bg:rgba(255,69,58,.18)}
+body{font-weight:400;letter-spacing:-.01em}
+h1,h2,h3,.lead,.hero .lead,.sheet-head h2,.sheet-title,.panel h2,.empty h2{font-weight:700;letter-spacing:-.025em}
+.lead-sub,.sub,.hint,.r-meta,.tr-sub{font-weight:400}
+b,strong{font-weight:600}
+/* 버튼: iOS 채움 버튼 + 틴트 버튼 */
+.btn,.cta{border-radius:14px;font-weight:600;letter-spacing:-.01em;box-shadow:none}
+.btn.lg{border-radius:14px;min-height:50px;font-size:17px}
+.btn:active,.cta:active{transform:none;opacity:.6}
+.btn.ghost,.minibtn,a.minibtn{background:var(--brand-soft);color:var(--brand-text);font-weight:600;border:0;box-shadow:none}
+.btn.danger{background:rgba(255,59,48,.12);color:#FF3B30}
+.btn.sm,.minibtn{border-radius:999px}
+/* 칩: iOS 캡슐 */
+.fchip,.chips button{background:rgba(120,120,128,.12);color:var(--ink);font-weight:500;border:0;box-shadow:none}
+.fchip[aria-pressed="true"],.chips button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.chip{font-weight:600;border-radius:6px}
+/* 카드: 평평한 iOS 묶음 */
+.row,.panel,.trow,.qi,.stats div,.livebox div,.hero-stats>span,.toggle{border-radius:16px;box-shadow:none}
+.tile{box-shadow:none}
+.row:active,.trow:active,.qi:active{transform:none;background:color-mix(in srgb,var(--muted) 12%,var(--surface))}
+/* 번호표: 애플 지갑(Wallet) 패스처럼 */
+.ticket{border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.12);background:linear-gradient(180deg,color-mix(in srgb,var(--ticket-bg) 88%,#fff) 0%,var(--ticket-bg) 100%)}
+.ticket::before,.ticket::after{opacity:.5}
+.ticket.called{box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.t-no b,.t-big{font-weight:700;letter-spacing:-.03em}
+/* 탭바: iOS 글씨 크기·굵기 */
+#nav button{font-size:.66rem;font-weight:500}
+#nav button[aria-current="page"]{color:var(--brand)}
+#nav button:active{transform:none;opacity:.6}
+/* 알림 띠 */
+.banner,.notice{border-radius:14px;font-weight:500}
+.pill{font-weight:500}
+/* 입력칸 */
+.field input,.field select{border-radius:12px}
+.field label{font-weight:500;color:var(--muted);font-size:.85rem}
+/* 시트 머리 */
+.x{background:rgba(120,120,128,.16);color:var(--muted)}
