@@ -309,7 +309,7 @@ function paintMaint(){
   const when = (hh < 12 ? '오전 ' : '오후 ') + ((hh % 12) || 12) + ':' + mm;
   const html = '<div style="max-width:440px;text-align:center"><div style="font-size:64px;line-height:1">🛠️</div>' +
     '<h1 style="font-size:28px;font-weight:900;margin:18px 0 10px">잠깐 점검 중이에요!</h1>' +
-    '<p style="font-size:17px;line-height:1.6;margin:0;color:#3A3D4F">더 튼튼한 Nowa를 위해 연습 중이에요 💪</p>' +
+    '<p style="font-size:17px;line-height:1.6;margin:0;color:#3A3D4F">더 안전하고 튼튼한 Nowa를 위해 점검 중이에요 💪</p>' +
     '<p style="margin:20px 0 0;display:inline-block;background:#E6EEFE;color:#1B64DA;font-weight:800;border-radius:999px;padding:8px 18px">' + when + '쯤 다시 만나요 👋</p>' +
     '<p style="font-size:13px;color:#8A8CA6;margin-top:22px">데모 테스트 중 · Nowa</p></div>';
   if (!el){ el = document.createElement('div'); el.id = 'nowa-maint'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
@@ -646,7 +646,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'80', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'81', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
