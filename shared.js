@@ -307,13 +307,32 @@ function paintMaint(){
   if (!maintOn()){ if (el){ el.remove(); document.documentElement.style.overflow = ''; } return; }
   const t = new Date((+MAINT.until) + 9 * 3600e3), hh = t.getUTCHours(), mm = String(t.getUTCMinutes()).padStart(2, '0');
   const when = (hh < 12 ? '오전 ' : '오후 ') + ((hh % 12) || 12) + ':' + mm;
-  const html = '<div style="max-width:440px;text-align:center"><div style="font-size:64px;line-height:1">🛠️</div>' +
-    '<h1 style="font-size:28px;font-weight:900;margin:18px 0 10px">잠깐 점검 중이에요!</h1>' +
-    '<p style="font-size:17px;line-height:1.6;margin:0;color:#3A3D4F">더 안전하고 튼튼한 Nowa를 위해<br>점검 중이에요 💪</p>' +
-    '<p style="margin:20px 0 0;display:inline-block;background:#E6EEFE;color:#1B64DA;font-weight:800;border-radius:999px;padding:8px 18px">' + when + '쯤 다시 만나요 👋</p>' +
-    '<p style="font-size:13px;color:#8A8CA6;margin-top:22px">데모 테스트 중 · Nowa</p></div>';
+  const wm = WORD.replace('class="wordmark"', 'style="height:30px;width:auto;display:block;color:#fff"');
+  const mk = y => { const m = 'radial-gradient(circle at 0 ' + y + ',transparent 15px,#000 16px) left/51% 100% no-repeat,radial-gradient(circle at 100% ' + y + ',transparent 15px,#000 16px) right/51% 100% no-repeat'; return '-webkit-mask:' + m + ';mask:' + m; };
+  const html = '<style>@keyframes nmB{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.45}}@keyframes nmF{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}</style>' +
+    '<div style="position:absolute;top:-120px;right:-90px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.08)"></div>' +
+    '<div style="position:absolute;bottom:-140px;left:-110px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.06)"></div>' +
+    '<div style="position:relative;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center">' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:26px"><img src="mark.svg" alt="" width="40" height="30" style="filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))">' + wm + '</div>' +
+    '<div style="width:100%;filter:drop-shadow(0 18px 30px rgba(10,40,120,.35))">' +
+        '<div style="background:#fff;border-radius:26px 26px 0 0;padding:30px 24px 22px;text-align:center;' + mk('100%') + '">' +
+          '<div style="font-size:54px;line-height:1;display:inline-block;animation:nmF 2.4s ease-in-out infinite">🛠️</div>' +
+          '<h1 style="font-size:26px;font-weight:900;margin:16px 0 8px;color:#14141F;letter-spacing:-.02em">잠깐 점검 중이에요!</h1>' +
+          '<p style="font-size:16px;line-height:1.6;margin:0;color:#4E5968">더 안전하고 튼튼한 Nowa를 위해<br>점검 중이에요 💪</p>' +
+        '</div>' +
+        '<div style="background:#F2F7FF;border-radius:0 0 26px 26px;padding:20px 24px 24px;text-align:center;' + mk('0') + '">' +
+          '<div style="margin:-20px 0 18px;border-top:2.5px dashed #C9DCFB"></div>' +
+          '<div style="font-size:13px;font-weight:800;color:#3182F6;letter-spacing:.04em">다시 만나는 시각</div>' +
+          '<div style="font-size:40px;font-weight:900;color:#1B64DA;letter-spacing:-.03em;margin-top:2px;font-variant-numeric:tabular-nums">' + when + '</div>' +
+          '<div style="font-size:14px;color:#6B7684;margin-top:2px">조금만 기다려 주세요 👋</div>' +
+        '</div>' +
+    '</div>' +
+    '<div style="margin-top:26px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:14px;border-radius:999px;padding:8px 16px">' +
+      '<span style="width:9px;height:9px;border-radius:50%;background:#FFC81E;animation:nmB 1.4s ease-in-out infinite"></span>데모 테스트 중</div>' +
+    '<div style="margin-top:12px;font-size:12px;color:rgba(255,255,255,.7);font-weight:700">by Ctrl+C</div>' +
+    '</div>';
   if (!el){ el = document.createElement('div'); el.id = 'nowa-maint'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
-    el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#F3F6FC;color:#14141F;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit';
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:linear-gradient(160deg,#4A93FF 0%,#3182F6 45%,#1B64DA 100%);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit';
     ['click', 'keydown', 'touchstart', 'pointerdown'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), true));
     (document.body || document.documentElement).appendChild(el); }
   if (el.innerHTML !== html) el.innerHTML = html;
@@ -646,7 +665,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'82', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'83', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
