@@ -277,6 +277,43 @@ function beep(freqs){
     });
   } catch(e){}
 }
+/* ---------- 접속 소리 (v100): 평소 = 맑은 차임 3음, 첫 접속 = 번호표 인쇄 "드르륵" + 딩동 + 반짝 ----------
+   브라우저는 화면을 한 번도 안 눌렀으면 소리를 막아요. 그래서 바로 못 울리면, 애니메이션 중에 화면을 처음 누를 때 울려요. */
+function introSound(kind, rc, xm){
+  const xmas = xm == null ? XMAS : xm;
+  const bell = (t, f, v, d) => { const o = actx.createOscillator(), o2 = actx.createOscillator(), gn = actx.createGain();
+    o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2.01;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(v * 2, t + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const g2 = actx.createGain(); g2.gain.value = 0.25; o.connect(gn); o2.connect(g2); g2.connect(gn); gn.connect(actx.destination);
+    o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05); };
+  const tick = (t, v) => { const n = Math.floor(actx.sampleRate * 0.035), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const src = actx.createBufferSource(), f = actx.createBiquadFilter(), gn = actx.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 1.2; gn.gain.value = v * 1.8;
+    src.connect(f); f.connect(gn); gn.connect(actx.destination); src.start(t); };
+  const play = late => {
+    const t0 = actx.currentTime + 0.03;
+    if (kind === 'first'){
+      const p = late ? 0 : 0.75;                       // 인쇄(0.75~1.85초) 드르륵
+      if (!late) for (let i = 0; i < 9; i++) tick(t0 + p + i * 0.122, 0.5);
+      const d = late ? 0 : 1.9;                         // 번호표가 통 튈 때 딩-동
+      bell(t0 + d, 1046.5, 0.22, 0.9); bell(t0 + d + 0.16, 1318.5, 0.2, 1.1);
+      (xmas ? [1568, 1760, 2093, 2349, 2637] : [1568, 2093, 2637]).forEach((f, i) => bell(t0 + d + 0.45 + i * 0.07, f, 0.07, 0.5));   // 반짝
+      if (xmas) for (let i = 0; i < 10; i++) tick(t0 + d + 0.4 + i * 0.09 + Math.random() * 0.03, 0.18);                            // 썰매 방울
+    } else {
+      [1046.5, 1318.5, 1568].forEach((f, i) => bell(t0 + (late ? 0 : 0.45) + i * 0.11, f, 0.16, 0.8));
+      if (xmas) for (let i = 0; i < 6; i++) tick(t0 + (late ? 0 : 0.45) + 0.3 + i * 0.08, 0.14);
+    }
+  };
+  if (rc){ const keep = actx; actx = rc; try { play(false); } finally { actx = keep; } return; }   // 미리 듣기 파일 만들기용
+  try {
+    actx = actx || new (g.AudioContext || g.webkitAudioContext)();
+    if (actx.state === 'running') return play(false);
+    actx.resume().then(() => { if (actx.state === 'running') play(false); }).catch(() => {});
+    const T = Date.now(), once = () => { ['pointerdown', 'keydown', 'touchstart'].forEach(e => document.removeEventListener(e, once, true));
+      if (Date.now() - T > (kind === 'first' ? 4500 : 2600)) return; unlockAudio(); setTimeout(() => { if (actx && actx.state === 'running') play(true); }, 30); };
+    ['pointerdown', 'keydown', 'touchstart'].forEach(e => document.addEventListener(e, once, true));
+  } catch(e){}
+}
 function flashTitle(msg){
   if (document.visibilityState === 'visible' && document.hasFocus && document.hasFocus()) return;
   if (flashTimer) return;
@@ -691,7 +728,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'99', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {introSound, addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'100', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
