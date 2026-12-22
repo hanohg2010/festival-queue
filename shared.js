@@ -306,11 +306,16 @@ function loadScript(src){
 /* ---------- 서비스 점검(자체 테스트 중): 모든 화면을 막고 안내를 띄워요. 시간이 지나면 저절로 풀려요 ---------- */
 let MAINT = null;
 function maintOn(){ return !!(MAINT && MAINT.on && NOW() < (+MAINT.until || 0)); }
+// 오픈 12시간 전부터 오픈까지 손님 화면(visitor)은 잠가요 (선생님 요청: 오후 2시 전 줄서기 금지)
+const PRELOCK_FROM = OPEN_AT - 12 * 3600e3;
+function prelockOn(){ return typeof location !== 'undefined' && /visitor\.html$/.test(location.pathname) && NOW() >= PRELOCK_FROM && NOW() < OPEN_AT; }
 function paintMaint(){
   if (typeof document === 'undefined' || ST || /selftest\.html$/.test(location.pathname)) return;
   let el = document.getElementById('nowa-maint');
-  if (!maintOn()){ if (el){ el.remove(); document.documentElement.style.overflow = ''; } return; }
-  const t = new Date((+MAINT.until) + 9 * 3600e3), hh = t.getUTCHours(), mm = String(t.getUTCMinutes()).padStart(2, '0');
+  const mode = maintOn() ? 'maint' : prelockOn() ? 'pre' : '';
+  if (!mode){ if (el){ el.remove(); document.documentElement.style.overflow = ''; } return; }
+  const pre = mode === 'pre';
+  const t = new Date((pre ? OPEN_AT : +MAINT.until) + 9 * 3600e3), hh = t.getUTCHours(), mm = String(t.getUTCMinutes()).padStart(2, '0');
   const when = (hh < 12 ? '오전 ' : '오후 ') + ((hh % 12) || 12) + ':' + mm;
   const wm = WORD.replace('class="wordmark"', 'style="height:30px;width:auto;display:block;color:#fff"');
   const mk = y => { const m = 'radial-gradient(circle at 0 ' + y + ',transparent 15px,#000 16px) left/51% 100% no-repeat,radial-gradient(circle at 100% ' + y + ',transparent 15px,#000 16px) right/51% 100% no-repeat'; return '-webkit-mask:' + m + ';mask:' + m; };
@@ -322,19 +327,19 @@ function paintMaint(){
     '<div style="margin-top:6px;font-size:13px;font-weight:800;color:rgba(255,255,255,.78);letter-spacing:.02em">by Ctrl+C</div></div>' +
     '<div style="width:100%;filter:drop-shadow(0 18px 30px rgba(10,40,120,.35))">' +
         '<div style="background:#fff;border-radius:26px 26px 0 0;padding:30px 24px 22px;text-align:center;' + mk('100%') + '">' +
-          '<div style="font-size:54px;line-height:1;display:inline-block;animation:nmF 2.4s ease-in-out infinite">🛠️</div>' +
-          '<h1 style="font-size:26px;font-weight:900;margin:16px 0 8px;color:#14141F;letter-spacing:-.02em">잠깐 점검 중이에요!</h1>' +
-          '<p style="font-size:16px;line-height:1.6;margin:0;color:#4E5968">더 안전하고 튼튼한 Nowa를 위해<br>점검 중이에요 💪</p>' +
+          '<div style="font-size:54px;line-height:1;display:inline-block;animation:nmF 2.4s ease-in-out infinite">' + (pre ? '🎪' : '🛠️') + '</div>' +
+          '<h1 style="font-size:26px;font-weight:900;margin:16px 0 8px;color:#14141F;letter-spacing:-.02em">' + (pre ? '곧 열려요!' : '잠깐 점검 중이에요!') + '</h1>' +
+          '<p style="font-size:16px;line-height:1.6;margin:0;color:#4E5968">' + (pre ? '줄서기는 <b>오후 2시</b>부터 시작해요<br>조금만 기다려 주세요 🙌' : '더 안전하고 튼튼한 Nowa를 위해<br>점검 중이에요 💪') + '</p>' +
         '</div>' +
         '<div style="background:#F2F7FF;border-radius:0 0 26px 26px;padding:20px 24px 24px;text-align:center;' + mk('0') + '">' +
           '<div style="margin:-20px 0 18px;border-top:2.5px dashed #C9DCFB"></div>' +
-          '<div style="font-size:13px;font-weight:800;color:#3182F6;letter-spacing:.04em">다시 만나는 시각</div>' +
+          '<div style="font-size:13px;font-weight:800;color:#3182F6;letter-spacing:.04em">' + (pre ? '열리는 시각' : '다시 만나는 시각') + '</div>' +
           '<div style="font-size:40px;font-weight:900;color:#1B64DA;letter-spacing:-.03em;margin-top:2px;font-variant-numeric:tabular-nums">' + when + '</div>' +
-          '<div style="font-size:14px;color:#6B7684;margin-top:2px">조금만 기다려 주세요 👋</div>' +
+          '<div style="font-size:14px;color:#6B7684;margin-top:2px">' + (pre ? untilOpen() : '조금만 기다려 주세요 👋') + '</div>' +
         '</div>' +
     '</div>' +
     '<div style="margin-top:26px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:14px;border-radius:999px;padding:8px 16px">' +
-      '<span style="width:9px;height:9px;border-radius:50%;background:#FFC81E;animation:nmB 1.4s ease-in-out infinite"></span>데모 테스트 중</div>' +
+      '<span style="width:9px;height:9px;border-radius:50%;background:#FFC81E;animation:nmB 1.4s ease-in-out infinite"></span>' + (pre ? '12월 24일 동아리 부스전' : '데모 테스트 중') + '</div>' +
     '</div>';
   if (!el){ el = document.createElement('div'); el.id = 'nowa-maint'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
     el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:linear-gradient(160deg,#4A93FF 0%,#3182F6 45%,#1B64DA 100%);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit';
@@ -345,7 +350,7 @@ function paintMaint(){
 }
 function watchMaint(db){
   try { db.ref('maint').on('value', s => { MAINT = s.val(); paintMaint(); }); } catch(e){}
-  setInterval(paintMaint, 15000);
+  setInterval(paintMaint, 1000);
 }
 
 /* 번호표 받기: 학교 와이파이처럼 연결이 자꾸 끊겨도 저절로 다시 시도해요.
@@ -685,7 +690,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'94', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'95', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
