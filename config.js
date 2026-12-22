@@ -7,7 +7,7 @@ window.QUEUE_CONFIG = {
     projectId: "festival-queue-17574",
     appId: "1:866737555459:web:500ad5549f34f894b6a636"
   },
-  masterPin: "20100919",          // 총괄 비밀번호 – 아래 4번 참고
+  masterHash: "p22b598a85f6c5abb1ed38ffa520eaa54cdc07ee7d",   // 총괄 PIN의 암호값(원래 PIN은 저장하지 않아요) – pin-tool.html로 만들어요
   maxActivePerVisitor: 3,     // 한 사람이 동시에 줄 설 수 있는 부스 수
   siteTitle: "축제 부스 줄서기"
 };
