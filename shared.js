@@ -20,14 +20,14 @@ function oddSyl(ch){ const c = ch.charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171
   return BAD_CHO.indexOf(Math.floor(c / 588)) >= 0 || BAD_JUNG.indexOf(Math.floor((c % 588) / 28)) >= 0 || BAD_JONG.indexOf(c % 28) >= 0; }
 const TALK_END = /(이야|이에요|예요|에요|입니|이다|이지|이임|이얌|이양|이당|이요|해요|했어|하자|라고|래요|거든|지롱|어요|아요|이네|인데|일걸|ㅋ)$/;
 // 실제 이름(성 뒤)에 쓰이는 글자 목록 — 여기에 없는 글자가 있으면 장난 이름으로 봐요 (예: 뭉탱이, 드러기, 꺼드럭)
-const GIVEN_OK = '솜가각간갈감강개건걸검겸겨결경계고곤공관광괴교구국군궁권귀규균근글금기긴길나낙난날남낭내녀년녕노농뇌누눈늘능니닉님다단달담당대덕도독돈동두둘득든들등라락란람랑래량러레려력련렬령례로록론롱뢰룡루류률륜륭르른름릉리린림립마만말매맹머면명모목몽무묵문물미민밀바박반발방배백범법벽별병보복본봄봉부분불붕비빈빛사산삼상새색생서석선설섬섭성세소솔송수숙순술숭슬승시식신실심아악안알암애앵야약양어언얼엄여역연열염엽영예오옥온옹와완왕요용우욱운울웅원월위윤유육율융은을음응의이익인일임입자작잔장재쟁저적전절점정제조존종주죽준중지직진질집차찬찰참창채책처천철첨청체초촌총추춘출충취치칠침타탁탄탐태택토통투티파판팔패평포표품풍피필하학한할함항해행향허헌혁현혈협형혜호혹홍화확환활황회효후훈휘휴흔흠흥희힘';
+const GIVEN_OK = '쁨믿망샛꽃햇살잎푸맑그롬룸올얀엘버솜가각간갈감강개건걸검겸겨결경계고곤공관광괴교구국군궁권귀규균근글금기긴길나낙난날남낭내녀년녕노농뇌누눈늘능니닉님다단달담당대덕도독돈동두둘득든들등라락란람랑래량러레려력련렬령례로록론롱뢰룡루류률륜륭르른름릉리린림립마만말매맹머면명모목몽무묵문물미민밀바박반발방배백범법벽별병보복본봄봉부분불붕비빈빛사산삼상새색생서석선설섬섭성세소솔송수숙순술숭슬승시식신실심아악안알암애앵야약양어언얼엄여역연열염엽영예오옥온옹와완왕요용우욱운울웅원월위윤유육율융은을음응의이익인일임입자작잔장재쟁저적전절점정제조존종주죽준중지직진질집차찬찰참창채책처천철첨청체초촌총추춘출충취치칠침타탁탄탐태택토통투티파판팔패평포표품풍피필하학한할함항해행향허헌혁현혈협형혜호혹홍화확환활황회효후훈휘휴흔흠흥희힘';
 function realNameErr(n){
   if (NICK.indexOf(n) >= 0) return '별명 말고 본명을 적어 주세요';
   { const two0 = SUR2.find(s => n.indexOf(s) === 0), given = n.slice(two0 ? 2 : 1);
     if (NICK.indexOf(given) >= 0 && ['하늘','바다','사랑','나비','노래','보람','슬기','가람','누리','소리','단비'].indexOf(given) < 0) return '별명 말고 본명을 적어 주세요';
-    if (/(.)\1/.test(n) && !/^이이$/.test(n)) return '본명을 적어 주세요 (같은 글자가 이어져요)';
+    if (/(.)\1/.test(given)) return '본명을 적어 주세요 (같은 글자가 이어져요)';
     if (/이야/.test(n) || TALK_END.test(given) || (n.length >= 4 && /[야요]$/.test(n))) return '말 말고 본명만 적어 주세요 (예: 김민수)';
-    if ([...given].some(ch => oddSyl(ch) || GIVEN_OK.indexOf(ch) < 0)) return '이름에 잘 안 쓰는 글자가 있어요. 본명을 적어 주세요'; }
+    if ([...given].some(ch => GIVEN_OK.indexOf(ch) < 0)) return '이름에 잘 안 쓰는 글자가 있어요. 본명을 적어 주세요'; }
   const two = SUR2.find(s => n.indexOf(s) === 0);
   if (two){ if (n.length < 3 || n.length > 5) return '본명을 적어 주세요 (예: 남궁민수)'; return ''; }
   if (SUR1.indexOf(n[0]) < 0) return '성부터 적은 본명만 쓸 수 있어요 (예: 김민수)';
@@ -751,7 +751,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {introSound, addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'108', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {introSound, addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'109', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
