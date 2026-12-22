@@ -735,6 +735,11 @@ async function aiWeb(raw, quiet){
   let R;
   try { R = await aiWebSearch(raw); } catch(e){ return {t:'지금은 인터넷에서 찾을 수 없어요. 와이파이나 데이터 연결을 확인해 주세요.', fb:true}; }
   const q = encodeURIComponent((R && R.kw) || raw), more = '<br><small><a href="https://search.naver.com/search.naver?query=' + q + '" target="_blank" rel="noopener">네이버에서 더 찾아보기 ↗</a></small>';
+  // 딱 맞진 않아도 관련 있는 글을 찾았으면 그 글을 보여 줘요 (그냥 "못 찾았어요"보다 나아요)
+  if (R && !R.good && R.docs.length && R.docs[0].sc > 0){
+    const d = R.docs[0]; let x = d.x; if (x.length > 260) x = x.slice(0, 260).replace(/[^.!?。]*$/, '') || x.slice(0, 260) + '…';
+    return {t:'가장 가까운 글을 찾았어요.<br><b>' + esc(d.title) + '</b><br>' + esc(x) + more, src:'위키백과 · ' + d.title, href:d.url, web:R.docs};
+  }
   if (!R || !R.good){
     return {t:(quiet ? '' : '인터넷에서 찾아봤는데 딱 맞는 답을 못 찾았어요. 😅<br>') + '부스, 대기 시간, 줄서기라면 뭐든 정확하게 도와드릴게요.' + more, fb:true, web:R ? R.docs : []};
   }
@@ -1103,7 +1108,9 @@ function aiAnswer(raw){
   if (words.length){ const l = all.filter(m => { const txt = aiNorm((m.b.name || '') + ' ' + (m.b.desc || '')); return words.some(w => txt.indexOf(w) >= 0); });
     if (l.length) return {t:'"' + esc(words.join(' ')) + '" 관련 부스를 찾았어요.', list:l.slice(0, 4)}; }
   // 규칙에 없는 질문 → 질문처럼 보이면 인터넷(위키백과)에서 찾아봐요. 잡담이면 찾지 않아요.
-  if (!/(^|\s)(너|넌|니가|네가)\s/.test(raw + ' ') && (AI_QEND.test(raw) || /(뭐|누구|어디|언제|왜|어떻게|몇|무엇|알려|설명|뜻)/.test(raw))) return aiWeb(raw);
+  // v94: 질문 말투가 없어도("광합성", "손흥민", "장흥군 인구") 글자가 있으면 인터넷에서 찾아봐요. 나(AI)에 대한 잡담만 빼요.
+  const aboutMe = /(^|\s)(너|넌|니가|네가|너는|너도)(\s|$)/.test(raw + ' ');
+  if (!aboutMe && aiKeywords(raw).replace(/\s/g, '').length >= 2) return aiWeb(raw, !(AI_QEND.test(raw) || /(뭐|누구|어디|언제|왜|어떻게|몇|무엇|알려|설명|뜻)/.test(raw)));
   return {t:pick(['음, 그건 제가 잘 모르겠어요 😅 대기 시간, 줄서기, 부스 추천은 바로 도와드릴게요!', '그 얘기는 아직 공부 중이에요 📚 "지금 어디 가면 좋아?"처럼 물어봐 주세요!']), fb:true};
 }
 function aiMsgHtml(m){
