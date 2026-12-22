@@ -290,18 +290,29 @@ function introSound(kind, rc, xm){
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
     const src = actx.createBufferSource(), f = actx.createBiquadFilter(), gn = actx.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 1.2; gn.gain.value = v * 1.8;
     src.connect(f); f.connect(gn); gn.connect(actx.destination); src.start(t); };
+  // 징글벨(1857년, 저작권이 끝난 캐럴) 후렴을 오르골 종소리로: 평소 = "징글벨 징글벨", 첫 접속 = "징글벨 징글벨 징글 올 더 웨이"
+  const carol = (t, full) => {
+    const E = 1318.5, G = 1568, C = 1046.5, D = 1174.7, q = 0.17;
+    const notes = [[E,0,1],[E,1,1],[E,2,2],[E,4,1],[E,5,1],[E,6,2]].concat(full ? [[E,8,1],[G,9,1],[C,10,1.5],[D,11.5,.5],[E,12,4]] : []);
+    notes.forEach(([f, b, len]) => bell(t + b * q, f, 0.13, Math.max(0.35, len * q * 2.2)));
+    // 아래 화음(부드럽게)
+    const chord = (b, fs, len) => fs.forEach(f => bell(t + b * q, f, 0.035, len * q * 1.6));
+    chord(0, [523.3, 659.3], 4); chord(4, [523.3, 659.3], 4); if (full){ chord(8, [523.3, 659.3], 2); chord(10, [440, 587.3], 2); chord(12, [523.3, 659.3, 784], 4); }
+    // 썰매 방울: 박자마다 찰랑
+    const beats = full ? 16 : 8; for (let i = 0; i < beats; i++) tick(t + i * q + (i % 2 ? 0.02 : 0), i % 2 ? 0.1 : 0.17);
+  };
   const play = late => {
     const t0 = actx.currentTime + 0.03;
     if (kind === 'first'){
       const p = late ? 0 : 0.75;                       // 인쇄(0.75~1.85초) 드르륵
       if (!late) for (let i = 0; i < 9; i++) tick(t0 + p + i * 0.122, 0.5);
-      const d = late ? 0 : 1.9;                         // 번호표가 통 튈 때 딩-동
-      bell(t0 + d, 1046.5, 0.22, 0.9); bell(t0 + d + 0.16, 1318.5, 0.2, 1.1);
-      (xmas ? [1568, 1760, 2093, 2349, 2637] : [1568, 2093, 2637]).forEach((f, i) => bell(t0 + d + 0.45 + i * 0.07, f, 0.07, 0.5));   // 반짝
-      if (xmas) for (let i = 0; i < 10; i++) tick(t0 + d + 0.4 + i * 0.09 + Math.random() * 0.03, 0.18);                            // 썰매 방울
+      const d = late ? 0 : 1.9;                         // 번호표가 통 튈 때
+      if (xmas) return carol(t0 + d - 0.1, true);       // 크리스마스: 캐럴
+      bell(t0 + d, 1046.5, 0.22, 0.9); bell(t0 + d + 0.16, 1318.5, 0.2, 1.1);     // 딩-동
+      [1568, 2093, 2637].forEach((f, i) => bell(t0 + d + 0.45 + i * 0.07, f, 0.07, 0.5));   // 반짝
     } else {
+      if (xmas) return carol(t0 + (late ? 0 : 0.35), false);
       [1046.5, 1318.5, 1568].forEach((f, i) => bell(t0 + (late ? 0 : 0.45) + i * 0.11, f, 0.16, 0.8));
-      if (xmas) for (let i = 0; i < 6; i++) tick(t0 + (late ? 0 : 0.45) + 0.3 + i * 0.08, 0.14);
     }
   };
   if (rc){ const keep = actx; actx = rc; try { play(false); } finally { actx = keep; } return; }   // 미리 듣기 파일 만들기용
@@ -728,7 +739,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {introSound, addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'100', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {introSound, addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'101', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
