@@ -1299,3 +1299,30 @@ p.zpro.off{display:block;background:var(--surface2,#F2F4F6);color:var(--muted)}
 .ob-ibox p.ob-wsub{font-size:13px;font-weight:700;opacity:0;color:rgba(255,255,255,.85);margin-top:-14px;animation:obUp .6s ease 2.2s forwards}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ob-mk{background:#1E2027;color:#F2F4F6}:root:not([data-theme="light"]) .ob-f,:root:not([data-theme="light"]) .ob-seg,:root:not([data-theme="light"]) .ob-chat .bot,:root:not([data-theme="light"]) .ob-2b .ghost{background:#2C2F38;color:#D1D6DB}}
 :root[data-theme="dark"] .ob-mk{background:#1E2027;color:#F2F4F6}
+/* v98 첫 접속 애니메이션: 번호표 기계에서 내 첫 번호표가 "인쇄"돼 나와요 (평소 접속 애니메이션과 다르게) */
+.ob-intro.fs{background:#2F7BF5}
+.fs-bg{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,#5FA0FF 0%,#3182F6 45%,#1B5FD0 100%);animation:fsBg .5s ease both}
+.fs-box{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
+.fs-mach{width:236px;display:flex;flex-direction:column;align-items:center;animation:fsMach .55s cubic-bezier(.34,1.56,.64,1) .2s both}
+.fs-slot{width:236px;height:24px;border-radius:14px;background:#0E3C93;box-shadow:inset 0 4px 8px rgba(0,0,0,.35),0 2px 0 rgba(255,255,255,.18)}
+.fs-win{width:200px;margin-top:-12px}
+.fs-tk{width:200px;filter:drop-shadow(0 16px 24px rgba(8,30,90,.35));transform-origin:50% 0;animation:fsPrint 1.1s steps(9,end) .75s both,fsPop .6s cubic-bezier(.34,1.56,.64,1) 1.9s both}
+.fs-stub{height:34px;background:#fff;border-radius:16px 16px 0 0;display:grid;place-items:center;border-bottom:2px dashed #C9DCFB}
+.fs-stub span{font-size:11px;font-weight:800;letter-spacing:.14em;color:#8B95A1}
+.fs-main{background:#fff;border-radius:0 0 16px 16px;padding:12px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  -webkit-mask:radial-gradient(circle at 0 0,transparent 12px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,transparent 12px,#000 13px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 0,transparent 12px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,transparent 12px,#000 13px) right/51% 100% no-repeat}
+.fs-main b{font-size:56px;line-height:1;font-weight:900;color:#3182F6;letter-spacing:-.04em}
+.fs-main small{font-size:12px;font-weight:800;color:#4E5968}
+.fs-wm{width:150px;height:auto;margin-top:34px;overflow:visible}
+.fs-wm path{stroke-dasharray:1800;stroke-dashoffset:1800;animation:obDraw .9s cubic-bezier(.6,0,.3,1) 2.35s forwards}
+.fs-hi{margin:18px 0 0;color:#fff;font-weight:800;font-size:18px;opacity:0;animation:obUp .6s ease 3s forwards}
+.fs-sub{margin:6px 0 0;color:rgba(255,255,255,.85);font-weight:700;font-size:13px;opacity:0;animation:obUp .6s ease 3.25s forwards}
+.fs-conf{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.fs-conf i{position:absolute;top:-20px;width:9px;height:13px;opacity:0;animation:fsFall var(--du) cubic-bezier(.3,.2,.5,1) var(--dl) forwards}
+@keyframes fsBg{from{opacity:0}}
+@keyframes fsMach{from{opacity:0;transform:translateY(-40px) scale(.8)}}
+@keyframes fsPrint{from{transform:translateY(-190px);clip-path:inset(190px -60px -60px -60px)}to{transform:none;clip-path:inset(0 -60px -60px -60px)}}
+@keyframes fsPop{0%{transform:none}55%{transform:translateY(14px) rotate(-5deg) scale(1.08)}100%{transform:translateY(8px) rotate(-3deg) scale(1.04)}}
+@keyframes fsFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(110vh) rotate(calc(var(--r) + 540deg))}}
+@media (prefers-reduced-motion:reduce){.fs-bg,.fs-mach,.fs-tk,.fs-conf i{animation:none}.fs-conf{display:none}.fs-wm path{stroke-dashoffset:0;animation:none}.fs-hi,.fs-sub{opacity:1;animation:none}}
