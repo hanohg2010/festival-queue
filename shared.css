@@ -1326,3 +1326,11 @@ p.zpro.off{display:block;background:var(--surface2,#F2F4F6);color:var(--muted)}
 @keyframes fsPop{0%{transform:none}55%{transform:translateY(14px) rotate(-5deg) scale(1.08)}100%{transform:translateY(8px) rotate(-3deg) scale(1.04)}}
 @keyframes fsFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(110vh) rotate(calc(var(--r) + 540deg))}}
 @media (prefers-reduced-motion:reduce){.fs-bg,.fs-mach,.fs-tk,.fs-conf i{animation:none}.fs-conf{display:none}.fs-wm path{stroke-dashoffset:0;animation:none}.fs-hi,.fs-sub{opacity:1;animation:none}}
+/* 크리스마스(12월 24일): 첫 접속 색종이를 빨강·초록·하양 눈송이로 */
+.fsx .fs-conf i:nth-child(4n+1){background:#E5484D!important}
+.fsx .fs-conf i:nth-child(4n+2){background:#2FA866!important}
+.fsx .fs-conf i:nth-child(4n+3){background:#fff!important;border-radius:50%!important}
+.fsx .fs-conf i:nth-child(4n){background:#FFC81E!important}
+.fsx .fs-main b{color:#E5484D}
+.fs-main .mkw .hat{width:.95em;left:-8px;top:-10px}
+#nowa-maint .mkw .hat{width:.9em;left:-8px;top:-11px}

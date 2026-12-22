@@ -319,11 +319,11 @@ function paintMaint(){
   const when = (hh < 12 ? '오전 ' : '오후 ') + ((hh % 12) || 12) + ':' + mm;
   const wm = WORD.replace('class="wordmark"', 'style="height:30px;width:auto;display:block;color:#fff"');
   const mk = y => { const m = 'radial-gradient(circle at 0 ' + y + ',transparent 15px,#000 16px) left/51% 100% no-repeat,radial-gradient(circle at 100% ' + y + ',transparent 15px,#000 16px) right/51% 100% no-repeat'; return '-webkit-mask:' + m + ';mask:' + m; };
-  const html = '<style>@keyframes nmB{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.45}}@keyframes nmF{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}</style>' +
+  const html = (XMAS ? '<div class="snow" style="position:absolute;z-index:0">' + XSNOW + '</div>' : '') + '<style>@keyframes nmB{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.45}}@keyframes nmF{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}</style>' +
     '<div style="position:absolute;top:-120px;right:-90px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.08)"></div>' +
     '<div style="position:absolute;bottom:-140px;left:-110px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.06)"></div>' +
     '<div style="position:relative;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center">' +
-    '<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:24px"><div style="display:flex;align-items:center;gap:10px"><img src="mark.svg" alt="" width="40" height="30" style="filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))">' + wm + '</div>' +
+    '<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:24px"><div style="display:flex;align-items:center;gap:10px"><span class="mkw" style="position:relative;display:inline-block;font-size:30px"><img src="mark.svg" alt="" width="40" height="30" style="filter:drop-shadow(0 2px 0 rgba(0,0,0,.12));display:block">' + (XMAS ? HAT : '') + '</span>' + wm + '</div>' +
     '<div style="margin-top:6px;font-size:13px;font-weight:800;color:rgba(255,255,255,.78);letter-spacing:.02em">by Ctrl+C</div></div>' +
     '<div style="width:100%;filter:drop-shadow(0 18px 30px rgba(10,40,120,.35))">' +
         '<div style="background:#fff;border-radius:26px 26px 0 0;padding:30px 24px 22px;text-align:center;' + mk('100%') + '">' +
@@ -339,7 +339,7 @@ function paintMaint(){
         '</div>' +
     '</div>' +
     '<div style="margin-top:26px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:14px;border-radius:999px;padding:8px 16px">' +
-      '<span style="width:9px;height:9px;border-radius:50%;background:#FFC81E;animation:nmB 1.4s ease-in-out infinite"></span>' + (pre ? '12월 24일 동아리 부스전' : '데모 테스트 중') + '</div>' +
+      '<span style="width:9px;height:9px;border-radius:50%;background:#FFC81E;animation:nmB 1.4s ease-in-out infinite"></span>' + (pre ? (XMAS ? '🎄 메리 크리스마스! 동아리 부스전' : '12월 24일 동아리 부스전') : '데모 테스트 중') + '</div>' +
     '</div>';
   if (!el){ el = document.createElement('div'); el.id = 'nowa-maint'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
     el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:linear-gradient(160deg,#4A93FF 0%,#3182F6 45%,#1B64DA 100%);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit';
@@ -664,6 +664,7 @@ const XMAS = (() => {
 })();
 const HAT = '<svg class="hat" viewBox="0 0 64 48" aria-hidden="true"><path d="M6 38c4-22 18-32 36-30 4 .5 8 3 11 7-6-1-11 1-14 5-5 7-16 12-33 18z" fill="#E5484D"/><path d="M4 36c10-5 28-7 54-1 3 1 4 5 1 7-18-4-38-4-52 2-3 1-6-6-3-8z" fill="#fff"/><circle cx="53" cy="13" r="6.5" fill="#fff"/></svg>';
 const SNOW = () => { let h = ''; for (let i = 0; i < 22; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;--d:' + (7 + Math.random() * 8).toFixed(1) + 's;--w:' + (Math.random() * 60 - 30).toFixed(0) + 'px;--s:' + (0.6 + Math.random() * 0.9).toFixed(2) + ';animation-delay:-' + (Math.random() * 12).toFixed(1) + 's">❄</i>'; return h; };
+let XSNOW = ''; try { XSNOW = XMAS ? SNOW() : ''; } catch(e){}
 function initXmas(){
   if (!XMAS) return;
   document.documentElement.classList.add('xmas');
@@ -690,7 +691,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'98', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'99', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){
