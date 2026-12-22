@@ -35,6 +35,42 @@ const setStatus = (t, c) => { const e = $('status'); e.textContent = t; e.classN
 window.__selftest = {state:'idle'};
 let db = null, maintUntil = 0;
 
+/* 응답이 안 오면 영원히 기다리지 않고 오류로 처리해요 (Firebase는 끊긴 동안 쓰기를 무한정 기다려요) */
+const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error((what || '응답') + ' ' + Math.round(ms / 1000) + '초 초과')), ms); })]).finally(() => clearTimeout(t)); };
+const retry = async (fn, n, ms, what) => { let last; for (let i = 0; i < n; i++){ try { return await within(fn(), ms, what); } catch(e){ last = e; await sleep(1000 * (i + 1)); } } throw last; };
+
+/* ---------- 새로고침 원인 기록 ----------
+   2초마다 마지막 상태를 남겨서, 도중에 페이지가 새로고침되면 다음 실행이 읽어요.
+   pagehide 기록이 있으면 정상적인 새로고침·이동, 없으면 탭이 갑자기 죽은 거예요. */
+const DIAG = 'nowa.selftest.diag';
+const diag = {phase:'시작', beat:0, heapMB:0, peakMB:0, events:[]};
+const saveDiag = () => { diag.beat = Date.now(); try { const m = performance.memory; if (m){ diag.heapMB = Math.round(m.usedJSHeapSize / 1e6); diag.peakMB = Math.max(diag.peakMB, diag.heapMB); } } catch(e){} diag.vis = document.visibilityState; diag.online = navigator.onLine; try { sessionStorage.setItem(DIAG, JSON.stringify(diag)); } catch(e){} };
+const note = (t, x) => { diag.events.push({at:new Date().toISOString(), t, x:x == null ? undefined : String(x).slice(0, 160)}); diag.events = diag.events.slice(-30); saveDiag(); };
+const phase = t => { diag.phase = t; saveDiag(); };
+let beating = false;
+function startDiag(){
+  if (beating) return; beating = true;
+  setInterval(saveDiag, 2000);
+  addEventListener('pagehide', e => note('pagehide', e.persisted ? 'bfcache' : ''));
+  addEventListener('beforeunload', () => note('beforeunload'));
+  document.addEventListener('visibilitychange', () => note('visibility', document.visibilityState));
+  document.addEventListener('freeze', () => note('freeze'));
+  document.addEventListener('resume', () => note('resume'));
+  addEventListener('online', () => note('online')); addEventListener('offline', () => note('offline'));
+  addEventListener('keydown', e => { if (e.key === 'F5' || ((e.metaKey || e.ctrlKey) && /^r$/i.test(e.key))) note('새로고침 키'); }, true);
+  addEventListener('error', e => note('error', e.message)); addEventListener('unhandledrejection', e => note('rejection', e.reason && e.reason.message || e.reason));
+  if (window.navigation) navigation.addEventListener('navigate', e => note('navigate', e.navigationType + (e.userInitiated ? ' · 사용자' : '')));
+}
+function readDiag(){
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DIAG) || 'null'); if (!d) return null;
+    const nav = performance.getEntriesByType('navigation')[0];
+    const left = d.events.some(e => e.t === 'pagehide' || e.t === 'beforeunload');
+    return Object.assign(d, {beat:new Date(d.beat).toISOString(), gapMs:Math.round(performance.timeOrigin - d.beat), loadType:nav && nav.type, discarded:!!document.wasDiscarded,
+      verdict:left ? '정상적인 새로고침·이동 (앱이나 사용자가 페이지를 다시 열었어요)' : '탭이 갑자기 종료됨 (정상 종료 신호가 없어요)'});
+  } catch(e){ return null; }
+}
+
 async function pool(items, conc, fn){
   let i = 0, done = 0; const out = new Array(items.length);
   await Promise.all(Array.from({length:Math.min(conc, items.length)}, async () => {
@@ -44,22 +80,22 @@ async function pool(items, conc, fn){
 }
 const pct = (arr, p) => { if (!arr.length) return 0; const s = arr.slice().sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(s.length * p))]); };
 
-async function testBooths(){ const s = await db.ref('booths').orderByChild('test').equalTo(true).once('value'); return Object.keys(s.val() || {}); }
+async function testBooths(){ const s = await retry(() => db.ref('booths').orderByChild('test').equalTo(true).once('value'), 3, 30000, '테스트 부스 읽기'); return Object.keys(s.val() || {}); }
 async function cleanup(tag){
   const ids = await testBooths(); let n = 0;
   for (const id of ids){
-    const s = await db.ref('tickets').orderByChild('boothId').equalTo(id).once('value');
+    const s = await retry(() => db.ref('tickets').orderByChild('boothId').equalTo(id).once('value'), 3, 30000, '번호표 읽기');
     const keys = Object.keys(s.val() || {}); n += keys.length;
-    for (let i = 0; i < keys.length; i += 400){ const up = {}; keys.slice(i, i + 400).forEach(k => { up['tickets/' + k] = null; }); await db.ref().update(up); }
-    await db.ref().update({['booths/' + id]:null, ['counters/' + id]:null, ['pins/' + id]:null});
+    for (let i = 0; i < keys.length; i += 400){ const up = {}; keys.slice(i, i + 400).forEach(k => { up['tickets/' + k] = null; }); await retry(() => db.ref().update(up), 3, 30000, '번호표 지우기'); }
+    await retry(() => db.ref().update({['booths/' + id]:null, ['counters/' + id]:null, ['pins/' + id]:null}), 3, 30000, '테스트 부스 지우기');
   }
   log('🧹', tag, '테스트 부스', ids.length + '개, 테스트 번호표', n + '개 지움');
   return {booths:ids.length, tickets:n};
 }
 async function realSnapshot(){
-  const b = (await db.ref('booths').once('value')).val() || {};
+  const b = (await retry(() => db.ref('booths').once('value'), 3, 30000, '부스 읽기')).val() || {};
   const real = Object.keys(b).filter(k => !b[k].test).sort();
-  let tickets = 0; for (const id of real){ const s = await db.ref('tickets').orderByChild('boothId').equalTo(id).once('value'); tickets += Object.keys(s.val() || {}).length; }
+  let tickets = 0; for (const id of real){ const s = await retry(() => db.ref('tickets').orderByChild('boothId').equalTo(id).once('value'), 3, 30000, '번호표 읽기'); tickets += Object.keys(s.val() || {}).length; }
   return {booths:real.length, names:real.map(k => b[k].name).join(','), tickets};
 }
 
@@ -247,10 +283,10 @@ async function checksAll(){
 async function viewers(k, bid){
   const apps = [];
   for (let i = 0; i < k; i++){ apps.push(firebase.apps.find(a => a.name === 'st-viewer' + i) || firebase.initializeApp(Q.CFG.firebase, 'st-viewer' + i)); }
-  const t = await Q.Data.addTicket(bid, {name:'김노와', size:1, clientId:'selftest-v'});
+  const t = await within(Q.Data.addTicket(bid, {name:'김노와', size:1, clientId:'selftest-v'}), 60000, '동시 시청 줄서기');
   const got = new Array(k).fill(0), offs = [];
   await Promise.all(apps.map((a, i) => new Promise(res => { const r = a.database().ref('tickets/' + t.id + '/status'); const f = s => { if (s.val() === 'waiting') res(); if (s.val() === 'called' && !got[i]) got[i] = performance.now(); }; r.on('value', f); offs.push(() => r.off('value', f)); setTimeout(res, 20000); })));
-  const s0 = performance.now(); await Q.Data.updateTicket(t.id, {status:'called', calledAt:Date.now()});
+  const s0 = performance.now(); await within(Q.Data.updateTicket(t.id, {status:'called', calledAt:Date.now()}), 30000, '동시 시청 호출');
   await waitFor(() => got.every(x => x), 20000, 100);
   offs.forEach(f => f());
   const lat = got.filter(x => x).map(x => x - s0);
@@ -258,42 +294,58 @@ async function viewers(k, bid){
 }
 
 async function wave(n, w){
-  const t0 = performance.now();
+  const t0 = performance.now(); phase('웨이브 ' + w + ' · 줄서기 ' + n + '명');
   const NB = 12, ids = []; let bad = [], all = [];
-  for (let i = 0; i < NB; i++) ids.push(await Q.Data.saveBooth(null, {name:'🧪 테스트 ' + (i + 1), desc:'자체 테스트용', loc:'테스트', status:'open', avgMin:3 + i % 5, capacity:1 + i % 3, maxQ:0, test:true, icon:'🧪', color:i % 8, createdAt:Date.now()}));
+  for (let i = 0; i < NB; i++) ids.push(await within(Q.Data.saveBooth(null, {name:'🧪 테스트 ' + (i + 1), desc:'자체 테스트용', loc:'테스트', status:'open', avgMin:3 + i % 5, capacity:1 + i % 3, maxQ:0, test:true, icon:'🧪', color:i % 8, createdAt:Date.now()}), 30000, '테스트 부스 만들기'));
   log('🏁 웨이브', w, '· 손님', n + '명 · 테스트 부스', NB + '개');
   // 1) 동시 줄서기
   const users = Array.from({length:n}, (_, k) => ({k, booth:ids[k % NB]}));
   const lat = [], made = [];
   const r1 = await pool(users, 60, async u => {
-    const s = performance.now(); const r = await Q.Data.addTicket(u.booth, {name:'테스트' + (u.k % 997), size:1 + u.k % 4, cid:'selftest-' + u.k});
+    const s = performance.now(); const r = await within(Q.Data.addTicket(u.booth, {name:'테스트' + (u.k % 997), size:1 + u.k % 4, clientId:'selftest-' + u.k}), 60000, '줄서기');
     lat.push(performance.now() - s); made.push({id:r.id, no:r.no, booth:u.booth}); return r;
   });
   const joinErr = r1.filter(x => x && x.err).length;
   log('  줄서기', made.length + '건 성공,', joinErr + '건 실패 · 응답 중앙값', pct(lat, .5) + 'ms, 95%', pct(lat, .95) + 'ms');
   // 2) 실시간 반영 속도 (쓰기 → 다른 리스너에 도착)
-  const rt = []; for (let i = 0; i < 15; i++){ const id = made[i * 7 % made.length].id; const s = performance.now(); await new Promise(res => { const ref = db.ref('tickets/' + id + '/rt'); const f = v => { if (v.val() === i + 1){ ref.off('value', f); res(); } }; ref.on('value', f); db.ref('tickets/' + id).update({rt:i + 1}); }); rt.push(performance.now() - s); }
-  log('  실시간 반영', '중앙값', pct(rt, .5) + 'ms, 최대', pct(rt, 1) + 'ms');
+  //    받는 쪽은 꼭 다른 연결이어야 해요: 같은 연결은 서버에 가기 전에 자기 값을 바로 받아서 늘 0ms로 나와요
+  phase('웨이브 ' + w + ' · 실시간 반영');
+  const rdb = firebase.app('st-viewer0').database(), rt = []; let rtMiss = 0;
+  for (let i = 0; i < 15 && made.length; i++){
+    const id = made[i * 7 % made.length].id, val = w * 100 + i, ref = rdb.ref('tickets/' + id + '/rt'); let f;
+    try {
+      await within(new Promise((ready, no) => { f = () => ready(); ref.on('value', f, no); }), 10000, '실시간 연결'); ref.off('value', f);
+      const got = new Promise((res, no) => { f = v => { if (v.val() === val) res(performance.now()); }; ref.on('value', f, no); });
+      const s = performance.now(); db.ref('tickets/' + id).update({rt:val}).catch(() => {});
+      rt.push(await within(got, 10000, '실시간 반영') - s);
+    } catch(e){ rtMiss++; } finally { ref.off('value', f); }
+  }
+  if (rtMiss) bad.push('실시간 반영 ' + rtMiss + '번 못 받음');
+  log('  실시간 반영', '중앙값', pct(rt, .5) + 'ms, 최대', pct(rt, 1) + 'ms' + (rtMiss ? ', 못 받음 ' + rtMiss + '번' : ''));
+  phase('웨이브 ' + w + ' · 동시 시청');
   const vw = await viewers(Math.min(60, Math.max(10, Math.round(n / 50))), ids[1]);
   log('  동시 시청', vw.viewers + '개 연결 중', vw.received + '개가 호출 받음 · 중앙값', vw.p50 + 'ms, 최대', vw.max + 'ms');
   if (vw.received < vw.viewers) bad.push('동시 시청 ' + (vw.viewers - vw.received) + '개 못 받음');
+  phase('웨이브 ' + w + ' · 운영자 처리');
   // 3) 운영자: 호출 → 입장/미입장, 손님 취소
   const expect = {};
   const acts = made.map((m, i) => ({m, r:(i * 37) % 100}));
+  const upd = (id, v) => within(Q.Data.updateTicket(id, v), 30000, '운영자 처리');
   const r3 = await pool(acts, 60, async a => {
-    if (a.r < 10){ await Q.Data.updateTicket(a.m.id, {status:'cancelled', doneAt:Date.now()}); expect[a.m.id] = 'cancelled'; }
-    else if (a.r < 55){ await Q.Data.updateTicket(a.m.id, {status:'called', calledAt:Date.now()}); if (a.r < 45){ await Q.Data.updateTicket(a.m.id, {status:'done', doneAt:Date.now()}); expect[a.m.id] = 'done'; } else { await Q.Data.updateTicket(a.m.id, {status:'noshow', doneAt:Date.now()}); expect[a.m.id] = 'noshow'; } }
+    if (a.r < 10){ await upd(a.m.id, {status:'cancelled', doneAt:Date.now()}); expect[a.m.id] = 'cancelled'; }
+    else if (a.r < 55){ await upd(a.m.id, {status:'called', calledAt:Date.now()}); if (a.r < 45){ await upd(a.m.id, {status:'done', doneAt:Date.now()}); expect[a.m.id] = 'done'; } else { await upd(a.m.id, {status:'noshow', doneAt:Date.now()}); expect[a.m.id] = 'noshow'; } }
     else expect[a.m.id] = 'waiting';
   });
   const opErr = r3.filter(x => x && x.err).length;
   // 현장 접수, 접수 중지/재개
-  const walk = await pool(ids.slice(0, 6), 6, async id => Q.Data.addTicket(id, {name:'현장손님', size:2, walkin:true}));
-  await Q.Data.saveBooth(ids[0], {status:'paused'}); await Q.Data.saveBooth(ids[0], {status:'open'});
+  const walk = await pool(ids.slice(0, 6), 6, async id => within(Q.Data.addTicket(id, {name:'현장손님', size:2, walkin:true}), 60000, '현장 접수'));
+  await within(Q.Data.saveBooth(ids[0], {status:'paused'}), 30000, '접수 중지'); await within(Q.Data.saveBooth(ids[0], {status:'open'}), 30000, '접수 재개');
   log('  운영자 처리', acts.length + '건,', opErr + '건 실패 · 현장 접수', walk.filter(x => x && !x.err).length + '건');
+  phase('웨이브 ' + w + ' · 검증');
   // 4) 서버에서 다시 읽어 검증
   all = [];
   for (const id of ids){
-    const v = (await db.ref('tickets').orderByChild('boothId').equalTo(id).once('value')).val() || {};
+    const v = (await retry(() => db.ref('tickets').orderByChild('boothId').equalTo(id).once('value'), 3, 30000, '검증 읽기')).val() || {};
     const list = Object.entries(v).map(([k, t]) => Object.assign({id:k}, t)); all = all.concat(list);
     const nos = list.map(t => t.no).sort((a, b) => a - b);
     if (new Set(nos).size !== nos.length) bad.push(id + ' 번호 중복');
@@ -308,15 +360,27 @@ async function wave(n, w){
   const kb = Math.round(JSON.stringify(all).length / 1024);
     log('  📶 손님 폰 1대가 처음 받는 데이터', '약 ' + kb + 'KB (번호표 ' + all.length + '개) · 학교에서 300명이 동시에 열면 약 ' + (kb * 300 / 1024).toFixed(1) + 'MB');
   log('  검증', bad.length ? '❌ ' + bad.join(' / ') : '✅ 번호·개수·상태 모두 맞음', '· 화면 계산', dms.toFixed(1) + 'ms');
+  phase('웨이브 ' + w + ' · 정리');
   const c = await cleanup('웨이브 ' + w);
-  return {wave:w, users:n, viewers:vw, phoneKB:kb, ok:!bad.length && !joinErr && !opErr, joinErr, opErr, bad, joinP50:pct(lat, .5), joinP95:pct(lat, .95), rtP50:pct(rt, .5), deriveMs:+dms.toFixed(1), secs:Math.round((performance.now() - t0) / 1000), cleaned:c};
+  return {wave:w, users:n, viewers:vw, phoneKB:kb, ok:!bad.length && !joinErr && !opErr, joinErr, opErr, bad, joinP50:pct(lat, .5), joinP95:pct(lat, .95), rtP50:pct(rt, .5), rtMax:pct(rt, 1), rtMiss, deriveMs:+dms.toFixed(1), secs:Math.round((performance.now() - t0) / 1000), cleaned:c};
 }
 
+/* 같은 브라우저에서 테스트가 두 개 돌면 서로의 테스트 부스를 지워요 → 하나만 돌게 잠가요 (탭이 닫히거나 죽으면 저절로 풀려요) */
 async function run(key){
+  if (!navigator.locks) return runLocked(key);
+  for (let i = 0; i < 10; i++){
+    const got = await navigator.locks.request('nowa-selftest', {ifAvailable:true}, async l => { if (!l) return false; await runLocked(key); return true; });
+    if (got) return;
+    setStatus('다른 탭의 테스트를 기다리는 중'); await sleep(1000);
+  }
+  setStatus('다른 탭에서 이미 테스트 중이에요', 'fail'); window.__selftest = {state:'busy'};
+}
+async function runLocked(key){
   if ((await Q.slowHash(key, 'selftest')) !== TEST_HASH){ setStatus('키가 맞지 않아요', 'fail'); return; }
   $('form').style.display = 'none';
   const base = Math.max(50, Math.min(20000, +P.get('n') || 1000)), minutes = Math.max(1, Math.min(58, +P.get('minutes') || 55));
   const report = {start:new Date().toISOString(), base, minutes, waves:[], ok:true};
+  let deadline = Date.now() + minutes * 60e3;
   // 같은 탭에서 테스트 도중 페이지가 새로고침되면, 끊긴 앞 실행을 리포트에 남겨요 (몰래 처음부터 다시 하지 않게)
   const SAVE = 'nowa.selftest.cur';
   try {
@@ -325,31 +389,43 @@ async function run(key){
       const pw = prev.waves || [];
       report.restarts = (prev.restarts || 0) + 1;
       report.interrupted = {start:prev.start, waves:pw.length, top:pw.reduce((m, x) => Math.max(m, x.users), 0), ok:!!prev.ok, checks:(prev.checks || []).filter(c => c.ok).length + '/' + (prev.checks || []).length, joinP95:pw.reduce((m, x) => Math.max(m, x.joinP95 || 0), 0)};
+      const d = readDiag(); if (d) report.interrupted.diag = d;
+      if (d) log('🔍 새로고침 원인:', d.verdict, '· 마지막 단계', d.phase, '· 메모리', d.heapMB + 'MB');
+      // 다시 시작해도 처음 정한 시각에 끝나요 (오픈 날 아침 일정이 밀리지 않게). 단, 최소 10분은 돌려요
+      if (prev.deadline && prev.deadline > Date.now() - 3600e3) deadline = Math.min(deadline, Math.max(prev.deadline, Date.now() + 10 * 60e3));
       if (!prev.ok) report.ok = false;
       log('⚠️ 앞선 테스트가 중간에 끊겼어요 (페이지 새로고침) · 시작', new Date(prev.start).toLocaleTimeString('ko-KR'), '· 웨이브', pw.length + '번까지', prev.ok ? '문제 없음' : '문제 있었음', '· 남은 테스트 데이터는 지금 지우고 다시 시작해요');
     }
   } catch(e){}
   const save = () => { try { sessionStorage.setItem(SAVE, JSON.stringify(report)); } catch(e){} };
-  save();
+  report.deadline = deadline;
+  save(); startDiag(); phase('준비');
   window.__selftest = {state:'running', report};
   setStatus('테스트 중');
   try {
-    await Q.Data.init(); db = firebase.database();
+    await retry(() => Q.Data.init(), 3, 30000, '서버 연결'); db = firebase.database();
     // 오픈 15분 전부터는 절대 잠그지 않아요
     const hardStop = Q.OPEN_AT - 15 * 60e3;
     if (Date.now() > hardStop && Date.now() < Q.OPEN_AT + 12 * 3600e3){ report.ok = false; report.error = '오픈 직전이라 테스트를 하지 않아요'; throw new Error(report.error); }
-    maintUntil = Math.min(Date.now() + (minutes + 3) * 60e3, Date.now() < Q.OPEN_AT ? hardStop : Infinity);
-    await db.ref('maint').set({on:true, until:maintUntil, by:'selftest', msg:'데모 테스트 중'});
+    maintUntil = Math.min(deadline + 6 * 60e3, Date.now() < Q.OPEN_AT ? hardStop : Infinity);
+    await retry(() => db.ref('maint').set({on:true, until:maintUntil, by:'selftest', msg:'데모 테스트 중'}), 3, 30000, '점검 안내 켜기');
     log('🔧 점검 안내 켬 ·', new Date(maintUntil).toLocaleTimeString('ko-KR'), '까지');
     report.pre = await cleanup('시작 전 정리');
     report.realBefore = await realSnapshot(); log('📌 실제 부스', report.realBefore.booths + '개 · 실제 번호표', report.realBefore.tickets + '개 (건드리지 않음)');
     if (!firebase.apps.find(a => a.name === 'st-viewer0')) firebase.initializeApp(Q.CFG.firebase, 'st-viewer0');
-    report.checks = await checksAll(); if (report.checks.some(c => !c.ok)) report.ok = false; save();
+    phase('기능 점검');
+    report.checks = await within(checksAll(), 8 * 60e3, '기능 점검'); if (report.checks.some(c => !c.ok)) report.ok = false; save();
     await cleanup('점검 뒤 정리');
-    const end = Date.now() + minutes * 60e3; let w = 0, n = base;
-    while (Date.now() < end - 60e3 && Date.now() < maintUntil - 3 * 60e3){
-      w++; const r = await wave(n, w); report.waves.push(r); if (!r.ok) report.ok = false; save();
+    const end = deadline; let w = 0, n = base, fails = 0, lastMs = 0;
+    while (Date.now() < end - 60e3 && Date.now() + lastMs * 1.4 < maintUntil - 60e3){
+      w++; const s0 = Date.now(); let r;
+      // 웨이브 하나가 실패해도 테스트 전체가 멈추지 않게: 기록하고 정리한 뒤 이어 가요. 세 번 연속이면 그만둬요
+      try { r = await wave(n, w); fails = 0; }
+      catch(e){ fails++; r = {wave:w, users:n, ok:false, joinErr:0, opErr:0, bad:['중단: ' + (e && e.message || e)], joinP50:0, joinP95:0, rtP50:0}; log('❌ 웨이브', w, '중단:', e && e.message || e); await cleanup('실패한 웨이브 ' + w); }
+      lastMs = Date.now() - s0; report.waves.push(r); if (!r.ok) report.ok = false; save();
+      if (fails >= 3) throw new Error('웨이브가 3번 연속 실패했어요');
       n = Math.min(Math.round(n * 1.25), base * 3);
+      phase('웨이브 ' + w + ' 뒤 쉬는 중');
       const rest = Math.min(20e3 + Math.random() * 40e3, end - Date.now() - 60e3); if (rest > 0) await sleep(rest);
       if (w >= 40) break;
     }
@@ -357,11 +433,13 @@ async function run(key){
     if (report.realAfter.booths !== report.realBefore.booths || report.realAfter.tickets !== report.realBefore.tickets || report.realAfter.names !== report.realBefore.names){ report.ok = false; report.realChanged = true; log('⚠️ 실제 데이터가 테스트 중에 바뀌었어요'); }
   } catch(e){ report.ok = false; report.error = report.error || String(e && e.message || e); log('❌ 오류:', report.error); }
   finally {
+    phase('마무리');
     try { report.post = await cleanup('마무리 정리'); } catch(e){ report.ok = false; log('❌ 정리 실패', e); }
-    try { await db.ref('maint').set(null); log('🔓 점검 안내 끔'); } catch(e){ log('❌ 점검 안내 끄기 실패 — ' + new Date(maintUntil).toLocaleTimeString('ko-KR') + '에 저절로 풀려요'); }
+    try { await retry(() => db.ref('maint').set(null), 5, 15000, '점검 안내 끄기'); log('🔓 점검 안내 끔'); } catch(e){ log('❌ 점검 안내 끄기 실패 — ' + new Date(maintUntil).toLocaleTimeString('ko-KR') + '에 저절로 풀려요'); }
     report.end = new Date().toISOString();
     const top = report.waves.reduce((m, x) => Math.max(m, x.users), 0);
     report.summary = (report.ok ? '✅ 통과' : '❌ 문제 있음') + ' · 기능 점검 ' + (report.checks || []).filter(c => c.ok).length + '/' + (report.checks || []).length + ' · 웨이브 ' + report.waves.length + '번 · 최대 ' + top + '명 · 줄서기 95% ' + report.waves.reduce((m, x) => Math.max(m, x.joinP95), 0) + 'ms' + (report.restarts ? ' · ⚠️ 중간에 ' + report.restarts + '번 다시 시작됨' : '');
+    report.diag = {peakMB:diag.peakMB, events:diag.events};
     try { sessionStorage.removeItem('nowa.selftest.cur'); } catch(e){}
     $('report').textContent = report.summary + '\n\n' + JSON.stringify(report, null, 1);
     setStatus(report.ok ? '끝 · 통과' : '끝 · 문제 있음', report.ok ? 'ok' : 'fail');
