@@ -75,7 +75,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=95">
+<link rel="manifest" href="manifest.webmanifest?v=96">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa by Ctrl+C">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
@@ -83,8 +83,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=95">
-<link rel="stylesheet" href="shared.css?v=95">
+<link rel="stylesheet" href="tossface.css?v=96">
+<link rel="stylesheet" href="shared.css?v=96">
 </head>
 <body>
 <div id="splash" class="sp2" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div><svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg><svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ob-by">by Ctrl+C</span><p>줄 서지 말고, 놀다가 오세요</p></div><div class="ob-credit">made by <b>Ctrl+C</b> in JHHS</div></div>
@@ -100,11 +100,11 @@
 
 <script>/* 안전장치: 어떤 오류가 나도 시작 화면에 갇히지 않게 */setTimeout(function(){var e=document.getElementById("splash");if(e&&!e.dataset.out){e.style.transition="opacity .4s";e.style.opacity="0";setTimeout(function(){e.remove()},450)}},7000);</script>
 <script src="config.js"></script>
-<script src="shared.js?v=95"></script>
+<script src="shared.js?v=96"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '95';
+  var want = '96';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -1390,7 +1390,7 @@ function mdlStart(k){
   if (IS_IOS && m.noIOS){ MDL.st = 'error'; MDL.err = '아이폰·아이패드에서는 메모리 한도 때문에 Zenith를 쓸 수 없어요. Aurora를 써 주세요.'; mdlPaint(); return; }
   if (IS_IOS) mdlCleanIOS();
   if (!window.Worker){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
-  let w; try { w = new Worker('nowa-mini-worker.js?v=95', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
+  let w; try { w = new Worker('nowa-mini-worker.js?v=96', {type:'module'}); } catch(e){ MDL.st = 'error'; MDL.err = '이 브라우저는 베타 모델을 지원하지 않아요.'; mdlPaint(); return; }
   MDL.w = w; MDL.st = 'loading'; MDL.pct = 0; MDL.loaded = 0; MDL.total = 0; MDL.err = ''; MDL.slow = !navigator.gpu; MDL.hist = [];
   w.onmessage = e => mdlMsg(e.data || {}, w);
   w.onerror = () => { if (MDL.w !== w) return; if (MDL.ask){ const m = MDL.ask; MDL.ask = null; AI.gen = null; m.live = false; m.raw = m.raw || '앗, 답을 만들다가 멈췄어요. 다시 물어봐 주세요.'; aiPaint(); } MDL.st = 'error'; MDL.err = '모델 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; mdlPaint(); };
@@ -1663,15 +1663,28 @@ function mdlClick(e){
 /* ===== 처음 한 번 튜토리얼 ===== */
 const OB_KEY = 'nowa.onb';
 function onbSeen(){ try { return !!localStorage.getItem(OB_KEY); } catch(e){ return false; } }
+// 오후 2시에 문이 열리면: 처음 들어온 사람은 환영 + 튜토리얼, 튜토리얼을 이미 본 사람은 환영 인사만 한 번
+const WEL_KEY = 'nowa.welcome';
+function welSeen(){ try { return !!localStorage.getItem(WEL_KEY); } catch(e){ return false; } }
 function onbStart(){
-  if (onbSeen()) return false;
+  const opened = Date.now() >= Q.OPEN_AT && Q.Data && Q.Data.mode !== 'demo';
+  const welcomeOnly = onbSeen() && opened && !welSeen();
+  if (onbSeen() && !welcomeOnly) return false;
   const deep = !!new URLSearchParams(location.search).get('booth');
-  const CARDS = [["<div class=\"ob-blob\"></div><div class=\"ob-ph\"><div class=\"ob-cm\"><div class=\"ob-lab\">내 번호표 · 컴퓨터 동아리</div><div class=\"ob-num\">#4</div><div class=\"ob-ah\">앞에 2팀 · 약 6분</div><div class=\"ob-bar\"><i></i></div></div></div><div class=\"ob-qr\"><svg width=\"50\" height=\"50\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#191F28\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2\"/></svg></div>", "줄 서지 말고,<br>놀다가 오세요", "QR 찍고 버튼 하나면 줄서기 끝.<br>번호표는 폰이 들고 있어요.", "다음"], ["<div class=\"ob-blob\"></div><div class=\"ob-n\"><div class=\"ob-ico\" style=\"background:#FFC81E\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg></div><div><div class=\"ob-nt\">Nowa · 3분 전</div><div class=\"ob-nb\">곧 차례예요. 앞에 2팀!</div></div></div><div class=\"ob-n ob-n2\"><div class=\"ob-ico\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg></div><div><div class=\"ob-nt\">Nowa · 지금</div><div class=\"ob-nb\">김노와 님, 차례예요!</div></div></div>", "차례가 되면<br>알려 드려요", "앞에 2팀 남았을 때 한 번,<br>호출되면 소리와 진동으로 한 번 더.", "다음"], ["<div class=\"ob-blob\" style=\"background:#FFF4D6\"></div><div class=\"ob-big\"><svg width=\"64\" height=\"64\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"5\" fill=\"#FFC81E\"/><g stroke=\"#FFC81E\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8\"/></g></svg><b>ON</b></div>", "화면은<br>켜 두세요", "화면이 꺼지면 호출 알림을<br>못 받을 수 있어요.", "알겠어요"]], list = deep ? [CARDS[2]] : CARDS;
+  const NS = NOSHOW_MIN, MAX = CFG.maxActivePerVisitor || 3;
+  const CARDS = [[`<div class="ob-blob"></div><div class="ob-mk"><div class="ob-r"><span class="ob-ic">🎪</span><b>컴퓨터 동아리</b><i class="ob-lv ok">바로 입장</i></div><div class="ob-r"><span class="ob-ic">🎪</span><b>과학 실험 부스</b><i class="ob-lv mid">약 15분</i></div><div class="ob-r"><span class="ob-ic">🎪</span><b>방탈출</b><i class="ob-lv bad">약 40분</i></div><div class="ob-seg"><span class="on">목록</span><span>지도</span></div></div>`,`① 가고 싶은<br>부스를 골라요`,`<b>대기현황</b>에서 부스마다 기다리는 시간이 보여요.<br><b style="color:#0E9F6E">초록</b>은 바로 입장, <b style="color:#C98A00">노랑</b>은 보통, <b style="color:#E5484D">빨강</b>은 혼잡이에요. <b>지도</b>로 위치도 볼 수 있어요.`,`다음`],
+    [`<div class="ob-blob"></div><div class="ob-mk"><div class="ob-sh"><small>컴퓨터 동아리</small><div class="ob-f"><span>이름</span><b>김노와</b></div><div class="ob-f"><span>인원</span><b>− 2명 +</b></div><div class="ob-btn">줄 서기</div></div></div>`,`② 이름 확인하고<br>[줄 서기]`,`부스를 누르면 창이 열려요. <b>이름</b>과 <b>함께 온 인원</b>을 확인하고 <b>줄 서기</b>를 누르면 끝! 친구와 왔다면 한 명만 줄 서면 돼요.`,`다음`],
+    [`<div class="ob-blob"></div><div class="ob-mk"><div class="ob-tkt"><small>내 번호표 · 컴퓨터 동아리</small><b>#4</b><span>앞에 2팀 · 약 6분</span><div class="ob-bar"><i></i></div></div><div class="ob-note">최대 ${MAX}곳까지 동시에 줄 설 수 있어요</div></div>`,`③ 번호표는<br>폰이 들고 있어요`,`<b>내 줄서기</b> 탭에서 번호표를 볼 수 있어요. 내 앞에 몇 팀 남았는지, 몇 분쯤 걸릴지 실시간으로 바뀌어요. 그동안 다른 부스를 구경하세요!`,`다음`],
+    [`<div class="ob-blob"></div><div class="ob-n"><div class="ob-ico" style="background:#FFC81E"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><div class="ob-nt">Nowa · 3분 전</div><div class="ob-nb">곧 차례예요. 앞에 2팀!</div></div></div><div class="ob-n ob-n2"><div class="ob-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><div class="ob-nt">Nowa · 지금</div><div class="ob-nb">김노와 님, 차례예요!</div></div></div>`,`④ 차례가 다가오면<br>알려 드려요`,`<b>앞에 2팀</b> 남았을 때 한 번,<br><b>호출</b>되면 소리와 진동으로 한 번 더 알려 드려요.`,`다음`],
+    [`<div class="ob-blob"></div><div class="ob-mk"><div class="ob-call">🔔 <b>컴퓨터 동아리에서<br>호출했어요!</b><span>${NS}분 안에 와 주세요</span></div><div class="ob-tkt called"><small>내 번호표</small><b>#4</b><span>지금 입장하세요</span></div></div>`,`⑤ 호출되면<br>${NS}분 안에 가요`,`번호표가 <b>파랗게</b> 바뀌면 부스로 가서 <b>이름</b>을 말하세요. <b>${NS}분</b> 안에 안 오면 <b>미입장</b>으로 넘어가요.`,`다음`],
+    [`<div class="ob-blob"></div><div class="ob-mk"><div class="ob-tkt"><small>내 번호표 · 방탈출</small><b>#12</b><span>앞에 5팀 · 약 25분</span></div><div class="ob-2b"><span>순서 미루기</span><span class="ghost">취소</span></div></div>`,`⑥ 늦을 것 같으면<br>미루거나 취소해요`,`<b>순서 미루기</b>로 몇 팀 뒤로 갈 수 있어요(한 번만). 안 갈 거면 <b>취소</b>를 눌러 다음 사람에게 차례를 넘겨 주세요.`,`다음`],
+    [`<div class="ob-blob" style="background:#FFF4D6"></div><div class="ob-big"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#FFC81E"/><g stroke="#FFC81E" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg><b>ON</b></div>`,`⑦ 화면은<br>켜 두세요`,`화면이 꺼지거나 다른 앱을 오래 쓰면 호출 알림을 <b>못 받을 수 있어요</b>. 가끔 Nowa를 열어 확인해 주세요.`,`다음`],
+    [`<div class="ob-blob"></div><div class="ob-mk"><div class="ob-chat"><p class="me">지금 어디가 덜 붐벼?</p><p class="bot">컴퓨터 동아리가 <b>바로 입장</b>이에요! 줄 서 드릴까요?</p></div></div>`,`⑧ 궁금하면<br>Nowa AI에게`,`"지금 어디가 덜 붐벼?", "방탈출 어디야?"처럼 물어보면 바로 알려 주고, 줄도 대신 서 줘요.`,`시작하기 🎉`]], list = deep ? [CARDS[1], CARDS[4], CARDS[6]] : CARDS;
   const sp = document.getElementById('splash'); if (sp) sp.remove();
   const el = document.createElement('div'); el.id = 'onb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Nowa 사용법');
   el.innerHTML = '<div class="ob-intro" aria-hidden="true"><div class="ob-ibg"></div><div class="ob-ibox"><div class="ob-burst"><i style="--a:0deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:30deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:60deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:90deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:120deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:150deg;--d:170px;background:#8BC0FF;border-radius:50%"></i><i style="--a:180deg;--d:90px;background:#FFC81E;border-radius:3px"></i><i style="--a:210deg;--d:130px;background:#fff;border-radius:50%"></i><i style="--a:240deg;--d:170px;background:#8BC0FF;border-radius:3px"></i><i style="--a:270deg;--d:90px;background:#FFC81E;border-radius:50%"></i><i style="--a:300deg;--d:130px;background:#fff;border-radius:3px"></i><i style="--a:330deg;--d:170px;background:#8BC0FF;border-radius:50%"></i></div>' +
     '<svg class="ob-imk" viewBox="80 100 372 290"><g class="ob-tk"><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" transform="translate(0 12)" fill="#1B64DA" opacity=".5"/><path d="M140 141 H372 A44 44 0 0 1 416 185 V226 A30 30 0 0 0 416 286 V327 A44 44 0 0 1 372 371 H140 A44 44 0 0 1 96 327 V286 A30 30 0 0 0 96 226 V185 A44 44 0 0 1 140 141 Z" fill="#fff"/><path class="ob-nn" d="M206 312V200L306 312V200" fill="none" stroke="#3182F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g><g class="ob-dt"><circle cx="408" cy="150" r="30" fill="#3182F6"/><circle cx="408" cy="150" r="22" fill="#FFC81E"/></g></svg>' +
-    '<svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ob-by">by Ctrl+C</span><p>줄 서지 말고, 놀다가 오세요</p></div><div class="ob-credit">made by <b>Ctrl+C</b> in JHHS</div></div>' +
+    '<svg class="ob-iwm" viewBox="-30 -182 654 214"><path d="M0 0V-150L80 0V-150 M138 -50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0 M296 -100L331 0L366 -70L401 0L436 -100 M594 -100V0M594 -50a50 50 0 1 0 -100 0a50 50 0 1 0 100 0" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ob-by">by Ctrl+C</span><p>' + (opened ? 'Nowa에 온 걸 환영해요! 🎉' : '줄 서지 말고, 놀다가 오세요') + '</p>' + (opened ? '<p class="ob-wsub">12월 24일 동아리 부스전, 지금 시작해요</p>' : '') + '</div><div class="ob-credit">made by <b>Ctrl+C</b> in JHHS</div></div>' +
     '<div class="ob-cards"><div class="ob-top"><button class="ob-skip" type="button">건너뛰기</button></div><div class="ob-track">' +
     list.map((c, i) => '<section class="ob-card" aria-label="' + (i + 1) + ' / ' + list.length + '"><div class="ob-art" aria-hidden="true">' + c[0] + '</div><h2>' + c[1] + '</h2><p>' + c[2] + '</p></section>').join('') +
     '</div><div class="ob-dots" aria-hidden="true">' + list.map((c, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('') + '</div><button class="btn lg block ob-next" type="button">' + list[0][3] + '</button></div>';
@@ -1681,13 +1694,13 @@ function onbStart(){
   const idx = () => Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
   const upd = () => { cur = idx(); dots.forEach((d, j) => d.classList.toggle('on', j === cur)); nx.textContent = list[cur][3]; };
   tr.addEventListener('scroll', () => requestAnimationFrame(upd), {passive:true});
-  const done = () => { try { localStorage.setItem(OB_KEY, '1'); } catch(e){} el.classList.add('out'); setTimeout(() => el.remove(), 450); const f = document.getElementById('f-name'); if (f) setTimeout(() => f.focus(), 460); };
+  const done = () => { try { localStorage.setItem(OB_KEY, '1'); if (opened) localStorage.setItem(WEL_KEY, '1'); } catch(e){} el.classList.add('out'); setTimeout(() => el.remove(), 450); const f = document.getElementById('f-name'); if (f) setTimeout(() => f.focus(), 460); };
   nx.addEventListener('click', () => { if (cur >= list.length - 1) return done(); tr.scrollTo({left:(cur + 1) * tr.clientWidth, behavior:'smooth'}); });
   el.querySelector('.ob-skip').addEventListener('click', done);
   el.addEventListener('keydown', e => { if (e.key === 'ArrowRight') nx.click(); if (e.key === 'ArrowLeft') tr.scrollTo({left:Math.max(0, cur - 1) * tr.clientWidth, behavior:'smooth'}); if (e.key === 'Escape') done(); });
-  const intro = el.querySelector('.ob-intro'), showCards = () => { if (intro.dataset.gone) return; intro.dataset.gone = '1'; intro.classList.add('out'); setTimeout(() => { intro.remove(); }, 650); };
+  const intro = el.querySelector('.ob-intro'), showCards = () => { if (intro.dataset.gone) return; intro.dataset.gone = '1'; if (welcomeOnly) return done(); intro.classList.add('out'); setTimeout(() => { intro.remove(); }, 650); };
   intro.addEventListener('click', showCards);
-  setTimeout(showCards, (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0 : 2700);
+  setTimeout(showCards, (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0 : opened ? 3600 : 2700);
   return true;
 }
 const ONB = onbStart();

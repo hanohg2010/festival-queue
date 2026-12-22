@@ -1265,3 +1265,37 @@ p.zpro.off{display:block;background:var(--surface2,#F2F4F6);color:var(--muted)}
 .sheet .btnrow>.btn,.sheet .btnrow>a.btn{flex:1 1 0}
 @media (max-width:440px){.brand h1:has(.h1sub){display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:8px;row-gap:4px}.brand h1 .h1sub{grid-column:1/-1;font-size:.8rem;line-height:1.1}.brand:has(.h1sub) p{display:none}}
 .tv-card::before{right:-70px;top:-80px;width:170px;height:170px;opacity:.7}
+/* v96 튜토리얼 그림: 실제 화면을 닮은 작은 카드 */
+.ob-mk{position:absolute;left:50%;top:22px;width:250px;margin-left:-125px;background:#fff;border-radius:22px;padding:14px;box-shadow:0 18px 40px rgba(25,31,40,.14);color:#191F28;text-align:left;animation:obUp .6s cubic-bezier(.2,.8,.2,1) both}
+.ob-r{display:flex;align-items:center;gap:8px;padding:9px 6px;border-radius:12px;font-size:13px}
+.ob-r+.ob-r{box-shadow:inset 0 1px 0 #F2F4F6}
+.ob-r b{flex:1;font-weight:800}
+.ob-ic{width:28px;height:28px;border-radius:9px;background:#EEF4FF;display:grid;place-items:center;font-size:15px}
+.ob-lv{font-style:normal;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px}
+.ob-lv.ok{background:#E3F8EE;color:#0E9F6E}.ob-lv.mid{background:#FFF4D6;color:#B07800}.ob-lv.bad{background:#FFE5E5;color:#E5484D}
+.ob-seg{display:flex;margin-top:10px;background:#F2F4F6;border-radius:10px;padding:3px;font-size:12px;font-weight:700;color:#8B95A1}
+.ob-seg span{flex:1;text-align:center;padding:6px;border-radius:8px}.ob-seg .on{background:#fff;color:#191F28;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ob-sh small{font-size:12px;font-weight:800;color:#8B95A1}
+.ob-f{display:flex;justify-content:space-between;align-items:center;background:#F2F4F6;border-radius:12px;padding:11px 12px;margin-top:8px;font-size:13px}
+.ob-f span{color:#8B95A1;font-weight:700}.ob-f b{font-weight:800}
+.ob-btn{margin-top:12px;background:#3182F6;color:#fff;font-weight:800;text-align:center;border-radius:14px;padding:13px;font-size:15px;animation:obTap 2.4s ease-in-out 1s infinite}
+@keyframes obTap{0%,70%,100%{transform:scale(1)}80%{transform:scale(.94)}}
+.ob-tkt{background:linear-gradient(160deg,#4A93FF,#3182F6);color:#fff;border-radius:18px;padding:14px 16px}
+.ob-tkt small{display:block;font-size:11px;font-weight:700;opacity:.85}.ob-tkt b{display:block;font-size:40px;font-weight:900;line-height:1.1;letter-spacing:-.03em}.ob-tkt span{font-size:13px;font-weight:800}
+.ob-tkt .ob-bar{background:rgba(255,255,255,.3)}.ob-tkt .ob-bar i{background:#fff}
+.ob-tkt.called{background:linear-gradient(160deg,#1B64DA,#0F4AB0);margin-top:10px;animation:obPulse 1.6s ease-in-out infinite}
+@keyframes obPulse{0%,100%{box-shadow:0 0 0 0 rgba(49,130,246,.5)}50%{box-shadow:0 0 0 10px rgba(49,130,246,0)}}
+.ob-note{margin-top:10px;font-size:12px;font-weight:700;color:#4E5968;text-align:center}
+.ob-call{background:#191F28;color:#fff;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.4}
+.ob-call b{font-weight:800}.ob-call span{display:block;margin-top:4px;color:#FFC81E;font-weight:800;font-size:12px}
+.ob-2b{display:flex;gap:8px;margin-top:10px}
+.ob-2b span{flex:1;text-align:center;font-size:13px;font-weight:800;padding:11px;border-radius:12px;background:#E8F3FF;color:#1B64DA}
+.ob-2b .ghost{background:#F2F4F6;color:#4E5968}
+.ob-chat p{margin:0;font-size:13px;line-height:1.45;padding:9px 12px;border-radius:16px;max-width:85%}
+.ob-chat .me{margin-left:auto;background:#3182F6;color:#fff;font-weight:700;border-bottom-right-radius:5px}
+.ob-chat .bot{margin-top:8px;background:#F2F4F6;border-bottom-left-radius:5px}
+.ob-card p b{color:var(--ink);font-weight:800}
+.ob-card h2{font-size:28px}
+.ob-ibox p.ob-wsub{font-size:13px;font-weight:700;opacity:0;color:rgba(255,255,255,.85);margin-top:-14px;animation:obUp .6s ease 2.2s forwards}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ob-mk{background:#1E2027;color:#F2F4F6}:root:not([data-theme="light"]) .ob-f,:root:not([data-theme="light"]) .ob-seg,:root:not([data-theme="light"]) .ob-chat .bot,:root:not([data-theme="light"]) .ob-2b .ghost{background:#2C2F38;color:#D1D6DB}}
+:root[data-theme="dark"] .ob-mk{background:#1E2027;color:#F2F4F6}
