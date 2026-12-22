@@ -1348,3 +1348,8 @@ p.zpro.off{display:block;background:var(--surface2,#F2F4F6);color:var(--muted)}
 .ob-ik{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 3px;border-radius:6px;background:#E8F3FF;color:#1B64DA;font-style:normal;font-weight:800;font-size:12px;vertical-align:-4px}
 .ob-inst{margin-top:8px;width:100%;border:0;border-radius:12px;background:#3182F6;color:#fff;font:inherit;font-size:13px;font-weight:800;padding:10px;cursor:pointer}
 .ob-hp[hidden]{display:none}
+.ob-card .ob-mk .ob-hdev{margin:0 0 6px;font-size:12px;line-height:1.3;font-weight:800;color:#3182F6}
+.ob-hp.lab::before{display:block;font-size:11px;font-weight:800;color:#8B95A1;margin:8px 0 2px}
+.ob-hp.lab[data-hp="ios"]::before{content:"아이폰 · Safari"}.ob-hp.lab[data-hp="samsung"]::before{content:"갤럭시 · 삼성 인터넷"}.ob-hp.lab[data-hp="chrome"]::before{content:"갤럭시 · 크롬"}
+.ob-hother{display:block;margin:8px auto 0;border:0;background:none;font:inherit;font-size:11.5px;font-weight:700;color:#8B95A1;text-decoration:underline;cursor:pointer}
+.ob-hs{max-height:250px;overflow:auto}
