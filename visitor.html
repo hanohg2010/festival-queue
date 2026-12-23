@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* 언팩: 12월 24일 오후 2시부터 그날 자정까지, 이 폰에서 처음 열 때 한 번만 먼저 보여 줘요 (끝나면 이 화면으로 돌아와요).
-   열쇠 이름이 nowa. 으로 시작하지 않는 건 일부러예요: 오픈 때 하는 초기화에 지워지지 않아야 한 번만 나와요. */
+/* 언팩: 12월 24일 새벽 2시부터 자정까지, 이 폰에서 아직 안 봤으면 언팩 화면으로 보내요.
+   한국 시간 오후 2시 전에는 거기서 카운트다운으로 기다리고, 2시 정각에 열린 뒤 이 화면으로 돌아와요. 폰마다 한 번만 나와요.
+   열쇠 이름이 nowa. 으로 시작하지 않는 건 일부러예요: 오픈 때 하는 초기화에 지워지지 않아야 해요. */
 (function(){ try {
-  var n = Date.now(), K = 'unpack2412';
-  if (window.top !== window || n < Date.parse('2026-12-24T14:00:00+09:00') || n >= Date.parse('2026-12-25T00:00:00+09:00') || localStorage.getItem(K)) return;
-  localStorage.setItem(K, '1'); if (localStorage.getItem(K) !== '1' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  location.replace('unpack.html?app=1&to=' + encodeURIComponent(location.search + location.hash));
+  var n = Date.now(), open = Date.parse('2026-12-24T14:00:00+09:00');
+  if (window.top !== window || n < open - 12 * 3600e3 || n >= open + 10 * 3600e3 || localStorage.getItem('unpack2412')) return;
+  if (sessionStorage.getItem('unpackback')){ sessionStorage.removeItem('unpackback'); if (n >= open) localStorage.setItem('unpack2412', '1'); return; }
+  localStorage.setItem('unpacktest', '1'); if (localStorage.getItem('unpacktest') !== '1') return; localStorage.removeItem('unpacktest');
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  location.replace('unpack.html?app=1&gate=1&to=' + encodeURIComponent(location.search + location.hash));
 } catch(e){} })();
 </script>
 <script>

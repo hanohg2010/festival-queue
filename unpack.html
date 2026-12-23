@@ -3,15 +3,18 @@
 <meta name="robots" content="noindex"><meta name="theme-color" content="#1B64DA">
 <title>Nowa 언팩</title>
 <script>
-/* 앱에서 열렸을 때(?app=1): 끝나거나, 건너뛰거나, 오류가 나거나, 40초가 지나면 무조건 앱으로 돌아가요 */
+/* 앱에서 열렸을 때(?app=1): 끝나거나, 건너뛰거나, 오류가 나면 무조건 앱으로 돌아가요.
+   &gate=1 이면 visitor.html 이 보낸 손님: 한국 시간 오후 2시 전에는 카운트다운으로 기다리고, 2시부터는 바로 시작해요. */
 (function(){
   var p = new URLSearchParams(location.search); if (p.get('app') !== '1') return;
-  document.documentElement.classList.add('app');
+  document.documentElement.classList.add('app'); if (p.get('gate') === '1') document.documentElement.classList.add('gate');
   var to = p.get('to') || '', gone = false; if (!/^[?#]/.test(to)) to = '';
-  window.__leave = function(){ if (gone) return; gone = true; location.replace('visitor.html' + to); };
+  // 앱으로 돌아간 뒤 다시 이리로 보내지 않게 표시해요 (빙빙 돌지 않게)
+  window.__leave = function(){ if (gone) return; gone = true; try { sessionStorage.setItem('unpackback', '1'); } catch(e){} location.replace('visitor.html' + to); };
   window.addEventListener('error', function(e){ if (!e.target || e.target === window) window.__leave(); });
   window.addEventListener('unhandledrejection', window.__leave);
-  setTimeout(window.__leave, 40000);
+  // 화면이 준비됐다는 신호가 8초 안에 없으면 앱으로
+  setTimeout(function(){ if (!window.__ready) window.__leave(); }, 8000);
 })();
 </script><link rel="icon" href="icon.svg"><link rel="stylesheet" href="tossface.css">
 <style>
@@ -183,14 +186,15 @@ const OPEN = Date.parse('2026-12-24T14:00:00+09:00');
 const FALLBACK = ['아카데미','바이탈','푸른 공간','써저리','아메바','파이','컨트롤씨','스케쳐스','신의 한 수','훈민정음','리바운드','마음잇슈'];
 const DB = 'https://festival-queue-17574-default-rtdb.asia-southeast1.firebasedatabase.app/booths.json';
 const $ = id => document.getElementById(id);
-let skew = 0, target = OPEN, running = false, revealed = false, timers = [], ac = null, lastSec = null;
-const APP = document.documentElement.classList.contains('app');
+let skew = 0, target = OPEN, running = false, revealed = false, timers = [], ac = null, lastSec = null, late = false;
+const APP = document.documentElement.classList.contains('app'), GATE = document.documentElement.classList.contains('gate');
 const now = () => Date.now() + skew;
 
-// 컴퓨터 시계가 틀려도 정각에 열리게 서버 시각과 맞춰요 (2초 넘게 다를 때만)
+// 폰·컴퓨터 시계가 틀려도 한국 시간 2시 정각에 열리게 서버 시각과 맞춰요 (서버 시각은 1초 단위라 1초 넘게 다를 때만)
 async function sync(){
-  try { const a = Date.now(), r = await fetch('version.json?nc=' + a, {cache:'no-store'}), b = Date.now(), d = Date.parse(r.headers.get('date'));
-    if (!APP && d && b - a < 3000){ const s = d + 500 - (a + b) / 2; skew = Math.abs(s) > 2000 ? s : 0; } } catch(e){}
+  try { const c = new AbortController(), k = setTimeout(() => c.abort(), 2500), a = Date.now(), r = await fetch('version.json?nc=' + a + Math.random(), {cache:'no-store', signal:c.signal}), b = Date.now(), d = Date.parse(r.headers.get('date')); clearTimeout(k);
+    if (r.ok && d && b - a < 2500){ const s = d + 500 - (a + b) / 2; skew = Math.abs(s) > 1000 ? s : 0; return true; } } catch(e){}
+  return false;
 }
 // 부스 이름은 읽기만 해요. 못 읽으면 저장해 둔 이름을 써요
 let painted = '';
@@ -250,7 +254,7 @@ function draw(t){
 requestAnimationFrame(draw);
 const at = (ms, f) => timers.push(setTimeout(f, ms));
 function reveal(){
-  revealed = true; $('s0').classList.add('tear'); $('bg-start').classList.add('snap'); whoosh(); bits();
+  revealed = true; if (APP){ $('skip').hidden = false; setTimeout(window.__leave, 40000); if (GATE) try { localStorage.setItem('unpack2412', '1'); } catch(e){} } $('s0').classList.add('tear'); $('bg-start').classList.add('snap'); whoosh(); bits();
   // 전체 약 20초. 장면은 앞 장면이 나가는 동안 다음 장면이 들어와서 빈 화면이 없어요
   at(260, () => { $('flash').classList.add('on'); });
   at(450, () => { show(1); bg('logo'); [523.3, 659.3, 784, 987.8].forEach((f, i) => tone(f, [0, .2, .4, .62][i], .6, .13)); });
@@ -263,15 +267,17 @@ function reveal(){
   at(11000, () => { $('s3').classList.remove('called'); show(3); bg('phone', 25, 50); chord(0, [659.3, 987.8], .8); tone(1318.5, 1, .6, .12); });
   at(13600, () => { $('s3').classList.add('called'); bg('call', 25, 50); [0, .4, .8].forEach(t => { tone(1046.5, t, .15, .15); tone(1318.5, t + .13, .2, .15); }); });
   at(16200, () => { show(5); bg('clubs', 50, 100); for (let i = 0; i < Math.min(12, $('booths').children.length); i++) tone(523.3 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][i] / 12), .12 + i * .06, .3, .07); });
-  at(19500, () => { show(6); bg('end', 25, 50); confetti(APP ? 90 : 150); if (APP){ $('skip').style.display = 'none'; at(3600, window.__leave); } chord(0, [523.3, 659.3, 784, 1046.5], 3); });
+  at(19500, () => { show(6); bg('end', 25, 50); confetti(APP ? 90 : 150); if (APP){ $('skip').style.display = 'none'; at(3600 + (GATE && !late ? Math.random() * 3000 : 0), window.__leave); } chord(0, [523.3, 659.3, 784, 1046.5], 3); });
 }
 const p2 = n => String(n).padStart(2, '0');
 function tick(){
   if (!running || revealed) return;
   const ms = target - now();
-  if (ms <= 0){ if (ms < -120000){ revealed = true; show(6); bg('end'); } else reveal(); return; }
+  // 폰: 2시가 지나서 들어왔거나 잠자던 화면이 깨어나면 3·2·1부터 보여 줘요
+  if (APP && ms < -1500){ late = true; target = now() + 3300; return; }
+  if (ms <= 0){ if (!APP && ms < -120000){ revealed = true; show(6); bg('end'); } else reveal(); return; }
   const s = Math.ceil(ms / 1000); if (s === lastSec) return; lastSec = s;
-  const last = s <= 10, cd = $('cd'), d = Math.floor(s / 86400); $('s0').classList.toggle('last', last); $('cdk').textContent = last ? (APP ? '이제 열려요!' : '다 같이 세어 주세요!') : '열리기까지'; if (last) tease('이제 찢어져요!');
+  const last = s <= 10, cd = $('cd'), d = Math.floor(s / 86400); $('s0').classList.toggle('last', last); $('cdk').textContent = last ? (late ? '이제 열려요!' : '다 같이 세어 주세요!') : '열리기까지'; if (last) tease('이제 찢어져요!');
   cd.textContent = last ? s : (d ? d + '일 ' : '') + p2(Math.floor(s / 3600) % 24) + ':' + p2(Math.floor(s / 60) % 60) + ':' + p2(s % 60);
   if (last){ cd.classList.remove('pop'); void cd.offsetWidth; cd.classList.add('pop'); tone(s <= 3 ? 880 : 587.3, 0, .3, .2); }
 }
@@ -293,8 +299,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ru
 if (APP){
   $('last').textContent = '부스를 고르면 번호표가 나와요'; $('skip').onclick = $('enter').onclick = () => window.__leave();
   document.addEventListener('pointerdown', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){} });
-  target = now() + 3300; running = true;
+  TEASE.splice(1, 3, '2시 정각에 저절로 열려요', '줄 서느라 축제를 놓친 적 있나요?', '오늘은 줄 대신 번호표예요');
+  $('skip').hidden = GATE;   // 2시 전에는 건너뛸 수 없어요
+  if (GATE) sync().then(() => { target = OPEN; running = true; window.__ready = 1; }); else { late = true; target = now() + 3300; running = true; window.__ready = 1; }
 }
-paintBooths(FALLBACK); loadBooths(); sync(); setInterval(() => { if (!revealed){ sync(); loadBooths(); } }, 60000);
+paintBooths(FALLBACK); loadBooths(); if (!APP) sync(); setInterval(() => { if (!revealed && target === OPEN){ sync(); if (!APP) loadBooths(); } }, 60000);
 })();
 </script></body></html>
