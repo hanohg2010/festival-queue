@@ -28,6 +28,9 @@ button{background:#3182F6;color:#fff;border:0;font-weight:800}
    - 창이 중간에 닫혀도 점검 안내는 정해진 시각에 저절로 풀리고, 남은 테스트 데이터는 다음 테스트가 먼저 지워요. */
 const TEST_HASH = 'p22c3959fb51aed73bf2b7e5b8e2b6894d05b6a800';
 const P = new URLSearchParams(location.search);
+/* &chaos=1 이면 돌발 상황을 섞어요 (테스트 부스에만). 웨이브 1은 비교 기준이라 변수 없이 돌아요.
+   인기 부스 쏠림 + 손님·운영자 돌발 행동: 웨이브 2부터 매번 · 와이파이 끊김: 짝수 웨이브 · 순간 폭주: 3의 배수 웨이브 · 인원: 무작위 */
+const CHAOS = P.get('chaos') === '1';
 const $ = id => document.getElementById(id);
 const logs = []; const log = (...a) => { const l = new Date().toLocaleTimeString('ko-KR', {hour12:false}) + '  ' + a.join(' '); logs.push(l); $('log').textContent = logs.slice(-400).join('\n'); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -237,10 +240,15 @@ async function checksAll(){
       if (!d.querySelector('#sheet .sheet-foot')){ const row = [...d.querySelectorAll('[data-id="' + tb + '"],[data-booth="' + tb + '"]')][0]; if (row) row.click(); }
       const nm = d.getElementById('f-name'); if (nm && !nm.value){ nm.value = '김노와'; nm.dispatchEvent(new Event('input', {bubbles:true})); }
       const btn = [...d.querySelectorAll('#sheet .sheet-foot .btn')].find(b => !b.disabled && /stepNext|join/.test(b.dataset.act || ''));
-      if (btn) btn.click();
+      if (btn){ btn.click(); if (CHAOS && (btn.dataset.act || '') === 'join') for (let q = 0; q < 5; q++) btn.click(); }
       mine = await waitFor(findMine, 2500, 400);
     }
     chk('손님 화면에서 줄서기 됨', !!mine, mine ? '#' + mine.no : '번호표가 안 생김');
+    if (CHAOS && mine){
+      await sleep(1500);
+      const v = (await db.ref('tickets').orderByChild('boothId').equalTo(tb).once('value')).val() || {}, c = Object.values(v).filter(t => t.clientId === cid).length;
+      chk('줄서기 버튼을 연타해도 번호표는 1장', c === 1, c + '장');
+    }
     if (mine){
       await sleep(1500);
       fv.contentDocument.querySelector('[data-act="tab"][data-v="mine"]') && fv.contentDocument.querySelector('[data-act="tab"][data-v="mine"]').click();
@@ -294,17 +302,31 @@ async function viewers(k, bid){
 }
 
 async function wave(n, w){
+  const X = CHAOS && w > 1 ? {drop:w % 2 === 0, conc:w % 3 === 0 ? 300 : 60, drops:0, gaps:0, rejoin:0, race:{cancelled:0, called:0}, paused:0} : null;
   const t0 = performance.now(); phase('웨이브 ' + w + ' · 줄서기 ' + n + '명');
   const NB = 12, ids = []; let bad = [], all = [];
   for (let i = 0; i < NB; i++) ids.push(await within(Q.Data.saveBooth(null, {name:'🧪 테스트 ' + (i + 1), desc:'자체 테스트용', loc:'테스트', status:'open', avgMin:3 + i % 5, capacity:1 + i % 3, maxQ:0, test:true, icon:'🧪', color:i % 8, createdAt:Date.now()}), 30000, '테스트 부스 만들기'));
   log('🏁 웨이브', w, '· 손님', n + '명 · 테스트 부스', NB + '개');
   // 1) 동시 줄서기
-  const users = Array.from({length:n}, (_, k) => ({k, booth:ids[k % NB]}));
+  // 변수: 손님의 35%는 1번, 25%는 2번 부스로 몰려요
+  const pick = k => { if (!X) return ids[k % NB]; const r = (k * 61) % 100; return r < 35 ? ids[0] : r < 60 ? ids[1] : ids[2 + k % (NB - 2)]; };
+  const users = Array.from({length:n}, (_, k) => ({k, booth:pick(k)}));
+  if (X) log('  🎲 변수: 인기 부스 쏠림 60% · 동시 요청', X.conc + '개' + (X.drop ? ' · 와이파이 끊김' : '') + ' · 돌발 행동');
+  // 변수: 줄 서는 도중 연결을 끊었다 붙이고, 인기 부스 접수를 잠깐 중지했다 다시 열어요
+  let joining = true;
+  const trouble = X ? (async () => {
+    const wait = async ms => { const e = Date.now() + ms; while (joining && Date.now() < e) await sleep(100); };
+    if (X.drop) while (joining && X.drops < 6){
+      await wait(800 + Math.random() * 4000); if (!joining) break;
+      db.goOffline(); X.drops++; await sleep(300 + Math.random() * 2200); db.goOnline();
+    } else { await wait(1500); if (joining){ await within(Q.Data.saveBooth(ids[0], {status:'paused'}), 30000, '접수 중지'); X.paused++; await sleep(1000); await within(Q.Data.saveBooth(ids[0], {status:'open'}), 30000, '접수 재개'); } }
+  })().catch(e => { bad.push('돌발 상황 처리 실패: ' + (e && e.message || e)); }).finally(() => db.goOnline()) : null;
   const lat = [], made = [];
-  const r1 = await pool(users, 60, async u => {
+  const r1 = await pool(users, X ? X.conc : 60, async u => {
     const s = performance.now(); const r = await within(Q.Data.addTicket(u.booth, {name:'테스트' + (u.k % 997), size:1 + u.k % 4, clientId:'selftest-' + u.k}), 60000, '줄서기');
     lat.push(performance.now() - s); made.push({id:r.id, no:r.no, booth:u.booth}); return r;
   });
+  joining = false; if (trouble) await trouble;
   const joinErr = r1.filter(x => x && x.err).length;
   log('  줄서기', made.length + '건 성공,', joinErr + '건 실패 · 응답 중앙값', pct(lat, .5) + 'ms, 95%', pct(lat, .95) + 'ms');
   // 2) 실시간 반영 속도 (쓰기 → 다른 리스너에 도착)
@@ -336,7 +358,28 @@ async function wave(n, w){
     else if (a.r < 55){ await upd(a.m.id, {status:'called', calledAt:Date.now()}); if (a.r < 45){ await upd(a.m.id, {status:'done', doneAt:Date.now()}); expect[a.m.id] = 'done'; } else { await upd(a.m.id, {status:'noshow', doneAt:Date.now()}); expect[a.m.id] = 'noshow'; } }
     else expect[a.m.id] = 'waiting';
   });
-  const opErr = r3.filter(x => x && x.err).length;
+  let opErr = r3.filter(x => x && x.err).length;
+  if (X){
+    phase('웨이브 ' + w + ' · 돌발 행동');
+    const wt = acts.filter(a => expect[a.m.id] === 'waiting').map(a => a.m), k = Math.min(100, Math.floor(wt.length / 3));
+    // 변수: 취소하자마자 다시 줄서기 → 새 번호는 항상 예전 번호보다 뒤여야 해요
+    const re = await pool(wt.slice(0, k), 30, async m => {
+      await upd(m.id, {status:'cancelled', doneAt:Date.now()}); expect[m.id] = 'cancelled';
+      const r = await within(Q.Data.addTicket(m.booth, {name:'다시줄서기', size:1, clientId:'selftest-re'}), 60000, '다시 줄서기');
+      made.push({id:r.id, no:r.no, booth:m.booth}); expect[r.id] = 'waiting'; X.rejoin++;
+      if (r.no <= m.no) bad.push('다시 줄 섰는데 번호가 앞섬 #' + m.no + '→#' + r.no);
+    });
+    // 변수: 손님은 취소, 운영자는 호출을 서로 다른 연결에서 동시에 → 둘 중 하나로 깔끔하게 끝나야 해요
+    const odb = firebase.app('st-viewer0').database();
+    const rc = await pool(wt.slice(k, k * 2), 30, async m => {
+      await Promise.all([upd(m.id, {status:'cancelled'}), within(odb.ref('tickets/' + m.id).update({status:'called', calledAt:Date.now()}), 30000, '동시 호출')]);
+      const st = (await within(db.ref('tickets/' + m.id + '/status').once('value'), 30000, '상태 읽기')).val();
+      if (st !== 'cancelled' && st !== 'called') bad.push('동시 호출·취소 뒤 이상한 상태 ' + st); else X.race[st]++;
+      expect[m.id] = st;
+    });
+    opErr += re.concat(rc).filter(x => x && x.err).length;
+    log('  🎲 취소 후 다시 줄서기', X.rejoin + '건 · 호출·취소 동시', k + '건 (취소로 끝남 ' + X.race.cancelled + ', 호출로 끝남 ' + X.race.called + ')');
+  }
   // 현장 접수, 접수 중지/재개
   const walk = await pool(ids.slice(0, 6), 6, async id => within(Q.Data.addTicket(id, {name:'현장손님', size:2, walkin:true}), 60000, '현장 접수'));
   await within(Q.Data.saveBooth(ids[0], {status:'paused'}), 30000, '접수 중지'); await within(Q.Data.saveBooth(ids[0], {status:'open'}), 30000, '접수 재개');
@@ -349,11 +392,18 @@ async function wave(n, w){
     const list = Object.entries(v).map(([k, t]) => Object.assign({id:k}, t)); all = all.concat(list);
     const nos = list.map(t => t.no).sort((a, b) => a - b);
     if (new Set(nos).size !== nos.length) bad.push(id + ' 번호 중복');
-    if (nos.length && (nos[0] !== 1 || nos[nos.length - 1] !== nos.length)) bad.push(id + ' 번호 빠짐(' + nos[0] + '~' + nos[nos.length - 1] + '/' + nos.length + ')');
+    // 연결이 끊긴 순간 번호만 세고 응답을 못 받으면 그 번호는 건너뛰어요 (번호표가 사라지거나 겹치는 건 아니에요) → 개수만 기록
+    if (X && X.drops && nos.length) X.gaps += nos[nos.length - 1] - nos.length;
+    else if (nos.length && (nos[0] !== 1 || nos[nos.length - 1] !== nos.length)) bad.push(id + ' 번호 빠짐(' + nos[0] + '~' + nos[nos.length - 1] + '/' + nos.length + ')');
   }
   const mism = Object.keys(expect).filter(k => { const t = all.find(x => x.id === k); return !t || t.status !== expect[k]; }).length;
   if (all.length !== made.length + 6 + 1) bad.push('개수 ' + all.length + ' ≠ ' + (made.length + 7));
   if (mism) bad.push('상태 불일치 ' + mism + '건');
+  if (X){
+    if (X.gaps > X.drops * X.conc) bad.push('건너뛴 번호가 너무 많음 ' + X.gaps + '개');
+    const b0 = (await within(db.ref('booths/' + ids[0] + '/status').once('value'), 30000, '부스 상태')).val(); if (b0 !== 'open') bad.push('접수 재개가 안 됨 ' + b0);
+    if (X.drops) log('  🎲 연결 끊김', X.drops + '번 · 건너뛴 번호', X.gaps + '개');
+  }
   // 5) 화면 계산 속도 (대기 순서·예상 시간)
   const bl = ids.map(id => ({id, name:'t', status:'open', avgMin:4, capacity:2}));
   const s5 = performance.now(); for (let i = 0; i < 5; i++) Q.derive(bl, all); const dms = (performance.now() - s5) / 5;
@@ -362,7 +412,7 @@ async function wave(n, w){
   log('  검증', bad.length ? '❌ ' + bad.join(' / ') : '✅ 번호·개수·상태 모두 맞음', '· 화면 계산', dms.toFixed(1) + 'ms');
   phase('웨이브 ' + w + ' · 정리');
   const c = await cleanup('웨이브 ' + w);
-  return {wave:w, users:n, viewers:vw, phoneKB:kb, ok:!bad.length && !joinErr && !opErr, joinErr, opErr, bad, joinP50:pct(lat, .5), joinP95:pct(lat, .95), rtP50:pct(rt, .5), rtMax:pct(rt, 1), rtMiss, deriveMs:+dms.toFixed(1), secs:Math.round((performance.now() - t0) / 1000), cleaned:c};
+  return {wave:w, users:n, chaos:X || undefined, viewers:vw, phoneKB:kb, ok:!bad.length && !joinErr && !opErr, joinErr, opErr, bad, joinP50:pct(lat, .5), joinP95:pct(lat, .95), rtP50:pct(rt, .5), rtMax:pct(rt, 1), rtMiss, deriveMs:+dms.toFixed(1), secs:Math.round((performance.now() - t0) / 1000), cleaned:c};
 }
 
 /* 같은 브라우저에서 테스트가 두 개 돌면 서로의 테스트 부스를 지워요 → 하나만 돌게 잠가요 (탭이 닫히거나 죽으면 저절로 풀려요) */
@@ -379,7 +429,7 @@ async function runLocked(key){
   if ((await Q.slowHash(key, 'selftest')) !== TEST_HASH){ setStatus('키가 맞지 않아요', 'fail'); return; }
   $('form').style.display = 'none';
   const base = Math.max(50, Math.min(20000, +P.get('n') || 1000)), minutes = Math.max(1, Math.min(120, +P.get('minutes') || 55));
-  const report = {start:new Date().toISOString(), base, minutes, waves:[], ok:true};
+  const report = {start:new Date().toISOString(), base, minutes, chaos:CHAOS, waves:[], ok:true};
   let deadline = Date.now() + minutes * 60e3;
   // 같은 탭에서 테스트 도중 페이지가 새로고침되면, 끊긴 앞 실행을 리포트에 남겨요 (몰래 처음부터 다시 하지 않게)
   const SAVE = 'nowa.selftest.cur';
@@ -424,7 +474,8 @@ async function runLocked(key){
       catch(e){ fails++; r = {wave:w, users:n, ok:false, joinErr:0, opErr:0, bad:['중단: ' + (e && e.message || e)], joinP50:0, joinP95:0, rtP50:0}; log('❌ 웨이브', w, '중단:', e && e.message || e); await cleanup('실패한 웨이브 ' + w); }
       lastMs = Date.now() - s0; report.waves.push(r); if (!r.ok) report.ok = false; save();
       if (fails >= 3) throw new Error('웨이브가 3번 연속 실패했어요');
-      n = Math.min(Math.round(n * 1.25), base * 3);
+      // 변수: 인원을 무작위로 (0.5~3배). 3번째 웨이브와 그 뒤 5번마다는 꼭 최대 인원으로 돌려요
+      n = !CHAOS ? Math.min(Math.round(n * 1.25), base * 3) : (w + 1) % 5 === 3 ? base * 3 : Math.round(base * (0.5 + Math.random() * 2.5));
       phase('웨이브 ' + w + ' 뒤 쉬는 중');
       const rest = Math.min(20e3 + Math.random() * 40e3, end - Date.now() - 60e3); if (rest > 0) await sleep(rest);
       if (w >= 80) break;
@@ -438,7 +489,7 @@ async function runLocked(key){
     try { await retry(() => db.ref('maint').set(null), 5, 15000, '점검 안내 끄기'); log('🔓 점검 안내 끔'); } catch(e){ log('❌ 점검 안내 끄기 실패 — ' + new Date(maintUntil).toLocaleTimeString('ko-KR') + '에 저절로 풀려요'); }
     report.end = new Date().toISOString();
     const top = report.waves.reduce((m, x) => Math.max(m, x.users), 0);
-    report.summary = (report.ok ? '✅ 통과' : '❌ 문제 있음') + ' · 기능 점검 ' + (report.checks || []).filter(c => c.ok).length + '/' + (report.checks || []).length + ' · 웨이브 ' + report.waves.length + '번 · 최대 ' + top + '명 · 줄서기 95% ' + report.waves.reduce((m, x) => Math.max(m, x.joinP95), 0) + 'ms' + (report.restarts ? ' · ⚠️ 중간에 ' + report.restarts + '번 다시 시작됨' : '');
+    report.summary = (report.ok ? '✅ 통과' : '❌ 문제 있음') + ' · 기능 점검 ' + (report.checks || []).filter(c => c.ok).length + '/' + (report.checks || []).length + (CHAOS ? ' · 🎲 변수 켬' : '') + ' · 웨이브 ' + report.waves.length + '번 · 최대 ' + top + '명 · 줄서기 95% ' + report.waves.reduce((m, x) => Math.max(m, x.joinP95), 0) + 'ms' + (report.restarts ? ' · ⚠️ 중간에 ' + report.restarts + '번 다시 시작됨' : '');
     report.diag = {peakMB:diag.peakMB, events:diag.events};
     try { sessionStorage.removeItem('nowa.selftest.cur'); } catch(e){}
     $('report').textContent = report.summary + '\n\n' + JSON.stringify(report, null, 1);
