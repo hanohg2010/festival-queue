@@ -378,7 +378,7 @@ async function run(key){
 async function runLocked(key){
   if ((await Q.slowHash(key, 'selftest')) !== TEST_HASH){ setStatus('키가 맞지 않아요', 'fail'); return; }
   $('form').style.display = 'none';
-  const base = Math.max(50, Math.min(20000, +P.get('n') || 1000)), minutes = Math.max(1, Math.min(58, +P.get('minutes') || 55));
+  const base = Math.max(50, Math.min(20000, +P.get('n') || 1000)), minutes = Math.max(1, Math.min(120, +P.get('minutes') || 55));
   const report = {start:new Date().toISOString(), base, minutes, waves:[], ok:true};
   let deadline = Date.now() + minutes * 60e3;
   // 같은 탭에서 테스트 도중 페이지가 새로고침되면, 끊긴 앞 실행을 리포트에 남겨요 (몰래 처음부터 다시 하지 않게)
@@ -427,7 +427,7 @@ async function runLocked(key){
       n = Math.min(Math.round(n * 1.25), base * 3);
       phase('웨이브 ' + w + ' 뒤 쉬는 중');
       const rest = Math.min(20e3 + Math.random() * 40e3, end - Date.now() - 60e3); if (rest > 0) await sleep(rest);
-      if (w >= 40) break;
+      if (w >= 80) break;
     }
     report.realAfter = await realSnapshot();
     if (report.realAfter.booths !== report.realBefore.booths || report.realAfter.tickets !== report.realBefore.tickets || report.realAfter.names !== report.realBefore.names){ report.ok = false; report.realChanged = true; log('⚠️ 실제 데이터가 테스트 중에 바뀌었어요'); }
