@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nowa 운영 현황</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="tossface.css?v=110">
+<style>
+:root{--bg:#F2F4F6;--card:#fff;--ink:#191F28;--muted:#6B7684;--brand:#3182F6;--ok:#0E9F6E;--warn:#C98A00;--bad:#E5484D}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1115;--card:#1C1F26;--ink:#F2F4F6;--muted:#9AA4B2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,Tossface,system-ui,sans-serif;letter-spacing:-.01em}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:14px 18px 10px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px;font-weight:900}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#fff;background:var(--bad);border-radius:999px;padding:4px 10px}
+.live i{width:7px;height:7px;border-radius:50%;background:#fff;animation:bl 1.2s infinite}
+@keyframes bl{50%{opacity:.25}}
+.clock{margin-left:auto;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.kpi{background:var(--card);border-radius:16px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi span{font-size:12px;font-weight:700;color:var(--muted)}
+main{padding:6px 18px 40px}
+.alerts{margin:6px 0 14px;display:flex;flex-direction:column;gap:6px}
+.al{border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;display:flex;gap:8px;align-items:flex-start}
+.al.bad{background:rgba(229,72,77,.12);color:var(--bad)}.al.warn{background:rgba(201,138,0,.13);color:var(--warn)}.al.ok{background:rgba(14,159,110,.12);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.bc{background:var(--card);border-radius:20px;padding:14px 16px;border:2px solid transparent}
+.bc.bad{border-color:rgba(229,72,77,.55)}.bc.warn{border-color:rgba(201,138,0,.5)}
+.bh{display:flex;align-items:center;gap:8px}
+.bh h2{margin:0;font-size:17px;font-weight:900;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;background:#E8F3FF;color:#1B64DA}
+.st.paused{background:#FFF4D6;color:#B07800}.st.closed{background:#EEF0F3;color:#6B7684}
+.op{margin-top:6px;font-size:12.5px;font-weight:800}
+.op.on{color:var(--ok)}.op.off{color:var(--bad)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.nums div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}
+.nums b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.nums span{font-size:11px;font-weight:700;color:var(--muted)}
+.call{margin-top:8px;font-size:13px;font-weight:700;color:var(--muted)}
+.call em{font-style:normal;font-weight:900;color:var(--ink)}
+.call .late{color:var(--bad)}
+.foot{margin-top:6px;font-size:12px;color:var(--muted);font-weight:600}
+.snow,.garland{display:none!important}
+.msg{padding:40px;text-align:center;color:var(--muted);font-weight:700}
+</style>
+</head><body>
+<header>
+  <div class="top"><h1>🧑‍💼 Nowa 운영 현황</h1><span class="live"><i></i>실시간</span><span class="clock" id="clock"></span></div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<main><div class="alerts" id="alerts"></div><div class="grid" id="grid"><p class="msg">불러오는 중…</p></div></main>
+<script src="config.js"></script>
+<script src="shared.js?v=110"></script>
+<script>
+(function(){
+const {esc, Data} = Q;
+const S = {booths:[], tickets:[], vis:null, ops:{}};
+const min = ms => Math.max(0, Math.floor(ms / 60000));
+const ago = t => { if (!t) return '없음'; const m = min(Date.now() - t); return m < 1 ? '방금' : m + '분 전'; };
+function render(){
+  const tk = S.tickets, now = Date.now();
+  const by = {}; S.booths.forEach(b => { by[b.id] = {b, waiting:[], called:[], done:0, noshow:0, last:0}; });
+  tk.forEach(t => { const m = by[t.boothId]; if (!m) return;
+    if (t.status === 'waiting') m.waiting.push(t); else if (t.status === 'called') m.called.push(t); else if (t.status === 'done') m.done++; else if (t.status === 'noshow') m.noshow++;
+    m.last = Math.max(m.last, t.doneAt || 0, t.calledAt || 0); });
+  const all = Object.values(by);
+  const alerts = [];
+  all.forEach(m => {
+    const name = esc(m.b.name), opsN = S.ops[m.b.id] || 0, st = m.b.status || 'open';
+    m.lv = '';
+    m.called.sort((a, b) => (a.calledAt || 0) - (b.calledAt || 0));
+    const late = m.called.filter(t => t.calledAt && now - t.calledAt > 5 * 60000);
+    if (late.length){ m.lv = 'bad'; alerts.push(['bad', '⏰ ' + name + ': 호출하고 5분 넘은 팀 ' + late.map(t => '#' + t.no).join(', ') + ' → 입장 또는 미입장 처리가 필요해요']); }
+    if (st === 'open' && !opsN){ m.lv = m.lv || 'bad'; alerts.push(['bad', '📵 ' + name + ': 운영자가 접속해 있지 않아요' + (m.waiting.length ? ' (대기 ' + m.waiting.length + '팀)' : '')]); }
+    if (st === 'open' && m.waiting.length && !m.called.length && m.last && now - m.last > 10 * 60000){ m.lv = m.lv || 'warn'; alerts.push(['warn', '🐢 ' + name + ': 대기 ' + m.waiting.length + '팀이 있는데 ' + min(now - m.last) + '분째 처리가 없어요']); }
+    if (m.waiting.length >= 30){ m.lv = m.lv || 'warn'; alerts.push(['warn', '🔥 ' + name + ': 대기 ' + m.waiting.length + '팀 — 혼잡해요']); }
+  });
+  const order = {bad:0, warn:1, '':2};
+  all.sort((a, b) => order[a.lv] - order[b.lv] || b.waiting.length - a.waiting.length);
+  const W = all.reduce((s, m) => s + m.waiting.length, 0), C = all.reduce((s, m) => s + m.called.length, 0), D = all.reduce((s, m) => s + m.done, 0);
+  const opsBooths = all.filter(m => (S.ops[m.b.id] || 0) > 0).length;
+  document.getElementById('kpis').innerHTML = [
+    [S.vis == null ? '–' : S.vis, '👀 손님 앱 접속 중'], [opsBooths + '/' + all.length, '🧑‍💼 운영자 접속 부스'], [W, '⏳ 기다리는 팀'], [C, '🔔 호출 중'], [D, '✅ 입장 완료'], [tk.length, '🎫 오늘 번호표']
+  ].map(k => '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>').join('');
+  document.getElementById('alerts').innerHTML = alerts.length ? alerts.map(a => '<div class="al ' + a[0] + '">' + a[1] + '</div>').join('') : (all.length ? '<div class="al ok">✅ 지금은 문제 없어요</div>' : '');
+  document.getElementById('grid').innerHTML = all.length ? all.map(m => {
+    const st = m.b.status || 'open', opsN = S.ops[m.b.id] || 0;
+    const calls = m.called.map(t => { const mm = min(now - (t.calledAt || now)); return '<em class="' + (mm >= 5 ? 'late' : '') + '">#' + t.no + ' (' + mm + '분)</em>'; }).join(' ');
+    return '<div class="bc ' + m.lv + '"><div class="bh"><h2>' + esc(m.b.name) + '</h2><span class="st ' + st + '">' + ({open:'운영 중', paused:'접수 중지', closed:'종료'}[st] || st) + '</span></div>' +
+      '<p class="op ' + (opsN ? 'on' : 'off') + '">' + (opsN ? '🟢 운영자 ' + opsN + '명 접속' : '🔴 운영자 없음') + '</p>' +
+      '<div class="nums"><div><b>' + m.waiting.length + '</b><span>대기</span></div><div><b>' + m.called.length + '</b><span>호출 중</span></div><div><b>' + m.done + '</b><span>입장</span></div></div>' +
+      (m.called.length ? '<p class="call">호출 중: ' + calls + '</p>' : '') +
+      '<p class="foot">마지막 처리 ' + ago(m.last) + (m.noshow ? ' · 미입장 ' + m.noshow : '') + (m.waiting.length ? ' · 다음 #' + m.waiting.sort((a, b) => a.no - b.no)[0].no : '') + '</p></div>';
+  }).join('') : '<p class="msg">부스가 없어요</p>';
+}
+function tick(){ const d = new Date(); document.getElementById('clock').textContent = d.toLocaleTimeString('ko-KR'); }
+setInterval(tick, 1000); tick();
+setInterval(render, 15000);
+(async () => {
+  try { await Data.init(); } catch(e){ document.getElementById('grid').innerHTML = '<p class="msg">연결이 안 돼요. 새로 고침해 주세요</p>'; return; }
+  Data.onBooths(l => { S.booths = l; render(); }, () => {});
+  Data.onTickets(l => { S.tickets = l; render(); }, () => {});
+  Q.onPresence(n => { S.vis = n; render(); });
+  Q.onOpsOnline(o => { S.ops = o || {}; render(); });
+})();
+})();
+</script>
+</body></html>

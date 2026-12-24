@@ -429,6 +429,33 @@ async function addTicketOn(db, boothId, data){
   return {id:ref.key, no};
 }
 
+/* ---------- 접속 중 표시 (v110): 손님 앱을 열어 둔 폰 수, 부스별 운영자 접속 수 ----------
+   presence/{폰}: 손님 앱(visitor)을 열고 있으면 생기고, 닫거나 인터넷이 끊기면 서버가 1분 안에 지워요.
+   opsOnline/{부스}/{폰}: 운영자 화면에서 그 부스로 로그인해 있으면 생겨요. */
+let PRES_DB = null, OPS_REF = null;
+function startPresence(db){
+  PRES_DB = db;
+  try {
+    if (ST || typeof location === 'undefined' || !/visitor\.html$/.test(location.pathname)) return;
+    const me = db.ref('presence/' + clientId());
+    db.ref('.info/connected').on('value', s => { if (s.val() !== true) return;
+      me.onDisconnect().remove().then(() => me.set({t:g.firebase.database.ServerValue.TIMESTAMP})).catch(() => {}); });
+  } catch(e){}
+}
+function opsPresence(boothId){
+  const db = PRES_DB; if (!db) return;
+  try {
+    if (OPS_REF){ OPS_REF.onDisconnect().cancel(); OPS_REF.remove().catch(() => {}); OPS_REF = null; }
+    if (!boothId || ST) return;
+    OPS_REF = db.ref('opsOnline/' + boothId + '/' + clientId());
+    const ref = OPS_REF;
+    db.ref('.info/connected').on('value', s => { if (s.val() !== true || ref !== OPS_REF) return;
+      ref.onDisconnect().remove().then(() => ref.set(g.firebase.database.ServerValue.TIMESTAMP)).catch(() => {}); });
+  } catch(e){}
+}
+function onPresence(cb){ if (!PRES_DB) return () => {}; const r = PRES_DB.ref('presence'), f = s => cb(s.numChildren()); r.on('value', f, () => cb(null)); return () => r.off('value', f); }
+function onOpsOnline(cb){ if (!PRES_DB) return () => {}; const r = PRES_DB.ref('opsOnline'), f = s => { const o = {}; s.forEach(c => { o[c.key] = c.numChildren(); }); cb(o); }; r.on('value', f, () => cb(null)); return () => r.off('value', f); }
+
 function firebaseData(){
   let db = null;
   const onErrGlobal = [];
@@ -446,6 +473,7 @@ function firebaseData(){
       db = g.firebase.database();
       try { db.ref('.info/serverTimeOffset').on('value', x => { SKEW = +x.val() || 0; }); } catch(e){}
       watchMaint(db);
+      startPresence(db);
     },
     onBooths(cb, err){ const r = db.ref('booths'); const f = s => cb(toList(s.val()).filter(b => !b.test || ST || /selftest\.html$/.test(location.pathname))); r.on('value', f, err); return () => r.off('value', f); },
     onTickets(cb, err){ const r = db.ref('tickets'); const f = s => cb(toList(s.val())); r.on('value', f, err); return () => r.off('value', f); },
@@ -751,7 +779,7 @@ function unclutter(root){
     });
   });
 }
-g.Q = {introSound, addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'109', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
+g.Q = {opsPresence, onPresence, onOpsOnline, introSound, addTicketOn, maintOn, _maint: m => { MAINT = m; paintMaint(); }, slowHash, masterPinHash, checkMaster, OPEN_AT, OPEN_TXT, PRE, untilOpen, unclutter, BY, VER:'110', sheetPut, cardHtml, eventInfo, checkName, HAT, XMAS, MOODS, moodEmoji, hasBad, stats, statsCsv, placeList, flSeg, FLOORS, setM3, isM3: () => M3, mapBox, zoneAt, roomAt, roomCenter, ROOMS, snack, roll, rn, ico, LOGO, MARK, WORD, CFG, SAMPLES, DEMO_PIN, $, esc, toast, hashPin, clientId, LV, est, derive, orderedBooths, etaBig, rowHtml, pinHtml, liveInfoHtml, look, nowNo, gaugePct, confetti, ICONS, COLORS, qrSvg, pageUrl, beep, unlockAudio, flashTitle, loadScript, Data};
 
 /* v5: 첫 화면과 탭 전환 때만 카드가 차례로 올라오게 한다 (데이터가 바뀔 때마다 반복되지 않도록 잠깐만 켠다) */
 (function(){

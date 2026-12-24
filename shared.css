@@ -1353,3 +1353,11 @@ p.zpro.off{display:block;background:var(--surface2,#F2F4F6);color:var(--muted)}
 .ob-hp.lab[data-hp="ios"]::before{content:"아이폰 · Safari"}.ob-hp.lab[data-hp="samsung"]::before{content:"갤럭시 · 삼성 인터넷"}.ob-hp.lab[data-hp="chrome"]::before{content:"갤럭시 · 크롬"}
 .ob-hother{display:block;margin:8px auto 0;border:0;background:none;font:inherit;font-size:11.5px;font-weight:700;color:#8B95A1;text-decoration:underline;cursor:pointer}
 .ob-hs{max-height:250px;overflow:auto}
+/* 총괄: 실시간 접속 */
+.livebar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.livebar>div{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column}
+.livebar b{font-size:1.6rem;font-weight:900;letter-spacing:-.02em;color:var(--brand-text,#1B64DA)}
+.livebar b small{font-size:.9rem;color:var(--muted);font-weight:700}
+.livebar span{font-size:.8rem;color:var(--muted);font-weight:700}
+.lb-link{grid-column:1/-1;text-align:center;font-weight:800;font-size:.9rem;color:var(--brand-text,#1B64DA);text-decoration:none;padding:8px;border-radius:12px;background:var(--brand-soft,#E8F3FF)}
+.lb-warn{margin:-2px 0 10px;font-size:.8rem;font-weight:700;color:#C93400;background:rgba(255,149,0,.12);border-radius:12px;padding:8px 12px}

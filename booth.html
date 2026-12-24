@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="app-icon-booth-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-booth-192.png">
-<link rel="manifest" href="manifest-booth.webmanifest?v=109">
+<link rel="manifest" href="manifest-booth.webmanifest?v=110">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nowa 운영자">
 <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
@@ -15,8 +15,8 @@
 <link rel="preload" href="tossface-nowa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="tossface.css?v=109">
-<link rel="stylesheet" href="shared.css?v=109">
+<link rel="stylesheet" href="tossface.css?v=110">
+<link rel="stylesheet" href="shared.css?v=110">
 </head>
 <body class="op">
 <div class="wrap">
@@ -28,11 +28,11 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="shared.js?v=109"></script>
+<script src="shared.js?v=110"></script>
 <script>
 /* 버전 확인: 브라우저에 예전 파일이 남아 서로 안 맞으면 한 번 새로 불러와요 */
 (function(){
-  var want = '109';
+  var want = '110';
   if (window.Q && window.Q.VER === want) { try { sessionStorage.removeItem('nowa.vfix'); } catch(e){} return; }
   var tried = false; try { tried = sessionStorage.getItem('nowa.vfix') === want; sessionStorage.setItem('nowa.vfix', want); } catch(e){}
   if (!tried){ var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString()); }
@@ -86,7 +86,7 @@ function panelHtml(){
   let h = '';
   if (isMaster()){
     if (!S.d[S.pick]) S.pick = list.length ? list[0].b.id : null;
-    h += '<div class="mtools"><p class="mt-h">총괄 모드</p><div class="mt-grid"><button data-act="statsOpen"><span>📊</span>통계</button><button data-act="noticeOpen"' + (S.notice ? ' class="on"' : '') + '><span>📢</span>' + (S.notice ? '공지 중' : '공지') + '</button><button data-act="eventOpen"><span>🎪</span>행사 설정</button><a href="poster.html?all=1" target="_blank" rel="noopener"><span>🖨️</span>포스터</a><a href="board.html" target="_blank" rel="noopener"><span>📺</span>TV 보드</a><button data-act="resetOpen" class="warn"><span>♻️</span>초기화</button></div></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(Q.look(x.b).icon) + ' ' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
+    h += '<div id="livebar">' + liveHtml() + '</div><div class="mtools"><p class="mt-h">총괄 모드</p><div class="mt-grid"><button data-act="statsOpen"><span>📊</span>통계</button><button data-act="noticeOpen"' + (S.notice ? ' class="on"' : '') + '><span>📢</span>' + (S.notice ? '공지 중' : '공지') + '</button><button data-act="eventOpen"><span>🎪</span>행사 설정</button><a href="poster.html?all=1" target="_blank" rel="noopener"><span>🖨️</span>포스터</a><a href="board.html" target="_blank" rel="noopener"><span>📺</span>TV 보드</a><button data-act="resetOpen" class="warn"><span>♻️</span>초기화</button></div></div><div class="chips">' + list.map(x => '<button data-act="pick" data-id="' + esc(x.b.id) + '" aria-pressed="' + (x.b.id === S.pick) + '">' + esc(Q.look(x.b).icon) + ' ' + esc(x.b.name) + (x.waiting.length ? ' ' + x.waiting.length : '') + '</button>').join('') +
       '<button data-act="newBooth">+ 부스 추가</button></div>';
     if (!list.length) return h + '<div class="empty"><h2>아직 부스가 없어요</h2><p>부스를 추가하면 운영 화면이 나타나요.</p><div class="btnrow"><button class="btn" data-act="newBooth">부스 추가</button><button class="btn ghost" data-act="samples">샘플 부스 5개로 시작</button></div></div>';
   }
@@ -464,14 +464,28 @@ function noticeNew(){
 }
 async function start(){
   render();
-  try { await Data.init(); } catch(e){ console.error(e); S.fatal = true; render(); return; }
+  try { await Data.init(); setTimeout(syncOps, 500); } catch(e){ console.error(e); S.fatal = true; render(); return; }
   const onErr = e => { console.error(e); S.fatal = true; render(); };
   Data.onBooths(list => { S.booths = list; S.loaded.b = true; S.loginStale = true; render(); }, onErr);
   Data.onTickets(list => { S.tickets = list; S.loaded.t = true; render(); noticeNew(); }, onErr);
   Data.onNotice(n => { S.notice = n && n.text ? n : null; if (S.auth && isMaster()) render(); }, () => {});
   if (Data.onEvent) Data.onEvent(e => { S.event = e; }, () => {});
   Data.onConnection(on => { S.online = on; paintHeader(); paintBanner(); });
+  if (Data.mode !== 'demo'){ Q.onPresence(n => { S.visitorsOn = n; if (isMaster()) paintLive(); }); Q.onOpsOnline(o => { S.opsOn = o || {}; if (isMaster()) paintLive(); }); }
 }
+// 운영자 접속 표시: 부스로 로그인해 있는 동안만 (총괄은 표시 안 함)
+let OPS_CUR;
+function syncOps(){ const id = S.auth && S.auth.role === 'booth' ? S.auth.boothId : null; if (id === OPS_CUR) return; OPS_CUR = id; Q.opsPresence(id); }
+setInterval(syncOps, 3000);
+// 총괄: 지금 접속 중인 손님·운영자 수 (화면 전체를 다시 그리지 않고 이 칸만 바꿔요)
+function liveHtml(){
+  if (Data.mode === 'demo') return '';
+  const ops = S.opsOn || {}, list = orderedBooths(S.d, 'base'), withOps = list.filter(m => ops[m.b.id] > 0).length;
+  const no = list.filter(m => !(ops[m.b.id] > 0)).map(m => esc(m.b.name));
+  return '<div class="livebar"><div><b>' + (S.visitorsOn == null ? '–' : S.visitorsOn) + '</b><span>👀 지금 손님 앱 접속</span></div><div><b>' + withOps + '<small>/' + list.length + '</small></b><span>🧑‍💼 운영자 접속 부스</span></div>' +
+    '<a class="lb-link" href="ops.html" target="_blank" rel="noopener">운영 현황 크게 보기 ›</a></div>' + (no.length && no.length < list.length ? '<p class="lb-warn">운영자가 접속 안 한 부스: ' + no.join(', ') + '</p>' : '');
+}
+function paintLive(){ const el = document.getElementById('livebar'); if (el) el.innerHTML = liveHtml(); }
 start();
 })();
 </script>
